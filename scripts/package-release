@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Make a release of this project: the Windows ZIP, the Linux archive, their
+SHA256SUMS.txt and its signature, in target/dist/VERSION.
+
+scripts/package-release VERSION --linux DIR --windows DIR --webrtc-linux DIR
+--webrtc-windows DIR, where DIR holds the built programs or libwebrtc. The
+version must be Cargo.toml's and the one both programs carry. The secret key is
+YAPFAST_SIGNING_KEY, or ~/.config/yapfast-release/minisign.key."""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import tarfile
+from pathlib import Path
+
+from release_package import ROOT, dependency_notices, names_home, update_checksums, zip_directory
+
+PROJECT = "https://github.com/HighImArtist/yapfast-for-windows-and-linux"
+PLATFORMS = {
+    "windows": ("x86_64-pc-windows-msvc", "windows-x64", ".exe"),
+    "linux": ("x86_64-unknown-linux-gnu", "linux-x86_64", ""),
+}
+
+
+def assemble(out, version, platform, built, webrtc):
+    """The folder a release unpacks to, its files listed in release-files.txt."""
+    target, label, suffix = PLATFORMS[platform]
+    package = out / f"yapfast-{version}-{label}"
+    package.mkdir()
+    for name in ("yapfast", "yapfast-plugins"):
+        program = built / f"{name}{suffix}"
+        contents = program.read_bytes()
+        if names_home(contents) or b"/mnt/" in contents:
+            raise SystemExit(f"{program} names a folder of this PC")
+        if name == "yapfast" and version.encode() not in contents:
+            raise SystemExit(f"{program} isn't version {version}")
+        shutil.copy2(program, package / program.name)
+    shutil.copy2(ROOT / "LICENSE", package / "LICENSE")
+    shutil.copy2(ROOT / "README.md", package / "README.md")
+    if platform == "linux":
+        for name in ("install.sh", "compat.c", "io.github.yapfast.Yapfast.desktop"):
+            shutil.copy2(ROOT / "packaging/linux" / name, package / name)
+        (package / "install.sh").chmod(0o755)
+        shutil.copy2(ROOT / "assets/icons/app/icon.svg", package / "icon.svg")
+    (package / "SOURCE.txt").write_text(
+        f"The source code of this build:\n\n  {PROJECT}/tree/v{version}\n\n"
+        "licenses.zip holds every dependency's license and notices.\n"
+    )
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", target,
+         "--no-default-features", "--features", "desktop,discord,plugins"],
+        cwd=ROOT,
+    ))
+    found = next(p["version"] for p in metadata["packages"] if p["name"] == "yapfast")
+    if found != version:
+        raise SystemExit(f"Cargo.toml's version is {found}, not {version}")
+    dependencies = dependency_notices(metadata, package, package / "licenses", webrtc)
+    # One file: an update replaces every file of the folder, and the licenses
+    # are over a thousand.
+    zip_directory(package / "licenses", package / "licenses.zip")
+    shutil.rmtree(package / "licenses")
+    (package / "THIRD-PARTY.json").write_text(json.dumps(dependencies, indent=2) + "\n")
+    listed = sorted(
+        path.relative_to(package).as_posix() for path in package.rglob("*") if path.is_file()
+    )
+    (package / "release-files.txt").write_text(
+        "".join(f"{name}\n" for name in [*listed, "release-files.txt"])
+    )
+    return package
+
+
+def clean(info):
+    info.uid = info.gid = 0
+    info.uname = info.gname = "root"
+    return info
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("version")
+    for name in ("linux", "windows", "webrtc-linux", "webrtc-windows"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    args = parser.parse_args()
+    version, tag = args.version, f"v{args.version}"
+    out = ROOT / "target/dist" / version
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+
+    linux = assemble(out, version, "linux", args.linux, args.webrtc_linux)
+    said = subprocess.check_output([linux / "yapfast", "--version"], text=True, timeout=60)
+    if f"v{version} · Stable" not in said:
+        raise SystemExit(f"the Linux program calls itself {said.strip()!r}")
+    subprocess.run([linux / "yapfast", "--smoke-test"], check=True, timeout=120)
+    archive = out / f"{linux.name}.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(linux, arcname=linux.name, filter=clean)
+
+    windows = assemble(out, version, "windows", args.windows, args.webrtc_windows)
+    zipped = out / f"{windows.name}.zip"
+    zip_directory(windows, zipped)
+
+    sums = update_checksums(out, [archive, zipped])
+    signature = sums.with_name(sums.name + ".minisig")
+    key = os.environ.get("YAPFAST_SIGNING_KEY") or Path.home() / ".config/yapfast-release/minisign.key"
+    comment = f"yapfast {tag} SHA256SUMS.txt"
+    subprocess.run(
+        ["minisign", "-S", "-s", key, "-m", sums, "-t", comment, "-c", f"Yapfast {tag}"],
+        check=True, stdin=subprocess.DEVNULL, timeout=60,
+    )
+    checked = subprocess.check_output(
+        ["minisign", "-V", "-p", ROOT / "packaging/keys/stable.pub", "-m", sums, "-Q"],
+        text=True, timeout=60,
+    ).strip()
+    if checked != comment:
+        signature.unlink()
+        raise SystemExit("the signature doesn't check with packaging/keys/stable.pub")
+    for folder in (linux, windows):
+        shutil.rmtree(folder)
+    for path in sorted(out.iterdir()):
+        print(path, path.stat().st_size)
+
+
+if __name__ == "__main__":
+    main()
