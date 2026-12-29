@@ -94,6 +94,8 @@ cd yapfast-*-linux-x86_64/
   compared with Discord's own app.
 - **Late packets** only make the person they come from wait, and that wait
   shrinks again once their connection is calm.
+- **VPN on or off:** the next call picks a voice server that suits the new
+  connection.
 
 The equalizer, compressor and stereo controls are under **Settings, Voice &
 Video, Equalizer and dynamics**. They work on Discord calls.

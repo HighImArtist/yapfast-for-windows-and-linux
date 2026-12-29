@@ -321,9 +321,7 @@ impl Gateway {
         let limiter = Limiter::new(SEND_LIMIT, SEND_WINDOW);
         let (mut gateway, ready) =
             Self::connect_to(&url, token, presence, client_state, reconnects, limiter).await?;
-        if test_server.is_none() {
-            gateway.voice_ranking = Some(crate::voice_regions::Ranking::start());
-        }
+        gateway.voice_ranking = Some(crate::voice_regions::Ranking::start(test_server));
         Ok((gateway, ready))
     }
 

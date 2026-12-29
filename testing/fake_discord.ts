@@ -92,7 +92,9 @@
 // disconnects her from voice. GET /_control/voice-primes lists the short
 // packets that came before each address discovery, as Drover-style priming
 // sends them. GET /_control/voice-identifies lists the tokens voice
-// connections identified with. POST /_control/stage makes "Town hall", a
+// connections identified with. GET /_control/voice-regions has the regions
+// Alice's last voice state preferred and how often the probe addresses were
+// fetched; POST sets those addresses, or null to fail. POST /_control/stage makes "Town hall", a
 // stage channel, which Alice joins in the audience, suppressed; POST
 // /_control/stage-person?as=invited invites her to speak, ?as=speaker
 // reports her acceptance, and ?as=audience moves her back.
@@ -3677,6 +3679,7 @@ function gatewayMessage(ws: Socket, text: string) {
       console.log(`gateway: presence ${JSON.stringify(d)}`);
       break;
     case 4: {
+      preferredRegions = d.preferred_regions ?? null;
       // Voice state: Alice shows in the channel or DM call, and gets its voice server.
       const channel: string | null = d.channel_id ?? null;
       const guild: string | null = d.guild_id ?? null;
@@ -4079,6 +4082,10 @@ const MOVED_VOICE_TOKEN = "fake-voice-token-moved";
 /** The token each voice connection identified with, in order, for GET
  *  /_control/voice-identifies. */
 const voiceIdentifies: string[] = [];
+let preferredRegions: string[] | null = null;
+/** What Discord's latency service offers to measure. */
+let rtcRegions: { region: string; ips: string[] }[] | null = [];
+let rtcFetches = 0;
 /** The packets under 8 bytes, shorter than any RTP or RTCP, that reached the voice server
  *  before each address discovery from that port, as Discord Drover's
  *  priming sends them, for GET /_control/voice-primes: their bytes, in hex,
@@ -10173,6 +10180,14 @@ const server = Bun.serve<SocketData>({
     }
     if (path === "/_control/logouts") return Response.json(logouts);
     if (path === "/_control/voice-identifies") return Response.json(voiceIdentifies);
+    if (path === "/_control/voice-regions") {
+      if (req.method === "POST") rtcRegions = await req.json();
+      return Response.json({ preferred: preferredRegions, fetches: rtcFetches });
+    }
+    if (path === "/rtc") {
+      rtcFetches++;
+      return rtcRegions ? Response.json(rtcRegions) : new Response(null, { status: 503 });
+    }
     if (path === "/_control/voice-primes") return Response.json(voicePrimes);
     if (path === "/_control/voice-changes") return Response.json(voiceChanges);
     if (path === "/_control/channel-info") return Response.json(channelInfoRequests);

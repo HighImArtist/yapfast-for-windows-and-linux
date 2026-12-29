@@ -47,6 +47,17 @@ alone until there is a ranking, as `preferred_region` and
 the endpoint and applies channel overrides or an ongoing call's existing
 allocation.
 
+By those rules alone a ranking outlives a change of network, so a call after a
+VPN goes on or off would prefer a region near the old connection. So every
+five seconds Yapfast also asks the system which address it would send to the
+probes from, which sends nothing. When that differs from the address the
+ranking was made on, it fetches and measures again at once. If that fails, as
+while a VPN is still connecting, it tries again after 5 seconds, then twice as
+long each time up to 5 minutes. A ranking from another network is dropped when
+no region answers on this one. A call that is under way stays where it is. Two
+VPN servers that give this computer the same address look like one network, so
+going straight from one to the other doesn't measure again.
+
 Discord may move a call to another voice server, saying so with a new
 `VOICE_SERVER_UPDATE` while the call is connected. Yapfast connects the call
 there and it goes on. The old server may drop the connection before that
