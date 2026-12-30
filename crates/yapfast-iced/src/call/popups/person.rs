@@ -224,19 +224,41 @@ pub(in crate::call) fn open_voice_menu(
         ..choice_row(choice)
     };
 
+    // What of a stream's encryption can be compared, and whether the own
+    // screen's tile pauses: under a short menu's More Options.
+    let mut about_stream = Vec::new();
+    if stream {
+        if state.stream_code(&person).is_some() {
+            about_stream.push(
+                MenuRow::new(
+                    MenuAct::StreamCode,
+                    tr("View Stream Privacy Code"),
+                    Icon::Lock,
+                )
+                .key(person.clone()),
+            );
+        }
+        if core.may_verify(&person) {
+            about_stream.push(choice_row(C::VerificationCode));
+        }
+    }
     let mut groups: Vec<Vec<MenuRow>> = Vec::new();
     // Yapfast's own, under Discord's.
     let mut own = Vec::new();
     match target {
         Some(Focus::OwnScreen) => {
-            groups.push(vec![MenuRow {
+            let mut first = vec![MenuRow {
                 danger: true,
                 ..MenuRow::new(
                     MenuAct::StopSharing,
                     tr("Stop Streaming"),
                     Icon::ScreenShareOff,
                 )
-            }]);
+            }];
+            if !short {
+                first.append(&mut about_stream);
+            }
+            groups.push(first);
             let submenu = super::share::live_quality_rows(voice);
             if !submenu.is_empty() {
                 groups.push(vec![MenuRow {
@@ -261,8 +283,18 @@ pub(in crate::call) fn open_voice_menu(
             if watching {
                 first.push(named_row(C::StreamMute, tr("Mute")));
             }
+            if !short {
+                first.append(&mut about_stream);
+            }
             groups.push(first);
             groups.push(vec![volume_row(Kind::Stream, &person)]);
+            let id = window.map(|(id, _)| id);
+            if watching && let Some(zoom) = large_zoom(app, id, &person) {
+                groups.push(zoom_rows(zoom));
+            }
+            if watching {
+                groups.push(attenuation_rows(&app.layout.voice));
+            }
             // Their stream can take their only tile, so their voice stays
             // within reach of it.
             own.push(volume_row(Kind::Voice, &person));
@@ -348,8 +380,9 @@ pub(in crate::call) fn open_voice_menu(
         .key(popout::key(tile));
         // On a stream it's Discord's, on someone's own tile Yapfast's.
         if stream && short {
+            about_stream.push(pop_out);
             groups.push(vec![MenuRow {
-                submenu: vec![pop_out],
+                submenu: about_stream,
                 ..MenuRow::new(MenuAct::OpenSide, tr("More Options"), Icon::Ellipsis)
             }]);
         } else if stream {
@@ -363,6 +396,16 @@ pub(in crate::call) fn open_voice_menu(
             check: Check::Box(!app.call.hide_own_screen),
             ..MenuRow::plain(MenuAct::ToggleOwnScreen, tr("Show My Screen Share"))
         }]);
+        if let Some(last) = groups.last_mut() {
+            let pauses = app.layout.voice.pause_own_screen.unwrap_or(true);
+            last.push(MenuRow {
+                check: Check::Box(pauses),
+                ..MenuRow::plain(
+                    MenuAct::TogglePauseOwnScreen,
+                    tr("Pause Preview When Yapfast Isn't Focused"),
+                )
+            });
+        }
     }
     groups.push(own);
     let rows = grouped(groups);
@@ -375,6 +418,121 @@ pub(in crate::call) fn open_voice_menu(
         ..Menu::new(at, rows).width(crate::menus::FIELD_WIDTH)
     });
     operation::focus(NOBODY)
+}
+
+/// The zoom of someone's stream where it's large: in a window of its own,
+/// or alone on the stage.
+fn large_zoom(
+    app: &App,
+    window: Option<iced::window::Id>,
+    person: &str,
+) -> Option<crate::media_zoom::StreamZoom> {
+    match window {
+        Some(id) => super::super::popout::find(app, id).map(|popout| popout.zoom),
+        None => matches!(&app.call.focus, Some(Focus::Stream(id)) if id == person)
+            .then_some(app.call.stream_zoom),
+    }
+}
+
+/// How close a large stream is, and whether it fills its place.
+fn zoom_rows(zoom: crate::media_zoom::StreamZoom) -> Vec<MenuRow> {
+    let percent = (zoom.scale() * 100.0).round() as u32;
+    vec![
+        MenuRow::plain(MenuAct::StreamZoom(percent), tr("Stream Zoom")),
+        MenuRow {
+            check: Check::Box(zoom.fill),
+            ..MenuRow::new(
+                MenuAct::ToggleFill,
+                tr("Fit stream to container"),
+                Icon::Maximize,
+            )
+        },
+    ]
+}
+
+/// The open menu's zoom rows say the zoom there is.
+pub(in crate::call) fn show_zoom(app: &mut App, window: Option<iced::window::Id>) {
+    let zoom = match window {
+        Some(id) => super::super::popout::find(app, id).map(|popout| popout.zoom),
+        None => Some(app.call.stream_zoom),
+    };
+    let (Some(zoom), Some(menu)) = (zoom, &mut app.win.menu) else {
+        return;
+    };
+    for row in &mut menu.rows {
+        for shown in zoom_rows(zoom) {
+            match (&row.act, &shown.act) {
+                (MenuAct::StreamZoom(_), MenuAct::StreamZoom(_))
+                | (MenuAct::ToggleFill, MenuAct::ToggleFill) => {
+                    row.act = shown.act;
+                    row.check = shown.check;
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Stream Attenuation's tick, and while it's on, its strength.
+fn attenuation_rows(voice: &crate::layout::Voice) -> Vec<MenuRow> {
+    let on = voice.stream_attenuation.unwrap_or(true);
+    let toggle = MenuRow {
+        check: Check::Box(on),
+        ..MenuRow::new(
+            MenuAct::ToggleAttenuation,
+            tr("Stream Attenuation"),
+            Icon::Volume,
+        )
+    };
+    let strength = MenuRow::plain(
+        MenuAct::Attenuation(voice.attenuation_strength()),
+        tr("Stream Attenuation Strength"),
+    );
+    std::iter::once(toggle)
+        .chain(on.then_some(strength))
+        .collect()
+}
+
+/// Turns Stream Attenuation on or off; its menu stays, with or without the
+/// slider.
+pub(in crate::call) fn toggle_attenuation(app: &mut App) {
+    let voice = &mut app.layout.voice;
+    let on = !voice.stream_attenuation.unwrap_or(true);
+    voice.stream_attenuation = Some(on);
+    volume::set_attenuation(voice.attenuation());
+    let rows = attenuation_rows(voice);
+    crate::layout::store(app.client.root(), "stream_attenuation", on);
+    if let Some(menu) = &mut app.win.menu {
+        let ours = |row: &MenuRow| {
+            matches!(
+                row.act,
+                MenuAct::ToggleAttenuation | MenuAct::Attenuation(_)
+            )
+        };
+        if let Some(at) = menu.rows.iter().position(ours) {
+            let separated = menu.rows[at].separated;
+            menu.rows.retain(|row| !ours(row));
+            menu.rows.splice(at..at, rows);
+            menu.rows[at].separated = separated;
+        }
+    }
+}
+
+pub(in crate::call) fn set_attenuation(app: &mut App, percent: u8, done: bool) {
+    let percent = percent.min(100);
+    let voice = &mut app.layout.voice;
+    voice.stream_attenuation_strength = Some(percent);
+    volume::set_attenuation(voice.attenuation());
+    if let Some(menu) = &mut app.win.menu {
+        for row in &mut menu.rows {
+            if matches!(row.act, MenuAct::Attenuation(_)) {
+                row.act = MenuAct::Attenuation(percent);
+            }
+        }
+    }
+    if done {
+        crate::layout::store(app.client.root(), "stream_attenuation_strength", percent);
+    }
 }
 
 /// Whether this account's own camera shows in the call's grid.

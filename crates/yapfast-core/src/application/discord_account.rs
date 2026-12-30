@@ -2,6 +2,9 @@
 
 use super::{members, *};
 
+/// How long the words under a voice channel may be.
+const VOICE_STATUS_MOST: usize = 500;
+
 /// A DM call that started ringing this account: the room, the caller (id
 /// and name) when known, and whether it is a group's call.
 #[cfg(feature = "plugins")]
@@ -229,7 +232,8 @@ impl Application {
                     && (room.forum || self.state.reading && self.read_marker.is_none())
                     && room.network == Network::Discord
                     && (room.unread > 0 || room.mentions > 0)
-                    && self.held_unread.as_ref() != Some(&room.id) =>
+                    && self.held_unread.as_ref() != Some(&room.id)
+                    && self.gate(&room.id).is_none() =>
             {
                 vec![Effect::Backend(Command::MarkRead {
                     room: room.id.clone(),
@@ -476,7 +480,7 @@ impl Application {
         };
         let mut server = None;
         let text = match ask {
-            PersonAsk::LocalNickname => return vec![],
+            PersonAsk::LocalNickname | PersonAsk::VoiceStatus => return vec![],
             PersonAsk::Note => None,
             PersonAsk::Nickname => match friend {
                 Some(friend) => Some(friend.nickname.clone().unwrap_or_default()),
@@ -570,6 +574,16 @@ impl Application {
                 self.state.person_dialog = None;
                 // Discord's client names a confirmation by the menu it came from.
                 return self.change_relationship(user, change, location);
+            }
+            PersonAsk::VoiceStatus => {
+                let room = dialog.server.clone();
+                let status: String = text.chars().take(VOICE_STATUS_MOST).collect();
+                self.state.person_dialog = None;
+                return room.map_or_else(Vec::new, |room| {
+                    vec![Effect::Backend(Command::Discord(
+                        DiscordCommand::VoiceStatus { room, status },
+                    ))]
+                });
             }
             PersonAsk::TransferGroupOwnership => {
                 let Some(room) = dialog.server.clone() else {
@@ -857,6 +871,14 @@ impl Application {
                     expires_at_ms: custom.expires_at_ms,
                 });
         self.state.discord_show_game = snapshot.show_game;
+        let all_dms = |snapshot: &Snapshot| {
+            let account = snapshot.account.as_ref();
+            account.is_some_and(|account| account.searches_all_dms)
+        };
+        // Changed here, it holds until Discord's settings say it.
+        if earlier.is_none_or(|earlier| all_dms(earlier) != all_dms(&snapshot)) {
+            self.state.searches_all_dms = all_dms(&snapshot);
+        }
         self.state.soundboard_volume = snapshot
             .soundboard_volume
             .unwrap_or(yapfast_discord::soundboard::DEFAULT_VOLUME);
@@ -1068,6 +1090,11 @@ impl Application {
         state.inline_invites.clear();
         state.oauth = None;
         state.scheduled_event = None;
+        state.events = None;
+        state.event_editor = None;
+        state.event_move = None;
+        state.event_answers.clear();
+        state.event_interests.clear();
         state.gift = None;
         state.channel_dialog = None;
         state.leave = None;
@@ -1189,6 +1216,7 @@ impl Application {
         self.state.people_changed();
         self.state.custom_status = None;
         self.state.discord_show_game = false;
+        self.state.searches_all_dms = false;
         self.state.discord_playing = None;
         self.state.discord_activities = Default::default();
         self.state.join_sounds.clear();

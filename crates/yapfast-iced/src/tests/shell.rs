@@ -1076,6 +1076,82 @@ fn a_middle_click_under_the_own_title_bar_scrolls_only_as_the_pointer_moves() {
     assert!(now < end, "scrolled up from {end} to {now}");
 }
 
+/// Over the bar's ground, right of its arrows and left of the place's name.
+const GROUND: iced::Point = iced::Point::new(210.0, 12.0);
+
+/// Windows keeps its own title bar and draws Yapfast's bar under it: that
+/// one moves the window too, as Discord's does.
+#[test]
+fn the_bar_moves_and_maximizes_the_window_under_the_systems_title_bar_too() {
+    use iced::mouse::{Button, Event as Mouse};
+    use window_bar::Event as Bar;
+    for own in [false, true] {
+        let (mut app, _folder) = preview();
+        app.shell.own_title_bar = own;
+        app.shell.bar_under_frame = true;
+        window_bar::fit_window(&mut app);
+        app.shell.window = Some(window::Id::unique());
+        let send = |app: &App, at: iced::Point, events: &[Mouse]| -> Vec<Message> {
+            let mut ui = iced_test::Simulator::with_size(
+                iced::Settings::default(),
+                app.shell.frame,
+                app.view(),
+            );
+            ui.point_at(at);
+            ui.simulate(events.iter().map(|event| iced::Event::Mouse(*event)));
+            ui.into_messages()
+                .filter(|message| matches!(message, Message::Bar(_)))
+                .collect()
+        };
+        let press = Mouse::ButtonPressed(Button::Left);
+        let release = Mouse::ButtonReleased(Button::Left);
+        // Pressed and moved, the desktop is asked to move the window.
+        let mut asked = false;
+        for message in send(&app, GROUND, &[press]) {
+            let _ = app.update(message);
+        }
+        for step in [0.0, 1.0, 40.0] {
+            let at = GROUND + iced::Vector::new(step, 0.0);
+            for message in send(&app, at, &[Mouse::CursorMoved { position: at }]) {
+                assert!(matches!(message, Message::Bar(Bar::Moved(_))));
+                asked = window_actions(app.update(message))
+                    .iter()
+                    .any(|action| matches!(action, iced_runtime::window::Action::Drag(_)));
+            }
+            assert_eq!(asked, step > 3.0, "moved {step} px, own bar: {own}");
+        }
+        assert!(app.bar_drag.armed.is_none(), "once");
+        // Pressed twice, it maximizes.
+        let twice = send(&app, GROUND, &[press, release, press, release]);
+        assert!(
+            twice
+                .iter()
+                .any(|message| matches!(message, Message::Bar(Bar::Maximize))),
+            "own bar: {own}"
+        );
+        // The buttons on it still do what they do, and move nothing.
+        let inbox = iced::Point::new(app.shell.frame.width - 67.0, 12.0);
+        let told = send(&app, inbox, &[press, release]);
+        assert!(matches!(told[..], [Message::Bar(Bar::Inbox)]), "own bar: {own}");
+    }
+}
+
+/// What a task the window's update returned asks of the window.
+fn window_actions(task: iced::Task<Message>) -> Vec<iced_runtime::window::Action> {
+    use iced::futures::StreamExt;
+    let Some(mut actions) = iced_runtime::task::into_stream(task) else {
+        return Vec::new();
+    };
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    let mut asked = Vec::new();
+    while let std::task::Poll::Ready(Some(action)) = actions.poll_next_unpin(&mut cx) {
+        if let iced_runtime::Action::Window(action) = action {
+            asked.push(action);
+        }
+    }
+    asked
+}
+
 #[test]
 fn the_pointer_passing_over_the_title_bar_sends_nothing_until_pressed() {
     use iced::{Point, mouse};
@@ -1398,7 +1474,7 @@ fn a_window_opened_again_goes_back_to_the_messages_it_was_closed_on() {
 }
 
 #[test]
-fn under_the_desktops_title_bar_discords_bar_stays_without_moving_the_window() {
+fn under_the_desktops_title_bar_discords_bar_stays_without_the_windows_edges() {
     let (mut app, _folder) = preview();
     let frame = app.shell.frame;
     app.shell.own_title_bar = false;
@@ -1411,22 +1487,6 @@ fn under_the_desktops_title_bar_discords_bar_stays_without_moving_the_window() {
         window_bar::resize_edges(&app).is_none(),
         "the desktop resizes it"
     );
-    // A press on its ground neither moves nor maximizes the window.
-    let mut ui =
-        iced_test::Simulator::with_size(iced::Settings::default(), app.shell.frame, app.view());
-    ui.point_at(Point::new(200.0, 12.0));
-    ui.simulate(click());
-    ui.simulate(click());
-    let pressed = ui
-        .into_messages()
-        .filter(|message| {
-            matches!(
-                message,
-                Message::Bar(window_bar::Event::Press | window_bar::Event::Maximize)
-            )
-        })
-        .count();
-    assert_eq!(pressed, 0);
     // Without it, as the tests lay the window out, there's none.
     app.shell.bar_under_frame = false;
     window_bar::fit_window(&mut app);

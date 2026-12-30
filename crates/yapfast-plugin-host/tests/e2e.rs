@@ -443,6 +443,69 @@ fn a_trap_is_a_trap_fault() {
     assert_eq!(fault.kind, FaultKind::Trap);
 }
 
+/// A plugin that marks every friend again for each member of a server that
+/// opens made more calls in a second than the helper takes, which threw it
+/// away, and its next start with it.
+#[test]
+fn a_plugin_that_calls_too_often_is_refused_and_keeps_running() {
+    let mut helper = Helper::start("too-often");
+    let script = helper.cache.join("too-often.js");
+    std::fs::write(
+        &script,
+        r#"
+        let refused = 0, events = 0;
+        yapfast.register({
+            event() {
+                events++;
+                for (let i = 0; i < 1500; i++) {
+                    const answer = yapfast.call("people.platforms", { people: ["1"] });
+                    if ("denied" in answer) refused++;
+                }
+            },
+            exports: { told() { return refused >= 1500 && events === 2 ? "AQ==" : "AA=="; } },
+        });
+    "#,
+    )
+    .unwrap();
+    let often = plugin("too-often");
+    helper.activate_module(&often, &script, PAGES);
+    helper.wait_for(BUDGET, "activation", |message| {
+        matches!(message, FromHelper::Activated { .. })
+    });
+    helper.event(&often, an_event());
+    helper.event(&often, an_event());
+    for _ in 0..2 {
+        helper.wait_for(BUDGET, "the event", |message| {
+            assert!(!matches!(message, FromHelper::Fault { .. }), "{message:?}");
+            matches!(message, FromHelper::EventDone { .. })
+        });
+    }
+    let id = helper.next_id();
+    helper.send(
+        FrameKind::Request,
+        id,
+        &ToHelper::Invoke {
+            plugin: often.clone(),
+            function: "told".into(),
+            args_base64: String::new(),
+        },
+    );
+    let told = helper.wait_for(BUDGET, "what it was told", |message| {
+        matches!(message, FromHelper::Invoked { .. })
+    });
+    let FromHelper::Invoked {
+        answer_base64,
+        fault,
+    } = told
+    else {
+        unreachable!()
+    };
+    assert!(fault.is_none(), "{fault:?}");
+    // The same instance heard both events, and its calls past the rate were
+    // answered.
+    assert_eq!(answer_base64.as_deref(), Some("AQ=="));
+}
+
 #[test]
 fn a_plugin_that_refuses_to_activate_is_a_fault() {
     let mut helper = Helper::start("bad-activate");

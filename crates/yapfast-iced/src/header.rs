@@ -188,6 +188,9 @@ pub fn header(state: &AppState, was: &Header, link: u32) -> Header {
         profile_available: state.one_to_one().is_some(),
         search: state.conversation_that(|can| can.search).map(|_| {
             let place = state.search_place();
+            if place.as_deref() == Some(yapfast_core::discord::EVERY_DM) {
+                return tr("Search in DMs").to_owned();
+            }
             let looks_in = place
                 .as_deref()
                 .and_then(|place| state.servers.iter().find(|server| server.id == place))

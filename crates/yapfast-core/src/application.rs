@@ -20,6 +20,8 @@ use crate::{
 const CAPTCHA_NOTICE: &str = "Discord asked for a captcha. Complete it in your browser.";
 
 mod activity_panel;
+#[cfg(feature = "discord")]
+mod adopt_tag;
 mod arrange;
 mod aside;
 mod browse;
@@ -33,6 +35,7 @@ mod discord_account;
 mod ephemeral;
 mod forms;
 mod forum;
+mod gates;
 mod gifs;
 mod gift;
 mod header;
@@ -59,25 +62,33 @@ mod reactions;
 mod rooms;
 mod scheduled_event;
 mod server;
+mod server_events;
 mod server_settings;
 mod session;
 mod slash;
 mod stickers;
+#[cfg(feature = "discord")]
+mod stream_requests;
 mod threads;
 mod unreads;
+#[cfg(feature = "discord")]
+mod verification;
 
+#[cfg(feature = "discord")]
+pub use adopt_tag::AdoptTag;
 pub use arrange::{ChannelMoves, Landing, MoveSync, RailMove, RailPlace};
 pub use browse::{BrowseChannels, BrowsedChannel, BrowsedKind};
 pub use channel_settings::{
-    ARCHIVE_TIMES, BITRATES, ChannelInput, ChannelSection, ChannelSettingsScreen,
-    FORUM_TAG_NAME_LIMIT, FORUM_TAGS_MOST, OverwriteConfirm, OverwriteRules, OverwriteState,
-    Overwrites, USER_LIMIT_MOST, channel_groups, channel_permission,
+    ARCHIVE_TIMES, BITRATE_LEAST, ChannelInput, ChannelSection, ChannelSettingsScreen,
+    ChannelShows, FORUM_TAG_NAME_LIMIT, FORUM_TAGS_MOST, OverwriteConfirm, OverwriteRules,
+    OverwriteState, Overwrites, channel_groups, channel_permission,
 };
 pub use commands::{AppCommands, CommandTarget, SlashCommand};
 pub use connected_apps::{ConnectedAppsPage, account_key};
 pub use cosmetics::Cosmetics;
 pub use forms::{Form, FormAsk, FormButton, FormInput, FormItem, FormKind, FormLook};
 pub use forum::{ForumInfo, ForumPost, ForumPosts, ForumView};
+pub use gates::{Gate, GateKind};
 pub use gifs::{AskedPicture, GifPicker, GifPicture, GifView};
 pub use gift::GiftDialog;
 pub use interactions::{InteractionModal, Interactions, ModalField, SelectChoice, SelectMenu};
@@ -92,8 +103,8 @@ pub use oauth::OAuthDialog;
 pub use onboarding::OnboardingScreen;
 pub use place_search::Place;
 pub use places::{
-    ChannelAsk, ChannelDialog, INVITE_AGES, INVITE_USES, InviteDialog, LeaveDialog, ListedCategory,
-    SLOWMODES, ServerPrivacyDialog,
+    CHANNEL_TOPIC_LIMIT, ChannelAsk, ChannelDialog, FORUM_TOPIC_LIMIT, INVITE_AGES, INVITE_USES,
+    InviteDialog, LeaveDialog, ListedCategory, SLOWMODE_MOST, SLOWMODES, ServerPrivacyDialog,
 };
 pub use polls::{
     ANSWER_LIMIT, DraftAnswer, POLL_ANSWERS, POLL_HOURS, PollDraft, PollEdit, QUESTION_LIMIT,
@@ -106,6 +117,9 @@ pub use rail_folders::{FOLDER_COLORS, FOLDER_NAME_LIMIT, FolderSettings};
 pub use reactions::{ReactionTip, ReactionsWindow, TIP_PEOPLE};
 pub use rooms::{MUTE_TIMES, MenuChoice, network_id, network_link};
 pub use scheduled_event::EventDialog;
+pub use server_events::{
+    DATES as EVENT_DATES, EventChannel, EventEditor, EventMove, EventsWindow, Interest, ShownEvent,
+};
 pub use server_settings::{
     ADD_MEMBERS_LIMIT, AFK_TIMEOUTS, AUDIT_ACTIONS, AUDIT_PAGE, AddMembers, AuditInput, AuditKind,
     AuditLine, AuditLogPage, AuditRow, AuditSpan, AuditWords, BANS_BATCH, BANS_PER_PAGE, BOOSTED,
@@ -117,18 +131,22 @@ pub use server_settings::{
     PermissionLock, ProfilePage, ROLE_COLORS, ROLE_NAME_LIMIT, ROLE_PERMISSIONS, RoleConfirm,
     RoleDraft, RoleInput, RoleLock, RoleRules, RoleTab, RolesPage, SETUP_TIPS, SOUND_NAME_LIMIT,
     SOUNDBOARD_SLOTS, STICKER_DESCRIPTION_LIMIT, STICKER_NAME_LIMIT, SafetyChoice, SafetyPage,
-    SecurityDraft, ServerExtraInput, ServerSettings, SettingsChoice, SettingsText, SettingsToggle,
-    SoundDraft, SoundInput, SoundboardPage, StickerCard, StickerDraft, StickerInput, StickersPage,
-    TemplatePage, TransferAsk, WELCOME, WELCOME_STICKER, emoji_name,
+    SecurityDraft, ServerExtraInput, ServerSecurity, ServerSettings, SettingsChoice, SettingsText,
+    SettingsToggle, SoundDraft, SoundInput, SoundboardPage, StickerCard, StickerDraft,
+    StickerInput, StickersPage, TemplatePage, TransferAsk, WELCOME, WELCOME_STICKER, emoji_name,
 };
 pub use slash::{CommandDraft, CommandRow, OptionDraft};
 pub use stickers::{
     FREQUENT_STICKERS, SEARCH_RESULTS, ServerStickers, StickerPicker, StickerPicture, StickerUse,
 };
+#[cfg(feature = "discord")]
+pub use stream_requests::{StreamAnswer, StreamAsk};
 pub use threads::{
     NewThread, THREAD_NAME_LIMIT, ThreadFrom, ThreadList, ThreadSearch, ThreadSections,
     default_thread_name,
 };
+#[cfg(feature = "discord")]
+pub use verification::Verification;
 
 use calls::call_sounds;
 use compose::has_markdown;
@@ -269,6 +287,9 @@ pub struct NewDm {
     /// Who each network found for the query.
     pub discord: Vec<Contact>,
     pub matrix: Vec<Contact>,
+    /// The people on Discord to write to, in the order chosen: one for a
+    /// DM, more for a group.
+    pub chosen: Vec<Contact>,
     /// A DM is starting.
     pub starting: bool,
     pub error: Option<String>,
@@ -364,6 +385,9 @@ pub enum PersonAsk {
     Block,
     /// Make another member of the open Discord group DM its owner.
     TransferGroupOwnership,
+    /// The words under the voice channel this account is in, whose room is
+    /// the dialog's `server`.
+    VoiceStatus,
     // A server member's, with [`Action::AskMember`].
     /// Their nickname in the server, this account's own included.
     ServerNickname,
@@ -409,6 +433,15 @@ impl NewDm {
     /// Everyone found, Discord's first.
     pub fn people(&self) -> impl Iterator<Item = &Contact> {
         self.discord.iter().chain(&self.matrix)
+    }
+
+    pub fn is_chosen(&self, id: &str) -> bool {
+        self.chosen.iter().any(|person| person.id == id)
+    }
+
+    /// Whether a group with those chosen and this account has no place left.
+    pub fn full(&self) -> bool {
+        self.chosen.len() + 1 >= GROUP_LIMIT
     }
 }
 
@@ -800,6 +833,16 @@ pub struct AppState {
     /// The scheduled event a clicked event link opened, while its
     /// dialog is open.
     pub scheduled_event: Option<EventDialog>,
+    /// A server's events window, the dialog that makes or changes an event,
+    /// and the one that moves one date of a repeating event, while open.
+    pub events: Option<EventsWindow>,
+    pub event_editor: Option<EventEditor>,
+    pub event_move: Option<EventMove>,
+    /// What this account answered each event, by its id and, for one date of
+    /// a repeating event, that date's; and how many are interested.
+    pub event_answers:
+        std::collections::BTreeMap<String, std::collections::BTreeMap<Option<String>, bool>>,
+    pub event_interests: std::collections::BTreeMap<String, Interest>,
     /// The gift a clicked gift link opened, while its dialog is open.
     pub gift: Option<GiftDialog>,
     /// The codes of the gifts being redeemed, until Discord answers, so a
@@ -814,6 +857,24 @@ pub struct AppState {
     pub leave: Option<LeaveDialog>,
     /// A Discord server's privacy settings dialog, while it's open.
     pub server_privacy: Option<ServerPrivacyDialog>,
+    /// A Discord server's Security Actions, opened from its menu.
+    pub security: Option<ServerSecurity>,
+    /// The code to compare with someone in the call, while it shows, and
+    /// whose keys were marked as verified.
+    pub verification: Option<Verification>,
+    pub verified: std::collections::HashSet<(String, Vec<u8>)>,
+    /// Server Tag's window, while it's open.
+    pub adopt_tag: Option<AdoptTag>,
+    /// Whose stream's privacy code shows, by their user id.
+    pub stream_privacy: Option<String>,
+    /// The gates this account agreed to pass ([`Gate`]), as this device
+    /// keeps them.
+    pub gates_passed: BTreeSet<String>,
+    /// The voice channel behind a gate that joining asks about.
+    pub gated_call: Option<String>,
+    /// Who was asked to stream, and until when they can't be asked again,
+    /// in Unix milliseconds.
+    pub stream_asked: HashMap<String, u64>,
     /// Asks whether a channel dragged into a category takes its
     /// permissions, while it's open.
     pub move_sync: Option<MoveSync>,
@@ -839,6 +900,9 @@ pub struct AppState {
     /// Whether the Discord account shares the game it plays, and the game
     /// it shows.
     pub discord_show_game: bool,
+    /// Whether a search from a Discord DM looks through all of them, as the
+    /// account's settings say.
+    pub searches_all_dms: bool,
     pub discord_playing: Option<chat::Playing>,
     /// What the Discord account shows it's doing, on this device and its
     /// others, as its own profile shows it.
@@ -986,6 +1050,8 @@ pub struct AppState {
     #[cfg(feature = "plugins")]
     pub plugin_quiet_calls: std::collections::BTreeSet<String>,
     pub switch_voice: Option<String>,
+    /// The voice channel to join next without this account's entrance sound.
+    pub quiet_join: Option<String>,
     /// A stream to watch once its call connects and they show sharing in
     /// it, as clicking them in the channel list asks: the voice channel and
     /// their user id. Discord drops a watch made before.
@@ -1122,6 +1188,9 @@ pub struct AppState {
     /// them.
     pub people_changes: u64,
     pub navigation: Navigation,
+    /// The server that was open last, which Ctrl+Alt+Right goes back to
+    /// from the DMs.
+    pub last_server: Option<String>,
     pub channel_favorites: Vec<ChannelFavorite>,
     pub favorites_visible: bool,
     /// Favorites muted as a whole: their tile shows mentions but no unread mark.
@@ -1477,6 +1546,9 @@ impl AppState {
             || self.create_server.is_some()
             || self.oauth.is_some()
             || self.scheduled_event.is_some()
+            || self.events.is_some()
+            || self.event_editor.is_some()
+            || self.event_move.is_some()
             || self.gift.is_some()
             || self.channel_dialog.is_some()
             || self.folder_settings.is_some()
@@ -1646,6 +1718,67 @@ impl AppState {
                 }
             }
         })
+    }
+
+    /// The next conversation with something unread after the open one, or
+    /// before it, as Discord's Alt+Shift+Down and Up go: through the open
+    /// place's list, then the other servers' and the DMs', round to where it
+    /// started. A muted server or channel is passed over unless it's the
+    /// open server, or something there calls on this account; with
+    /// `mentions` only what does counts. A voice channel's chat counts only
+    /// then too.
+    pub fn next_unread(&self, forward: bool, mentions: bool) -> Option<&str> {
+        let mut places = vec![Navigation::DirectMessages];
+        let servers = self.servers.iter();
+        places.extend(servers.map(|server| Navigation::Server(server.id.clone())));
+        let here = places
+            .iter()
+            .position(|place| *place == self.navigation)
+            .unwrap_or_default();
+        let selected = self.selected.as_deref();
+        let wanted = |room: &&ChatRoom| {
+            let calls = room.mentions > 0;
+            Some(room.id.as_str()) != selected
+                && !room.request
+                && !room.locked
+                && room.category != discord::SPAM
+                && (calls || !mentions && !room.voice && !room.muted && room.unread > 0)
+        };
+        let quiet = |place: &Navigation| match place {
+            Navigation::Server(id) => self
+                .servers
+                .iter()
+                .any(|server| server.id == *id && server.muted),
+            _ => false,
+        };
+        for step in 0..=places.len() {
+            let at = if forward {
+                (here + step) % places.len()
+            } else {
+                (here + places.len() * 2 - step) % places.len()
+            };
+            let place = &places[at];
+            if step > 0 && step < places.len() && !mentions && quiet(place) {
+                continue;
+            }
+            let mut rooms: Vec<&ChatRoom> = self.rooms_in(place).collect();
+            if !forward {
+                rooms.reverse();
+            }
+            // First from the open conversation on, and once round the rest.
+            let from = (step == 0)
+                .then(|| {
+                    rooms
+                        .iter()
+                        .position(|room| Some(room.id.as_str()) == selected)
+                })
+                .flatten()
+                .map_or(0, |at| at + 1);
+            if let Some(found) = rooms[from..].iter().find(|room| wanted(room)) {
+                return Some(&found.id);
+            }
+        }
+        None
     }
 
     /// The voice channels of the server `navigation` opens that its list
@@ -2172,12 +2305,14 @@ impl AppState {
             .filter(|room| room.direct && !room.request && can(&room.capabilities))
     }
 
-    /// Where a search from the selected conversation looks: a DM itself,
-    /// and a Discord server channel's whole server, as Discord's does.
+    /// Where a search from the selected conversation looks: a DM itself, or
+    /// every DM when the account's settings say so, and a Discord server
+    /// channel's whole server, as Discord's does.
     pub fn search_place(&self) -> Option<String> {
         let room = self.conversation_that(|can| can.search)?;
         Some(match discord::parse_room(&room.id) {
             Some((guild, _)) if !room.direct => discord::server_id(guild),
+            Some(_) if self.searches_all_dms => discord::EVERY_DM.to_owned(),
             _ => room.id.clone(),
         })
     }
@@ -2190,6 +2325,7 @@ impl AppState {
         let search = self.search.as_ref()?;
         let here = match discord::parse_room(&room.id) {
             Some((guild, _)) if !room.direct => discord::parse_server(&search.place) == Some(guild),
+            Some(_) if self.searches_all_dms => search.place == discord::EVERY_DM,
             _ => search.place == room.id,
         };
         here.then_some(search)
@@ -2418,6 +2554,12 @@ pub enum Action {
     EditLast,
     NewDmQuery(String),
     StartDm(Contact),
+    /// Choose someone on Discord to write to in New Message, or not after
+    /// all.
+    ChooseNewDm(Contact),
+    /// Start the DM with whom New Message has chosen, or a group with
+    /// several.
+    CreateNewDm,
     CloseNewDm,
     Send,
     Reply(String),
@@ -2628,6 +2770,13 @@ pub enum Action {
     Logout,
     Preview,
     RequestJoinVoice(String),
+    /// Joins this voice channel, leaving another call for it without asking,
+    /// as Discord's keybind for it does.
+    SwitchVoiceTo(String),
+    /// The same, without this account's entrance sound.
+    JoinQuietly(String),
+    /// Open the stream someone's activity tells of in the browser.
+    WatchActivity(String),
     /// Join a room's call with the camera on, as Discord's video call button does.
     StartVideoCall(String),
     /// Go back to the conversation visited before this one, as Discord's
@@ -2978,6 +3127,55 @@ pub enum Action {
         event: String,
         change: chat::EventChange,
     },
+    /// Open a server's events, or one of them on its own, with the date of a
+    /// repeating one; show another of the open window's, or go back.
+    OpenEvents {
+        server: String,
+        event: Option<(String, Option<String>)>,
+    },
+    ShowEvent {
+        event: String,
+        date: Option<String>,
+    },
+    CloseEvents,
+    /// Show who is interested in the event shown in full, or what it's about.
+    ShowEventGuests(bool),
+    /// Count who is interested in these dates of an event.
+    CountEventDates {
+        server: String,
+        event: String,
+        dates: Vec<String>,
+    },
+    /// Say this account is interested in an event, or one date of it, or
+    /// take that back.
+    AnswerEvent {
+        server: String,
+        event: String,
+        date: Option<String>,
+    },
+    /// Open the dialog that makes an event, or changes the one `event`
+    /// names; pick its cover, or remove it; make it; or close the dialog.
+    EditEvent {
+        server: String,
+        event: Option<String>,
+    },
+    EventCover(Option<std::path::PathBuf>),
+    SaveEvent(Box<chat::EventDraft>),
+    CloseEventEditor,
+    /// Open the dialog that moves one date of a repeating event, change that
+    /// date, or close the dialog.
+    MoveEvent {
+        server: String,
+        event: String,
+        date: String,
+    },
+    ChangeEventDate {
+        server: String,
+        event: String,
+        date: String,
+        change: chat::EventDateChange,
+    },
+    CloseEventMove,
     /// Close, open, lock or pin a Discord thread or post, by its room id, or
     /// change who adds people to it, as `choice` in its menu says.
     ChangeThread {
@@ -3167,6 +3365,33 @@ pub enum Action {
     Ownership(OwnershipInput),
     /// Something done on Invites in a server's settings.
     Invites(InviteInput),
+    /// Opens a server's Security Actions from its menu; what's done there is
+    /// [`Action::Invites`] too.
+    OpenSecurity(String),
+    /// Shows the code to compare with someone in the call, by their Discord
+    /// id; marks them as verified, or no longer; and closes it.
+    AskVerification(String),
+    /// Opens the window with the tag a server offers, or closes it; and
+    /// wears that tag.
+    AskServerTag(Option<String>),
+    AdoptServerTag,
+    /// Asks someone in the voice channel this account is in, by their
+    /// Discord id, to stream the game they play.
+    AskToStream(String),
+    MarkVerified(bool),
+    CloseVerification,
+    /// Shows the privacy code of someone's stream, or this account's own, by
+    /// whose it is, or closes it.
+    ShowStreamCode(Option<String>),
+    /// The gates this account agreed to pass, as this device kept them.
+    GatesPassed(BTreeSet<String>),
+    /// Continue and Go Back on the gate in place of the conversation.
+    PassGate,
+    LeaveGate,
+    /// Asks again before this channel with spoilers shows.
+    RehideSpoilers(String),
+    /// Whether to join the voice channel behind a gate.
+    AnswerGatedCall(bool),
     /// Something done on Bans in a server's settings.
     Bans(BanInput),
     /// Something done on Audit Log in a server's settings.
@@ -3204,6 +3429,16 @@ pub enum Action {
     /// Take someone out of the open Discord group DM this account owns, at
     /// once, as Discord's Remove From Group does.
     RemoveFromGroup(String),
+    /// Ring someone for the DM or group call this account is in, or stop
+    /// ringing them.
+    Ring {
+        user: String,
+        ring: bool,
+    },
+    /// Asks for the words under a voice channel, by its room, or takes them
+    /// off it.
+    AskVoiceStatus(String),
+    ClearVoiceStatus(String),
     /// Take a member of the open thread out of it.
     RemoveFromThread(String),
     /// Pin, unpin or delete a message the search found or the list of pins
@@ -3304,6 +3539,9 @@ pub enum Action {
     },
     /// Share the game the Discord account plays, or stop.
     ShowGame(bool),
+    /// Has a search from a Discord DM look through all of them, or only that
+    /// one; the search shown runs again there.
+    SearchAllDms(bool),
     /// The accounts that opted in to Discord history on this device.
     ActivityHistory(Arc<BTreeSet<String>>),
     /// Set how loud the Discord account's soundboard plays, on its slider
@@ -5095,6 +5333,8 @@ impl Application {
                 vec![Effect::Backend(Command::FindPeople { query })]
             }
             Action::StartDm(contact) => self.start_dm(contact),
+            Action::ChooseNewDm(contact) => self.choose_new_dm(contact),
+            Action::CreateNewDm => self.create_new_dm(),
             Action::CloseNewDm => {
                 self.state.new_dm = None;
                 vec![]
@@ -5321,7 +5561,22 @@ impl Application {
             }
             Action::Logout => self.logout(),
             Action::Preview => self.start_preview(),
-            Action::RequestJoinVoice(id) => self.request_join_voice(id),
+            Action::RequestJoinVoice(id) => {
+                self.state.quiet_join = None;
+                self.request_join_voice(id)
+            }
+            Action::SwitchVoiceTo(id) => {
+                self.state.quiet_join = None;
+                self.switch_voice_to(id)
+            }
+            Action::JoinQuietly(id) => {
+                self.state.quiet_join = Some(id.clone());
+                self.request_join_voice(id)
+            }
+            Action::WatchActivity(user) => {
+                let page = self.state.stream_of(&user);
+                page.map(Effect::OpenPage).into_iter().collect()
+            }
             Action::StartVideoCall(id) => self.request_video_call(id),
             Action::NavigateBack => self.walk_history(true),
             Action::NavigateForward => self.walk_history(false),
@@ -5575,6 +5830,42 @@ impl Application {
                 event,
                 change,
             } => self.change_event(&server, event, change),
+            Action::OpenEvents { server, event } => self.open_events(server, event),
+            Action::ShowEvent { event, date } => self.show_event(event, date),
+            Action::CloseEvents => self.close_events(),
+            Action::ShowEventGuests(guests) => self.show_event_guests(guests),
+            Action::CountEventDates {
+                server,
+                event,
+                dates,
+            } => self.count_event_dates(&server, event, dates),
+            Action::AnswerEvent {
+                server,
+                event,
+                date,
+            } => self.answer_event(&server, event, date),
+            Action::EditEvent { server, event } => self.edit_event(server, event),
+            Action::EventCover(path) => self.event_cover(path),
+            Action::SaveEvent(draft) => self.save_event(*draft),
+            Action::CloseEventEditor => {
+                self.state.event_editor = None;
+                vec![]
+            }
+            Action::MoveEvent {
+                server,
+                event,
+                date,
+            } => self.move_event(server, event, date),
+            Action::ChangeEventDate {
+                server,
+                event,
+                date,
+                change,
+            } => self.change_event_date(&server, event, date, change),
+            Action::CloseEventMove => {
+                self.state.event_move = None;
+                vec![]
+            }
             Action::ChangeThread { room, choice } => self.change_thread(room, choice),
             Action::OpenInvite(place) => self.open_invite(place),
             Action::MakeInvite { max_age, max_uses } => self.make_invite(max_age, max_uses),
@@ -5628,14 +5919,10 @@ impl Application {
             Action::OpenChannelSettings(room) => self.open_channel_settings(room),
             Action::ChannelSettings(input) => self.channel_input(input),
             Action::SaveChannel { kind, settings } => self.save_channel(kind, settings),
-            Action::SaveThreadTags(tags) => self.save_thread_edit(String::new(), tags),
+            Action::SaveThreadTags(tags) => self.save_thread_tags(tags),
             Action::CloseChannelDialog => {
                 if self.state.channel_dialog.as_ref().is_none_or(|dialog| {
-                    !dialog.saving
-                        || !matches!(
-                            dialog.ask,
-                            ChannelAsk::EditThread(_) | ChannelAsk::EditThreadTags(_)
-                        )
+                    !dialog.saving || !matches!(dialog.ask, ChannelAsk::EditThreadTags(_))
                 }) {
                     self.state.channel_dialog = None;
                 }
@@ -5743,6 +6030,32 @@ impl Application {
             Action::Members(input) => self.member_input(input),
             Action::Ownership(input) => self.ownership_input(input),
             Action::Invites(input) => self.invite_input(input),
+            Action::OpenSecurity(server) => self.open_security(server),
+            Action::AskVerification(user) => self.ask_verification(user),
+            Action::AskServerTag(server) => {
+                self.ask_server_tag(server);
+                vec![]
+            }
+            Action::AdoptServerTag => self.adopt_server_tag(),
+            Action::AskToStream(user) => self.ask_to_stream(user),
+            Action::MarkVerified(verified) => self.mark_verified(verified),
+            Action::GatesPassed(passed) => {
+                self.state.gates_passed = passed;
+                vec![]
+            }
+            Action::PassGate => self.pass_gate(),
+            Action::LeaveGate => self.leave_gate(),
+            Action::RehideSpoilers(room) => self.rehide_spoilers(&room),
+            Action::AnswerGatedCall(agreed) => self.answer_gated_call(agreed),
+            Action::ShowStreamCode(user) => {
+                let user = user.filter(|user| self.state.stream_code(user).is_some());
+                self.state.stream_privacy = user;
+                vec![]
+            }
+            Action::CloseVerification => {
+                self.state.verification = None;
+                vec![]
+            }
             Action::Bans(input) => self.ban_input(input),
             Action::AuditLog(input) => self.audit_log_input(input),
             Action::CloseServerSettings => {
@@ -5769,6 +6082,23 @@ impl Application {
             } => self.ask_person(user, ask, location),
             Action::AnswerPerson(text) => self.answer_person(text),
             Action::RemoveFromGroup(user) => self.remove_from_group(user),
+            Action::Ring { user, ring } => {
+                let wanted = if ring {
+                    MenuChoice::Ring
+                } else {
+                    MenuChoice::StopRinging
+                };
+                match self.state.voice.room.clone() {
+                    Some(room) if self.state.ring_choice(&user) == Some(wanted) => {
+                        vec![Effect::Backend(Command::Discord(
+                            DiscordCommand::RingPerson { room, user, ring },
+                        ))]
+                    }
+                    _ => vec![],
+                }
+            }
+            Action::AskVoiceStatus(room) => self.ask_voice_status(room),
+            Action::ClearVoiceStatus(room) => self.clear_voice_status(room),
             Action::RemoveFromThread(user) => self.remove_from_thread(user),
             Action::ChangeFound { room, item, change } => self.change_found(room, item, change),
             Action::FoundUnread { room, item } => self.found_unread(room, item),
@@ -5989,6 +6319,7 @@ impl Application {
                     shown,
                 )))]
             }
+            Action::SearchAllDms(all) => self.search_all_dms(all),
             Action::SoundboardVolume(slider) => {
                 // Discord keeps the volume on its slider's curve.
                 let volume = crate::volume::from_slider(slider.clamp(0.0, 100.0)) * 100.0;
@@ -6115,6 +6446,7 @@ impl Application {
             Action::ConfirmVoiceSwitch => self.confirm_voice_switch(),
             Action::CancelVoiceSwitch => {
                 self.state.switch_voice = None;
+                self.state.quiet_join = None;
                 self.state.pending_watch = None;
                 self.state.pending_camera = None;
                 vec![]
@@ -6312,6 +6644,15 @@ impl Application {
             .servers
             .iter()
             .find(|server| server.channels.contains(&room));
+        // A spoiler isn't told before it's asked for, as in Discord's client.
+        let body = match self.gate(&room).map(|gate| gate.kind) {
+            Some(GateKind::Spoiler) => {
+                crate::i18n::tr("Sent a message in a spoiler channel").to_owned()
+            }
+            // Discord doesn't let this account see what's there.
+            Some(GateKind::TooYoung) => crate::i18n::tr("Sent a message").to_owned(),
+            _ => body,
+        };
         let title = match (place, server) {
             (Some(place), _) if place.direct && place.person.is_some() => author,
             (Some(place), Some(server)) if server.discord => {
@@ -6397,6 +6738,13 @@ impl Application {
                 #[cfg(feature = "plugins")]
                 self.plugins_voice(&before, &state);
                 self.state.voice = state;
+                let voice = &self.state.voice;
+                if self.state.stream_privacy.as_ref().is_some_and(|user| {
+                    voice.sharing.is_none()
+                        && voice.watching.iter().all(|watching| watching.user != *user)
+                }) {
+                    self.state.stream_privacy = None;
+                }
                 // The call's own cameras, then those plugins hide taken out.
                 #[cfg(feature = "plugins")]
                 self.plugins_hide_video(true);
@@ -6806,6 +7154,7 @@ impl Application {
                 interested,
                 result,
             } => return self.event_interest_set(event, interested, result),
+            Event::ServerEvents { guild, told } => return self.events_told(&guild, *told),
             Event::GiftResolved { code, result } => return self.gift_resolved(code, result),
             Event::GiftRedeemed { code, result } => return self.gift_redeemed(code, result),
             Event::CallRegions(regions) => self.state.call_regions = Some(regions),
@@ -6830,7 +7179,12 @@ impl Application {
             Event::ProfilePicture { kind, path, result } => {
                 self.profile_picture_read(kind, path, result);
             }
-            Event::ProfileSaved { server, result } => return self.profile_saved(server, result),
+            Event::ProfileSaved { server, result } => {
+                if server.is_none() {
+                    self.tag_adopted(&result);
+                }
+                return self.profile_saved(server, result);
+            }
             Event::UsernameChanged(result) => self.username_changed(result),
             Event::MfaRequired { id, methods } => return self.mfa_required(id, methods),
             Event::MfaFinished { id, result } => return self.mfa_finished(id, result),
@@ -6887,6 +7241,7 @@ impl Application {
                 result,
             } => self.invite_revoked(server, code, result),
             Event::ServerPaused { server, result } => self.server_paused(server, result),
+            Event::VerificationCode { user, code } => self.verification_code(&user, code),
             Event::ServerPreview { server, result } => self.show_server_preview(server, result),
             Event::TagServer { server, result } => self.show_tag_server(server, result),
             Event::EmojisChanged {
@@ -7087,6 +7442,14 @@ impl Application {
                         Some(format!("Couldn't list the soundboard's sounds: {error}"));
                 }
             },
+            Event::SearchesAllDmsSet(result) => {
+                if let Err(error) = result {
+                    self.state.searches_all_dms = !self.state.searches_all_dms;
+                    self.state.notice = Some(format!(
+                        "Couldn't change where searching in DMs looks: {error}"
+                    ));
+                }
+            }
             Event::ShowGameSet(result) => {
                 if let Err(error) = result {
                     self.state.discord_show_game = !self.state.discord_show_game;

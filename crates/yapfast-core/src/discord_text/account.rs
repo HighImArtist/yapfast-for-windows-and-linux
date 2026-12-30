@@ -509,6 +509,27 @@ pub(super) fn command(
         }
         return None;
     }
+    if let Command::Discord(DiscordCommand::SearchAllDms(all)) = command {
+        match discord {
+            Ok(discord) => {
+                let (discord, events) = (discord.clone(), events.clone());
+                tokio::spawn(async move {
+                    let result = discord.set_searches_all_dms(all).await.map_err(|error| {
+                        tracing::warn!(
+                            failure = ?yapfast_discord::api::request_failure(&error),
+                            "could not change where searching in DMs looks"
+                        );
+                        error.to_string()
+                    });
+                    let _ = events.send(Event::SearchesAllDmsSet(result));
+                });
+            }
+            Err(why) => {
+                let _ = events.send(Event::SearchesAllDmsSet(Err(why.into())));
+            }
+        }
+        return None;
+    }
     if let Command::Discord(DiscordCommand::SoundCatalog) = command {
         match discord {
             Ok(discord) => {
@@ -1080,7 +1101,8 @@ pub(super) fn command(
         offset,
     }) = command
     {
-        // A DM is searched on its own, and a server as a whole.
+        // A DM is searched on its own, or with all the others, and a server
+        // as a whole.
         let scope = discord::parse_room(&place)
             .map(|(guild, channel)| (guild.to_owned(), Some(channel.to_owned())))
             .or_else(|| discord::parse_server(&place).map(|guild| (guild.to_owned(), None)));
@@ -2005,6 +2027,9 @@ pub(super) fn command(
         | DiscordCommand::JoinThread { .. }
         | DiscordCommand::RemoveFromThread { .. }
         | DiscordCommand::ChangeMessage { .. }
+        | DiscordCommand::VoiceStatus { .. }
+        | DiscordCommand::RingPerson { .. }
+        | DiscordCommand::AskToStream { .. }
         | DiscordCommand::ChangeThread { .. }
         | DiscordCommand::ChangeEvent { .. }
         | DiscordCommand::Member { .. }),
@@ -2062,6 +2087,8 @@ fn from_dialog(change: &MemberChange) -> bool {
             | MemberChange::Timeout { until_ms: None, .. }
             | MemberChange::ServerMute(_)
             | MemberChange::ServerDeafen(_)
+            | MemberChange::Verified(_)
+            | MemberChange::Speak { .. }
             | MemberChange::Move(_)
     )
 }
@@ -2244,7 +2271,8 @@ fn manage_channel(
                     .unwrap_or_default()
                     .to_owned();
                 let code = match kind {
-                    ChannelKind::Text => 0,
+                    // A thread is made another way.
+                    ChannelKind::Text | ChannelKind::Thread => 0,
                     ChannelKind::Voice => 2,
                     ChannelKind::Category => 4,
                 };
@@ -2268,7 +2296,6 @@ fn manage_channel(
             DiscordCommand::EditThread { room, edit } => {
                 use crate::chat::ThreadEdit;
                 let body = match edit {
-                    ThreadEdit::Name(name) => serde_json::json!({"name": name}),
                     ThreadEdit::Tags(tags) => serde_json::json!({"applied_tags": tags}),
                 };
                 let result = match channel(&room) {
@@ -2497,6 +2524,31 @@ fn change_person(
                             "undeafen them"
                         },
                     ),
+                    MemberChange::Verified(verified) => (
+                        discord
+                            .stepping_up(|| discord.verify_member(guild, &user, verified))
+                            .await,
+                        if verified {
+                            "verify them"
+                        } else {
+                            "unverify them"
+                        },
+                    ),
+                    MemberChange::Speak { room, own, speak } => {
+                        let channel = channel(&room);
+                        let who = (!own).then_some(user.as_str());
+                        (
+                            discord
+                                .stepping_up(|| discord.stage_speaker(guild, &channel, who, speak))
+                                .await,
+                            match (own, speak) {
+                                (true, true) => "speak on the stage",
+                                (true, false) => "leave the stage",
+                                (false, true) => "invite them to speak",
+                                (false, false) => "move them to the audience",
+                            },
+                        )
+                    }
                     MemberChange::Move(to) => {
                         let channel = to
                             .as_deref()
@@ -2662,6 +2714,22 @@ fn change_person(
                 };
                 (result, "change which channels show")
             }
+            DiscordCommand::RingPerson { room, user, ring } => (
+                discord.ring_person(&channel(&room), &user, ring).await,
+                if ring {
+                    "ring them"
+                } else {
+                    "stop ringing them"
+                },
+            ),
+            DiscordCommand::AskToStream { room, user, game } => (
+                discord.ask_to_stream(&channel(&room), &user, &game).await,
+                "ask them to stream",
+            ),
+            DiscordCommand::VoiceStatus { room, status } => (
+                discord.voice_status(&channel(&room), &status).await,
+                "change the channel's status",
+            ),
             DiscordCommand::ChangeMessage { room, item, change } => {
                 use crate::chat::MessageChange;
                 let id = discord::item_order(&item).unwrap_or_default().to_string();
@@ -2981,13 +3049,14 @@ fn to_discord_verification_field(
 /// What a channel has besides its name and topic, from the channel as
 /// Discord sent it.
 fn channel_extras(raw: &serde_json::Value) -> crate::chat::ChannelExtras {
-    use crate::chat::{ChannelExtras, ForumOptions, ForumTagDraft};
+    use crate::chat::{ChannelExtras, ForumOptions, ForumTagDraft, ThreadOptions};
     let number = |key: &str| raw[key].as_u64();
     let kind = number("type").and_then(|kind| u8::try_from(kind).ok()).unwrap_or_default();
     let voice = matches!(kind, 2 | 13);
     let forum = matches!(kind, 15 | 16);
     let threads = matches!(kind, 0 | 5 | 15 | 16);
     let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
+    let flags = number("flags").unwrap_or_default();
     ChannelExtras {
         kind,
         video_quality: voice.then(|| {
@@ -3000,34 +3069,44 @@ fn channel_extras(raw: &serde_json::Value) -> crate::chat::ChannelExtras {
                 .and_then(|minutes| u32::try_from(minutes).ok())
                 .unwrap_or(4320)
         }),
-        forum: forum.then(|| {
-            let flags = number("flags").unwrap_or_default();
-            ForumOptions {
-                tags: raw["available_tags"]
-                    .as_array()
-                    .map(|tags| {
-                        tags.iter()
-                            .map(|tag| ForumTagDraft {
-                                id: tag["id"].as_str().map(str::to_owned),
-                                name: text(&tag["name"]),
-                                moderated: tag["moderated"].as_bool().unwrap_or(false),
-                                emoji: text(&tag["emoji_name"]),
-                                emoji_id: tag["emoji_id"].as_str().map(str::to_owned),
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-                reaction: text(&raw["default_reaction_emoji"]["emoji_name"]),
-                layout: number("default_forum_layout")
-                    .and_then(|layout| u8::try_from(layout).ok())
-                    .unwrap_or_default(),
-                sort: number("default_sort_order").and_then(|sort| u8::try_from(sort).ok()),
-                require_tag: flags & (1 << 4) != 0,
-                post_slowmode: number("default_thread_rate_limit_per_user")
-                    .and_then(|seconds| u32::try_from(seconds).ok())
-                    .unwrap_or_default(),
-                flags,
+        thread: matches!(kind, 10..=12).then(|| {
+            let about = &raw["thread_metadata"];
+            ThreadOptions {
+                archive: about["auto_archive_duration"]
+                    .as_u64()
+                    .and_then(|minutes| u32::try_from(minutes).ok())
+                    .unwrap_or(4320),
+                invitable: (kind == 12).then(|| about["invitable"].as_bool().unwrap_or(false)),
             }
+        }),
+        spoiler: flags & yapfast_discord::ready::SPOILER_CHANNEL != 0,
+        hides_media: flags & yapfast_discord::ready::HIDES_MEDIA_OPTIONS != 0,
+        flags,
+        forum: forum.then(|| ForumOptions {
+            tags: raw["available_tags"]
+                .as_array()
+                .map(|tags| {
+                    tags.iter()
+                        .map(|tag| ForumTagDraft {
+                            id: tag["id"].as_str().map(str::to_owned),
+                            name: text(&tag["name"]),
+                            moderated: tag["moderated"].as_bool().unwrap_or(false),
+                            emoji: text(&tag["emoji_name"]),
+                            emoji_id: tag["emoji_id"].as_str().map(str::to_owned),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            reaction: text(&raw["default_reaction_emoji"]["emoji_name"]),
+            layout: number("default_forum_layout")
+                .and_then(|layout| u8::try_from(layout).ok())
+                .unwrap_or_default(),
+            sort: number("default_sort_order").and_then(|sort| u8::try_from(sort).ok()),
+            require_tag: flags & (1 << 4) != 0,
+            match_all: raw["default_tag_setting"] == "match_all",
+            post_slowmode: number("default_thread_rate_limit_per_user")
+                .and_then(|seconds| u32::try_from(seconds).ok())
+                .unwrap_or_default(),
         }),
     }
 }

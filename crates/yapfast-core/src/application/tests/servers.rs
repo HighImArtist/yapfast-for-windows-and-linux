@@ -515,6 +515,7 @@ fn a_discord_servers_menu_and_header_offer_its_notifications() {
         [
             ServerBoost,
             ServerSettings,
+            AppDirectory,
             ServerNotifications,
             ServerPrivacy,
             EditServerProfile,

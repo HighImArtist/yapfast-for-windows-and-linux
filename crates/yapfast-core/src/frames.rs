@@ -252,6 +252,11 @@ impl Frames {
             .take();
     }
 
+    /// Whether its preview was asked to stand still, for tests of who asks.
+    pub fn is_preview_paused(&self) -> bool {
+        self.mapping.header().preview_paused.load(Ordering::Relaxed) != 0
+    }
+
     /// Whether the worker should prepare frames for the local share preview.
     pub fn set_preview_paused(&self, paused: bool) {
         self.mapping

@@ -60,6 +60,15 @@ pub struct Sending<'a> {
     pub silent: bool,
 }
 
+/// The game someone is asked to stream, from their presence.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GameAsked {
+    pub application: String,
+    /// The gateway session it's from, when the presence says.
+    pub session: Option<String>,
+    pub party: Option<String>,
+}
+
 /// A poll to post, as Discord's "Create a Poll" dialog makes it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct NewPoll {
@@ -844,6 +853,25 @@ impl Api {
             .await
     }
 
+    /// Asks someone in the voice channel `channel` to stream the game they
+    /// play: a message there which mentions them, with the activity Discord
+    /// makes its Stream Request card of. `session` is the gateway session
+    /// their game is from, or this account's.
+    pub async fn ask_to_stream(
+        &self,
+        channel: &str,
+        user: &str,
+        game: &GameAsked,
+        session: &str,
+        nonce: &str,
+    ) -> Result<()> {
+        let body = stream_request_body(user, game, session, nonce);
+        let path = format!("/channels/{channel}/messages");
+        self.json(with_json(self.request(Method::POST, &path), &body))
+            .await
+            .map(drop)
+    }
+
     /// Posts a sticker, a message with nothing else, as Discord's client
     /// does when a sticker is clicked in its picker: as a reply when
     /// `options` names one, as its composer's send does.
@@ -1523,6 +1551,14 @@ impl Api {
         self.empty(self.request(Method::POST, &path)).await
     }
 
+    /// Puts words under a voice channel, or with empty ones takes them off.
+    pub async fn voice_status(&self, channel: &str, status: &str) -> Result<()> {
+        let path = format!("/channels/{channel}/voice-status");
+        let body = json!({"status": status});
+        self.empty(with_json(self.request(Method::PUT, &path), &body))
+            .await
+    }
+
     /// A channel's pinned messages, the latest pinned first: up to [`PAGE`].
     pub async fn pins(&self, channel: &str) -> Result<Vec<Value>> {
         let path = format!("/channels/{channel}/messages/pins?limit={PAGE}");
@@ -1591,18 +1627,37 @@ impl Api {
         };
         let response = self.execute(self.request(Method::GET, &path)).await?;
         if response.status() == StatusCode::ACCEPTED {
-            // The client reads whole seconds from the header, as parseInt.
-            let seconds = response
-                .headers()
-                .get(header::RETRY_AFTER)
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| {
-                    let digits = value.trim().split('.').next()?;
-                    digits.parse::<u64>().ok()
-                });
-            return Ok(Searched::Indexing(seconds));
+            return Ok(Searched::Indexing(retry_after(&response)));
         }
         read_json(response, JSON_LIMIT).await.map(Searched::Page)
+    }
+
+    /// Discord's answer to a search of every DM and group, read like
+    /// [`Self::search`]'s: the tab of messages its client asks for, with the
+    /// `params` that take several values as lists. The client sends no count
+    /// of the tries here, so neither does this.
+    pub async fn search_dms(
+        &self,
+        params: &[(&str, String)],
+        sort: search::Sort,
+        offset: u32,
+    ) -> Result<Searched> {
+        let body = search_dms_body(params, sort, offset);
+        let request = self.request(Method::POST, "/users/@me/messages/search/tabs");
+        let response = self.execute(with_json(request, &body)).await?;
+        if response.status() == StatusCode::ACCEPTED {
+            return Ok(Searched::Indexing(retry_after(&response)));
+        }
+        let mut answer = read_json(response, JSON_LIMIT).await?;
+        // The tab's own page, with what the answer says of the index.
+        let index = answer.pointer_mut("/doing_deep_historical_index");
+        let index = index.map(Value::take).unwrap_or_default();
+        let page = answer.pointer_mut("/tabs/messages").map(Value::take);
+        let mut page = page
+            .filter(Value::is_object)
+            .context("Discord's answer has no messages")?;
+        page["doing_deep_historical_index"] = index;
+        Ok(Searched::Page(page))
     }
 
     /// Discord's answer to a search of a channel's threads, as its client's
@@ -2463,6 +2518,14 @@ impl Api {
             .await
     }
 
+    /// Changes someone's voice state in a stage channel, or with `@me` this
+    /// account's.
+    pub async fn modify_voice_state(&self, guild: &str, user: &str, body: &Value) -> Result<()> {
+        let path = format!("/guilds/{guild}/voice-states/{user}");
+        self.empty(with_json(self.request(Method::PATCH, &path), body))
+            .await
+    }
+
     /// Gives a member a role, or with `add` false takes it away.
     pub async fn member_role(&self, guild: &str, user: &str, role: &str, add: bool) -> Result<()> {
         let path = format!("/guilds/{guild}/members/{user}/roles/{role}");
@@ -2640,6 +2703,90 @@ impl Api {
             self.request(Method::DELETE, &path)
         };
         self.empty(request).await
+    }
+
+    /// Answers a server's scheduled event, or one date of a repeating one:
+    /// interested or not, or no answer at all.
+    pub async fn answer_scheduled_event(
+        &self,
+        guild: &str,
+        event: &str,
+        date: Option<&str>,
+        interested: Option<bool>,
+    ) -> Result<()> {
+        let date = date.map(|date| format!("/{date}")).unwrap_or_default();
+        let path = format!("/guilds/{guild}/scheduled-events/{event}{date}/users/@me");
+        self.empty(match interested {
+            Some(interested) => with_json(
+                self.request(Method::PUT, &path),
+                &json!({ "response": u8::from(interested) }),
+            ),
+            None => self.request(Method::DELETE, &path),
+        })
+        .await
+    }
+
+    /// How many people are interested in a scheduled event, and in each of
+    /// these dates of it.
+    pub async fn scheduled_event_counts(
+        &self,
+        guild: &str,
+        event: &str,
+        dates: &[String],
+    ) -> Result<Value> {
+        let mut path = format!("/guilds/{guild}/scheduled-events/{event}/users/counts");
+        for (at, date) in dates.iter().enumerate() {
+            let sign = if at == 0 { '?' } else { '&' };
+            let _ = write!(path, "{sign}guild_scheduled_event_exception_ids={date}");
+        }
+        self.json(self.request(Method::GET, &path)).await
+    }
+
+    /// The first hundred people who answered a scheduled event, or one date
+    /// of it.
+    pub async fn scheduled_event_guests(
+        &self,
+        guild: &str,
+        event: &str,
+        date: Option<&str>,
+    ) -> Result<Value> {
+        let date = date.map(|date| format!("/{date}")).unwrap_or_default();
+        let path = format!(
+            "/guilds/{guild}/scheduled-events/{event}{date}/users?limit=100&with_member=true"
+        );
+        self.json(self.request(Method::GET, &path)).await
+    }
+
+    /// Makes a scheduled event in a server, or changes the one `event` names.
+    pub async fn save_scheduled_event(
+        &self,
+        guild: &str,
+        event: Option<&str>,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!("/guilds/{guild}/scheduled-events");
+        let request = match event {
+            Some(event) => self.request(Method::PATCH, &format!("{path}/{event}")),
+            None => self.request(Method::POST, &path),
+        };
+        self.json(with_json(request, body)).await
+    }
+
+    /// Changes one date of a repeating event; see
+    /// [`scheduled_event::date_request`].
+    pub async fn change_scheduled_event_date(
+        &self,
+        guild: &str,
+        event: &str,
+        (method, own, body): (Method, String, Option<Value>),
+    ) -> Result<()> {
+        let path = format!("/guilds/{guild}/scheduled-events/{event}/exceptions{own}");
+        let request = self.request(method, &path);
+        self.empty(match &body {
+            Some(body) => with_json(request, body),
+            None => request,
+        })
+        .await
     }
 
     /// A gift code, with the subscription plan it grants, as Discord's
@@ -2908,10 +3055,19 @@ impl Api {
             .await
     }
 
-    /// Stops ringing this account for a call, which declines it.
-    pub async fn stop_ringing(&self, channel: &str, me: &str) -> Result<()> {
+    /// Rings one person in a DM or group DM for its call.
+    pub async fn ring_person(&self, channel: &str, user: &str) -> Result<()> {
+        let path = format!("/channels/{channel}/call/ring");
+        let body = json!({"recipients": [user]});
+        self.empty(with_json(self.request(Method::POST, &path), &body))
+            .await
+    }
+
+    /// Stops ringing someone for a call; this account itself, that declines
+    /// it.
+    pub async fn stop_ringing(&self, channel: &str, user: &str) -> Result<()> {
         let path = format!("/channels/{channel}/call/stop-ringing");
-        let body = json!({"recipients": [me]});
+        let body = json!({"recipients": [user]});
         self.empty(with_json(self.request(Method::POST, &path), &body))
             .await
     }
@@ -3598,6 +3754,21 @@ fn message_body(content: &str, nonce: &str) -> Value {
     })
 }
 
+/// The message that asks `user` to stream their game.
+fn stream_request_body(user: &str, game: &GameAsked, session: &str, nonce: &str) -> Value {
+    let mut body = message_body(&format!("<@{user}>"), nonce);
+    body["application_id"] = game.application.as_str().into();
+    body["activity"] = json!({
+        "type": crate::message::STREAM_REQUEST,
+        "session_id": session,
+        "target_user_id": user,
+    });
+    if let Some(party) = &game.party {
+        body["activity"]["party_id"] = party.as_str().into();
+    }
+    body
+}
+
 /// Uploaded files as messages and interactions name them, indexed from zero.
 pub(crate) fn attachments(uploads: &[Upload]) -> Value {
     uploads
@@ -3659,6 +3830,46 @@ fn form(fields: &[(&str, &str)], file: (&str, &str, &[u8])) -> (String, Vec<u8>)
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
     (format!("multipart/form-data; boundary={boundary}"), body)
 }
+
+/// How long an answer says to wait, in whole seconds, which is how the
+/// client reads the header, as parseInt.
+fn retry_after(response: &Response) -> Option<u64> {
+    let value = response.headers().get(header::RETRY_AFTER)?;
+    let digits = value.to_str().ok()?.trim().split('.').next()?;
+    digits.parse().ok()
+}
+
+/// What a search of every DM asks for, as Discord's client puts it.
+fn search_dms_body(params: &[(&str, String)], sort: search::Sort, offset: u32) -> Value {
+    let mut tab = json!({ "offset": offset, "limit": SEARCH_PAGE });
+    for (name, value) in params.iter().chain(&sort.params()) {
+        match *name {
+            // Asked for beside the tabs.
+            "channel_id" => {}
+            "pinned" => tab["pinned"] = json!(value == "true"),
+            "content" | "min_id" | "max_id" | "sort_by" | "sort_order" => {
+                tab[*name] = json!(value);
+            }
+            name => match tab[name].as_array_mut() {
+                Some(values) => values.push(json!(value)),
+                None => tab[name] = json!([value]),
+            },
+        }
+    }
+    let mut body = json!({ "tabs": { "messages": tab }, "track_exact_total_hits": true });
+    let channels: Vec<&String> = params
+        .iter()
+        .filter(|(name, _)| *name == "channel_id")
+        .map(|(_, id)| id)
+        .collect();
+    if !channels.is_empty() {
+        body["channel_ids"] = json!(channels);
+    }
+    body
+}
+
+/// How many results a page of [`search_dms_body`] holds.
+const SEARCH_PAGE: u32 = 25;
 
 fn with_json(request: RequestBuilder, body: &Value) -> RequestBuilder {
     request
@@ -3780,6 +3991,27 @@ fn search_threads_path(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn asking_to_stream_names_the_game_and_who() {
+        let game = |party: Option<&str>| super::GameAsked {
+            application: "900".into(),
+            session: None,
+            party: party.map(str::to_owned),
+        };
+        let body = super::stream_request_body("8", &game(Some("p1")), "s1", "5");
+        assert_eq!(body["content"], "<@8>");
+        assert_eq!(body["nonce"], "5");
+        assert_eq!(body["application_id"], "900");
+        assert_eq!(
+            body["activity"],
+            serde_json::json!({
+                "type": 6, "session_id": "s1", "target_user_id": "8", "party_id": "p1",
+            })
+        );
+        let alone = super::stream_request_body("8", &game(None), "s1", "5");
+        assert!(alone["activity"].get("party_id").is_none());
+    }
+
     #[tokio::test]
     async fn bounds_json_with_and_without_content_length() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};

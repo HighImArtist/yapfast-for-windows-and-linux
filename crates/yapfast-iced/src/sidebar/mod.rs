@@ -34,7 +34,9 @@ mod unreads;
 pub(crate) mod voice;
 
 pub(crate) use channels::listed_row_face;
-pub use rows::{Room, SideHeader, SideRow, VOICE_SHOWN, room_icon, side_header, sidebar};
+pub use rows::{
+    Room, SideHeader, SideRow, VOICE_SHOWN, offer_words, room_icon, side_header, sidebar,
+};
 
 /// The sidebar: its header and rows, its viewport, what's dragged in it,
 /// and the filters typed into it and into Browse Channels.
@@ -365,7 +367,7 @@ pub enum Event {
     Invite,
     /// A channel row's Create invite, by its room id.
     InviteTo(String),
-    /// The Events row: the server's scheduled events, under it.
+    /// The Events row: the server's scheduled events, in their window.
     Events,
     /// The Server Boosts row, or Server Boost in the header's dropdown:
     /// its dialog opens, or closes.
@@ -393,6 +395,8 @@ pub enum Event {
     JumpUnread {
         below: bool,
     },
+    /// The words under the voice channel this account is in were clicked.
+    VoiceStatus(String),
 }
 
 /// Step through the open sidebar's conversations without joining voice.
@@ -569,13 +573,14 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             let Some(server) = app.sidebar.header.server.clone() else {
                 return Task::none();
             };
-            // Under the Events row, the first of the rows.
-            let top = app.sidebar.top_height() - links(&app.sidebar.header) + LINKS_PAD + ROW;
-            let package = app.themes.package_layout(&app.theme.id);
-            let left = crate::conversation::sidebar_left(package, app.themes.chrome(&app.theme.id))
-                + app.themes.glass_gap(&app.theme.id);
-            let at = Point::new(left + INSET, top + 4.0);
-            return crate::place_menus::open_events_menu(app, &server, at);
+            app.client.dispatch(Action::OpenEvents {
+                server,
+                event: None,
+            });
+            return Task::batch([
+                app.sync(),
+                iced::widget::operation::focus(crate::app::NOBODY),
+            ]);
         }
         Event::Boosts(open) => {
             app.sidebar.boosts_open = open && app.sidebar.header.server.is_some();
@@ -611,6 +616,7 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
         }),
         Event::OpenChat(room) => app.client.dispatch(Action::OpenChat(room)),
         Event::VoiceChat(chat) => app.client.dispatch(Action::ShowVoiceChat(chat)),
+        Event::VoiceStatus(room) => return crate::person_menu::ask_voice_status(app, room),
         Event::CreateIn(category) => {
             return crate::place_menus::choose_place(app, category, MenuChoice::CreateChannel);
         }

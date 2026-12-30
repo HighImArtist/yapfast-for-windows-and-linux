@@ -115,6 +115,8 @@ pub fn follow_link(app: &mut App, link: &str, at: iced::Point) -> Task<Message> 
             return operation::focus(crate::app::NOBODY);
         }
         crate::browser::open(link);
+    } else if let Some(contact) = yapfast_core::links::contact(link) {
+        crate::browser::open(&contact.link());
     }
     Task::none()
 }

@@ -35,6 +35,11 @@ const GUILD_STAGE_VOICE: u64 = 13;
 /// topic Discord sends as [`HIDDEN_NAME`]; see
 /// <https://docs.discord.food/resources/channel#channel-flags>.
 const OBFUSCATED: u64 = 1 << 17;
+/// A channel flag: it may hold spoilers, so it asks before it shows.
+pub const SPOILER_CHANNEL: u64 = 1 << 21;
+/// A channel flag: a media channel leaves out the options to save and copy
+/// its media.
+pub const HIDES_MEDIA_OPTIONS: u64 = 1 << 15;
 /// What Discord sends for a hidden channel's name and topic.
 const HIDDEN_NAME: &str = "___hidden___";
 /// The name a hidden channel shows, as Discord's client shows it.
@@ -55,6 +60,8 @@ pub mod permission {
     pub const VIEW_AUDIT_LOG: u64 = 1 << 7;
     /// Deleting others' messages and removing their reactions.
     pub const MANAGE_MESSAGES: u64 = 1 << 13;
+    /// Sharing a screen or a camera in a voice channel.
+    pub const STREAM: u64 = 1 << 9;
     pub const VIEW_CHANNEL: u64 = 1 << 10;
     pub const SEND_MESSAGES: u64 = 1 << 11;
     /// Links sent show their previews.
@@ -100,6 +107,8 @@ pub mod permission {
     /// Sending voice messages, which Discord's client asks in a server's
     /// channels and not in DMs.
     pub const SEND_VOICE_MESSAGES: u64 = 1 << 46;
+    /// Putting words under a voice channel.
+    pub const SET_VOICE_CHANNEL_STATUS: u64 = 1 << 48;
     /// Posting polls, besides sending messages.
     pub const SEND_POLLS: u64 = 1 << 49;
     /// Pinning messages and unpinning them, which `MANAGE_MESSAGES` once gave.
@@ -214,6 +223,10 @@ pub struct Server {
     /// `GUILD_ONBOARDING_HAS_PROMPTS`).
     #[serde(default)]
     pub onboarding: bool,
+    /// Onboarding was on at some time (`GUILD_ONBOARDING_EVER_ENABLED`), so
+    /// members can be let past its verification.
+    #[serde(default)]
+    pub onboarding_ever: bool,
     /// Membership verification / rules screening is enabled
     /// (`MEMBER_VERIFICATION_GATE_ENABLED`).
     #[serde(default)]
@@ -226,9 +239,25 @@ pub struct Server {
     /// Actions pause them for a while: its `incidents_data`.
     #[serde(default)]
     pub invites_paused_until: Option<u64>,
+    /// When its members may message each other again, while they pause that,
+    /// and the hours it was last paused for.
+    #[serde(default)]
+    pub dms_paused_until: Option<u64>,
+    #[serde(default)]
+    pub pause_hours: Option<u8>,
     /// The channel its rules are in, from `rules_channel_id`.
     #[serde(default)]
     pub rules_channel: Option<String>,
+    /// Where Discord posts to a Community server's moderators, from
+    /// `public_updates_channel_id`.
+    #[serde(default)]
+    pub updates_channel: Option<String>,
+    /// Its text channels can be announcement channels.
+    #[serde(default)]
+    pub announces: bool,
+    /// Its voice channels go up to the bitrate of a fully boosted server.
+    #[serde(default)]
+    pub vip_voice: bool,
     /// Its inactive voice channel, from `afk_channel_id`, which Discord's
     /// server list leaves out of who is in voice.
     #[serde(default)]
@@ -327,10 +356,15 @@ pub struct ScheduledEvent {
     /// The user id of who made it.
     #[serde(default)]
     pub creator: Option<String>,
-    /// How it repeats, as calendars write it; see
-    /// [`crate::scheduled_event::rule`].
+    /// How it repeats, for one that does, and its dates that were moved or
+    /// canceled.
     #[serde(default)]
-    pub rule: Option<String>,
+    pub repeats: Option<crate::scheduled_event::Recurrence>,
+    #[serde(default)]
+    pub exceptions: Vec<crate::scheduled_event::Exception>,
+    /// Its cover, by the name Discord keeps it under.
+    #[serde(default)]
+    pub image: Option<String>,
 }
 
 impl ScheduledEvent {
@@ -353,7 +387,9 @@ impl ScheduledEvent {
             about: value["description"].as_str().unwrap_or_default().to_owned(),
             stage: value["entity_type"] == 1,
             creator: value["creator_id"].as_str().map(str::to_owned),
-            rule: crate::scheduled_event::rule(&value["recurrence_rule"]),
+            repeats: crate::scheduled_event::Recurrence::parse(&value["recurrence_rule"]),
+            exceptions: crate::scheduled_event::Exception::list(value),
+            image: value["image"].as_str().map(str::to_owned),
         })
     }
 
@@ -375,6 +411,15 @@ pub fn scheduled_events(list: &Value) -> Vec<ScheduledEvent> {
         .collect();
     events.sort_by(|a, b| a.start.cmp(&b.start));
     events
+}
+
+/// What a guild object says its Security Actions pause.
+fn incidents(guild: &Value) -> &Value {
+    if guild["incidents_data"].is_null() {
+        &guild["properties"]["incidents_data"]
+    } else {
+        &guild["incidents_data"]
+    }
 }
 
 /// A server's emoji list, from a guild object or GUILD_EMOJIS_UPDATE.
@@ -446,6 +491,9 @@ pub struct Channel {
     /// `OBFUSCATED` flag; its name is [`NO_ACCESS`] and it has no topic.
     #[serde(default)]
     pub obfuscated: bool,
+    /// Marked as holding spoilers (`SPOILER_CHANNEL`).
+    #[serde(default)]
+    pub spoiler: bool,
 }
 
 /// What a thread has that a channel doesn't; see
@@ -776,13 +824,43 @@ pub struct Overwrite {
 impl Server {
     /// Keeps `event` as a GUILD_SCHEDULED_EVENT_CREATE or _UPDATE gives it, or
     /// forgets it for a delete or one that no longer counts.
-    pub fn put_event(&mut self, event: ScheduledEvent, deleted: bool) {
+    pub fn put_event(&mut self, mut event: ScheduledEvent, deleted: bool) {
         let events = Arc::make_mut(&mut self.events);
+        // An update doesn't say how many are interested.
+        if let Some(known) = events.iter().find(|known| known.id == event.id)
+            && event.interested == 0
+        {
+            event.interested = known.interested;
+        }
         events.retain(|known| known.id != event.id);
         if !deleted && event.counts() {
             events.push(event);
             events.sort_by(|a, b| a.start.cmp(&b.start));
         }
+    }
+
+    /// Keeps what a GUILD_SCHEDULED_EVENT_EXCEPTION_* says about one date of
+    /// a repeating event, or forgets it for a delete. Says whether it's of an
+    /// event this server has.
+    pub fn put_event_exception(&mut self, exception: &Value, deleted: bool) -> bool {
+        let (Some(event), Some(exception)) = (
+            exception["event_id"].as_str(),
+            crate::scheduled_event::Exception::parse(exception),
+        ) else {
+            return false;
+        };
+        if !self.events.iter().any(|known| known.id == event) {
+            return false;
+        }
+        for known in Arc::make_mut(&mut self.events) {
+            if known.id == event {
+                known.exceptions.retain(|known| known.id != exception.id);
+                if !deleted {
+                    known.exceptions.push(exception.clone());
+                }
+            }
+        }
+        true
     }
 
     /// Who can read `channel`, as Discord's id for its member list, which
@@ -1897,19 +1975,23 @@ fn apply_guild_properties(server: &mut Server, guild: &Value) {
     server.forwarding_disabled = has("FORWARDING_DISABLED");
     server.verified = has("VERIFIED") || has("PARTNERED");
     server.community = has("COMMUNITY");
+    server.announces = has("NEWS");
+    server.vip_voice = has("VIP_REGIONS");
     server.onboarding = has("GUILD_ONBOARDING") && has("GUILD_ONBOARDING_HAS_PROMPTS");
+    server.onboarding_ever = has("GUILD_ONBOARDING_EVER_ENABLED");
     server.member_verification = has("MEMBER_VERIFICATION_GATE_ENABLED");
     server.invites_disabled = has("INVITES_DISABLED");
-    server.invites_paused_until =
-        crate::server_settings::parse_incidents(if guild["incidents_data"].is_null() {
-            &guild["properties"]["incidents_data"]
-        } else {
-            &guild["incidents_data"]
-        })
-        .0;
+    let incidents = incidents(guild);
+    (server.invites_paused_until, server.dms_paused_until) =
+        crate::server_settings::parse_incidents(incidents);
+    server.pause_hours = crate::server_settings::pause_hours(incidents);
     server.rules_channel = guild["rules_channel_id"]
         .as_str()
         .or_else(|| guild["properties"]["rules_channel_id"].as_str())
+        .map(str::to_owned);
+    server.updates_channel = guild["public_updates_channel_id"]
+        .as_str()
+        .or_else(|| guild["properties"]["public_updates_channel_id"].as_str())
         .map(str::to_owned);
     server.afk_channel = guild["afk_channel_id"]
         .as_str()
@@ -1950,6 +2032,8 @@ pub fn server(guild: &Value) -> Option<Server> {
         .as_u64()
         .or_else(|| guild["properties"]["premium_tier"].as_u64())
         .unwrap_or_default();
+    let (invites_paused_until, dms_paused_until) =
+        crate::server_settings::parse_incidents(incidents(guild));
     let mut server = Server {
         tag: offered_tag(guild),
         vanity_url: vanity_url(guild),
@@ -1999,20 +2083,22 @@ pub fn server(guild: &Value) -> Option<Server> {
         forwarding_disabled: has("FORWARDING_DISABLED"),
         verified: has("VERIFIED") || has("PARTNERED"),
         community: has("COMMUNITY"),
+        announces: has("NEWS"),
+        vip_voice: has("VIP_REGIONS"),
         onboarding: has("GUILD_ONBOARDING") && has("GUILD_ONBOARDING_HAS_PROMPTS"),
+        onboarding_ever: has("GUILD_ONBOARDING_EVER_ENABLED"),
         member_verification: has("MEMBER_VERIFICATION_GATE_ENABLED"),
         invites_disabled: has("INVITES_DISABLED"),
-        invites_paused_until: crate::server_settings::parse_incidents(
-            if guild["incidents_data"].is_null() {
-                &guild["properties"]["incidents_data"]
-            } else {
-                &guild["incidents_data"]
-            },
-        )
-        .0,
+        invites_paused_until,
+        dms_paused_until,
+        pause_hours: crate::server_settings::pause_hours(incidents(guild)),
         rules_channel: guild["rules_channel_id"]
             .as_str()
             .or_else(|| guild["properties"]["rules_channel_id"].as_str())
+            .map(str::to_owned),
+        updates_channel: guild["public_updates_channel_id"]
+            .as_str()
+            .or_else(|| guild["properties"]["public_updates_channel_id"].as_str())
             .map(str::to_owned),
         afk_channel: guild["afk_channel_id"]
             .as_str()
@@ -2171,6 +2257,9 @@ fn parse_channel(channel: &Value) -> Option<Channel> {
             .filter(|topic| !obfuscated && *topic != HIDDEN_NAME && !topic.trim().is_empty())
             .map(Arc::from),
         obfuscated,
+        spoiler: channel["flags"]
+            .as_u64()
+            .is_some_and(|flags| flags & SPOILER_CHANNEL != 0),
         overwrites: Arc::new(overwrites(channel)),
         announcement: channel["type"].as_u64() == Some(GUILD_ANNOUNCEMENT),
         stage: channel["type"].as_u64() == Some(GUILD_STAGE_VOICE),
@@ -2345,6 +2434,11 @@ pub fn banner(user: &str, hash: &str) -> String {
 /// A server's invite background, at the width its settings show it.
 pub fn splash(guild: &str, hash: &str) -> String {
     format!("{}/splashes/{guild}/{hash}.png?size=600", cdn())
+}
+
+/// The address of a scheduled event's cover.
+pub fn event_cover(event: &str, hash: &str) -> String {
+    format!("{}/guild-events/{event}/{hash}.png?size=1024", cdn())
 }
 
 /// An application's icon, as authorizing it shows it.

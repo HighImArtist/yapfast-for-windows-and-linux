@@ -2219,7 +2219,11 @@ fn keybinds_are_added_chosen_recorded_and_removed() {
     ));
     let keybind = |event| crate::app::settings(Event::Keybind(event));
     use crate::settings::keybinds::{Event as KeybindEvent, Heard, Target};
-    let _ = app.update(keybind(KeybindEvent::Action(0, 4)));
+    let deafen = yapfast_core::keybinds::Action::OFFERED
+        .iter()
+        .position(|action| action.label() == "Toggle Deafen")
+        .expect("offered");
+    let _ = app.update(keybind(KeybindEvent::Action(0, deafen)));
     assert!(shows(&app, "Toggle Deafen"));
     let _ = app.update(crate::app::settings(Event::Record(Target::Row(0), true)));
     assert!(app.recording_keybind());
@@ -3234,12 +3238,14 @@ fn a_search_finds_a_setting_and_opens_its_page_at_it() {
 fn a_search_leaves_out_what_this_account_has_no_row_for() {
     let (mut app, _folder) = preview();
     open(&mut app, Section::Account);
-    let _ = app.update(crate::app::settings(Event::Search("soundboard".into())));
+    let _ = app.update(crate::app::settings(Event::Search(
+        "soundboard volume".into(),
+    )));
     assert!(
         !shows(&app, "Soundboard volume"),
         "Discord isn't linked, so Sounds has no soundboard"
     );
-    assert!(shows(&app, "No settings match \"soundboard\"."));
+    assert!(shows(&app, "No settings match \"soundboard volume\"."));
 }
 
 /// A card offers Reset once one of its settings isn't at its default, and
@@ -3366,8 +3372,8 @@ fn a_search_finds_a_default_shortcut_and_opens_keybinds_at_it() {
     });
     let settings = app.win.settings.get().expect("still open");
     assert_eq!(settings.section(), Section::Keybinds);
-    // Navigation is the second group, and the shortcut its fifth.
-    assert_eq!(settings.found, Some(Found::Shortcut(Some(1), 4)));
+    // Navigation is the second group, and the shortcut its ninth.
+    assert_eq!(settings.found, Some(Found::Shortcut(Some(1), 8)));
     assert!(shows(&app, "Custom keybinds") && shows(&app, "Edit your message"));
 }
 

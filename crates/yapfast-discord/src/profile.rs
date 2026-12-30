@@ -39,6 +39,9 @@ pub struct Profile {
     /// The badges their profile shows, in Discord's order.
     #[serde(default)]
     pub badges: Vec<Badge>,
+    /// The id of the application they are the bot of.
+    #[serde(default)]
+    pub application: Option<String>,
     /// The SKU of the profile effect they equip, which
     /// [`crate::service::Discord::profile_effect`] describes.
     #[serde(default)]
@@ -521,6 +524,7 @@ pub fn parse(value: &Value, guild: Option<&str>) -> Option<Profile> {
         effect: profile_effect::sku(value, guild.is_some()),
         theme: theme_colors(&server["theme_colors"]).or_else(|| theme_colors(&own["theme_colors"])),
         private: value["private"].as_bool().unwrap_or(false),
+        application: text(&value["application"]["id"]).map(str::to_owned),
         badges: value["badges"]
             .as_array()
             .into_iter()

@@ -204,6 +204,7 @@ impl Settings {
                     enabled: true,
                     keys: None,
                     plugin: None,
+                    channel: None,
                 });
                 self.keybind_taken = None;
             }
@@ -454,6 +455,9 @@ impl<'a> Page<'a> {
                 theme,
                 "The plugin this keybind ran is off or gone, so it does nothing.",
             ));
+        }
+        if binding.action == Action::SwitchVoice {
+            body = body.push(crate::voice_pick::chosen(self.cx, binding));
         }
         if settings.keybind_taken == Some(row) {
             body = body.push(form::note(

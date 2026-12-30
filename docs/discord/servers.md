@@ -139,6 +139,33 @@ notice.
 Discord's menu also has Invite to listen (Spotify), Apps and Open in
 moderator view, which Yapfast leaves out for now.
 
+### Asking someone to stream
+
+Someone in a voice channel who plays a game Discord knows has Ask to Stream
+with its name first in their menu, as in Discord's client: while they don't
+stream, may stream there and this account may write there, and never for a
+game on a console or in a stage channel. It's greyed with why outside the
+channel's call, and for 30 seconds after asking. It sends a message in the
+channel's chat that mentions them, with `activity` of type 6: the game's
+`application_id`, the gateway session of their presence (else this
+account's) and its party.
+
+Such a message shows a Stream Request card with the game's name and icon and
+who asked. For everyone but its author it has a button: Stream, which opens
+what to share, or why not, in Discord's order: Request expired after ten
+minutes, Already streaming, Not in voice channel, or Not running game, by the
+game this account shares.
+
+### Codes to compare
+
+View Verification Code, on someone in the end-to-end encrypted call this
+account is in, shows 45 digits both of them see, made of the keys each has in
+the call. Mark as Verified is kept until either gets new keys, or Yapfast
+closes. View Stream Privacy Code, on a stream this account watches or on its
+own while someone watches, shows the stream's 30 digits, which change as
+people join or leave it. Discord's shield beside a call whose people are all
+verified isn't shown.
+
 ### Dragging someone to another voice channel
 
 As in Discord's client, someone under a voice channel in the channel list
@@ -305,8 +332,8 @@ the browser.
   `{"response": 1}`, as Discord's client sends it, or `DELETE` on the same
   path, from the click only. An ended or canceled event offers no button.
 
-Yapfast doesn't keep a server's events or follow their gateway events; the
-dialog shows them as they were when it opened.
+This dialog doesn't follow the gateway's events: it shows them as they were
+when it opened.
 
 ## Channels and categories
 
@@ -332,8 +359,8 @@ announcement channel (type 5), a forum's and a media channel's own (15 and
 16), a speaker for voice and a broadcast mast for a stage (13). The rules
 channel, the guild's `rules_channel_id`, has a book with a check instead,
 whatever its kind. A warning sign at the icon's top right marks an
-age-restricted channel (`nsfw`), and else a lock marks one @everyone is
-kept out of: the channel's own overwrite for @everyone denies View
+age-restricted channel (`nsfw`), an eye one marked as holding spoilers
+(channel flag `1 << 21`), and else a lock marks one @everyone is kept out of: the channel's own overwrite for @everyone denies View
 Channel, or for a voice or stage channel, @everyone may not connect
 (`Server::private`). Other roles may still be let in, so the lock doesn't
 mean the account can't read it; a channel it can't read shows a plain lock,
@@ -370,11 +397,67 @@ isn't enough in Discord's client, and a plain member sees no row); and
 asks. N
 counts the scheduled events that haven't ended (status 1 scheduled or 2
 active). They come from `guild_scheduled_events` in GUILD_CREATE and are kept
-current by GUILD_SCHEDULED_EVENT_CREATE, UPDATE and DELETE. Clicking the row
-opens a menu (a single "No upcoming events" row when there are none) with one row per event: its name, and "Happening now" or the
-start time (12 or 24 hours as the clock is set) followed by its place.
-Yapfast doesn't fetch `/guilds/{id}/scheduled-events` and doesn't draw
-Discord's event cards, so interest counts aren't shown.
+current by GUILD_SCHEDULED_EVENT_CREATE, UPDATE and DELETE, and, for one date
+of a repeating event, GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE, UPDATE and
+DELETE. Clicking the row opens the events window.
+
+### Channels that ask before they show
+
+A channel marked as holding spoilers, and an age-restricted one, ask before
+they show, as in Discord's client (`application/gates.rs`, drawn by
+`yapfast-iced/src/gates.rs`). Until Continue is pressed nothing of the channel
+loads and nothing of it is marked read; Go Back shows the place before it. A
+thread asks as its channel does.
+
+- **Spoilers**: agreed to one channel at a time, until its menu's Re-hide
+  Spoiler Channel. A notification from one that wasn't agreed to says only
+  that a message was sent in a spoiler channel.
+- **Age-restricted**: agreed to once for the whole server, for a channel with
+  `nsfw` or a server marked explicit or age-restricted. An account Discord
+  doesn't let see such content (`nsfw_allowed`) gets Go Back alone.
+
+Joining a voice channel behind either asks the same first. What was agreed to
+is kept on this device, for each account by itself, in `layout.json`
+(`gates_passed`). Content Visibility in a channel's settings chooses between
+Default, Spoiler Channel and Age-Restricted Channel.
+
+### The server's tag, insights and Security Actions
+
+Server Tag, for a server that offers one, shows the tag with Adopt Tag, which
+wears it beside this account's name (`PUT /users/@me/clan`), and Edit
+Profile, which opens the profile in Settings with it chosen. Server Insights,
+in a community for those with View Server Insights, opens Discord's page in
+the browser, where its client's page leads too. Security Actions, or Edit
+Security Actions while they're on, is for those in a community who may manage
+it, kick, ban or time out: the dialog of
+[Invites](server-settings.md#invites).
+
+### The events window
+
+The window (`yapfast-iced/src/events.rs`, its state in
+`application/server_events.rs`) lists the server's events as cards, with
+Create Event for who may; a card opens the event in full, with its next dates
+and who is interested. A right click or its "..." button opens the event's
+menu, whose rows and order are Discord's
+(`place_menus.rs::EventMenu`; Report Event isn't there). What it asks:
+
+- as it opens, `GET /users/@me/scheduled-events?guild_ids={id}` for this
+  account's answers and, per event,
+  `GET /guilds/{id}/scheduled-events/{event}/users/counts` for how many are
+  interested in it and in each date shown;
+- `GET .../{event}/users`, and `.../{event}/{date}/users` for one date, when
+  "Interested" is opened;
+- `PUT` or `DELETE .../{event}/users/@me`, or `.../{event}/{date}/users/@me`,
+  from Interested alone; a refused one goes back to what it was;
+- `POST /guilds/{id}/scheduled-events` or `PATCH .../{event}` from the last
+  step of the dialog, and an invite of seven days for a new event's link;
+- `POST`, `PATCH` or `DELETE .../{event}/exceptions` to move, cancel or
+  restore one date.
+
+A date of a repeating event is named by a snowflake of the moment its rule has
+it start (`yapfast-discord/src/scheduled_event.rs`), so its id is known
+without asking. Answers of others aren't followed while the window is open:
+the counts are read again the next time.
 
 Server Boosts, or Server Boost first in the header's dropdown (set apart by
 a line, while Discord is connected) as in Discord's client, opens a dialog

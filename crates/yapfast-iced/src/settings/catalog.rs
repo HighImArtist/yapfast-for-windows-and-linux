@@ -259,6 +259,11 @@ catalog! {
     HideShareCursor in Video: later("Hide cursor when sharing"),
         later("Keeps your mouse pointer out of shared screens and windows. Applies to your next stream."),
         "", "go live screen share screenshare";
+    StreamAttenuation in Video: later("Stream Attenuation"),
+        later("Turns a stream you watch down while people talk."), "",
+        "go live screen share duck ducking volume sidechain";
+    StreamAttenuationStrength in Video: later("Stream Attenuation Strength"),
+        later("How much softer the stream gets."), "", "go live screen share duck ducking volume";
     GameOverlay in Overlay: later("Show the call over your games"),
         later("Who's in your call and who's speaking, in a corner of the screen."),
         later("A window of the desktop's own, above fullscreen games, that takes no clicks. Nothing is added to the game."),
@@ -350,6 +355,12 @@ catalog! {
         "utm privacy";
     SplitLongMessages in MessageSending: later("Split long Discord messages"),
         later("Send drafts over the character limit in separate messages."), "", "automatic nitro";
+    Spellcheck in MessageSending: later("Spellcheck"),
+        later("Underlines misspelt words as you type. Right-click one for corrections, and to choose the languages."),
+        later("Your messages are checked on this computer. A language it doesn't have is downloaded once."),
+        "spelling dictionary languages";
+    SendButton in MessageSending: later("Show Send Message Button"),
+        later("Sends the message with a click, as Enter does."), "", "";
     PeekChannels in MessageShortcuts: later("Peek at channels"),
         later("Hold Alt over a channel or DM to see its newest messages without opening it."),
         later("Peeking doesn't mark it read."), "preview";
@@ -359,6 +370,8 @@ catalog! {
     DmSearchSwitcher in MessageShortcuts: later("Search DMs with the quick switcher"),
         later("The box over the DM list opens the quick switcher instead of filtering the list."),
         later("As Discord's \"Find or start a conversation\" does."), "find conversation";
+    SearchAllDms in MessageShortcuts: later("By default, searching in DMs..."), "", "",
+        "search all dms";
 
     // Notifications.
     Notifications in Notifications: later("Show desktop notifications"),
@@ -870,6 +883,15 @@ pub fn restore(key: Key, layout: &Layout, state: &AppState) -> Vec<Event> {
         Key::GpuEncoding => back_on(voice.gpu_encoding, Pref::GpuEncoding),
         Key::LivePreview => back_off(voice.enhanced_live_preview, Pref::EnhancedLivePreview),
         Key::HideShareCursor => back_off(voice.hide_share_cursor, Pref::HideShareCursor),
+        Key::StreamAttenuation => back_on(voice.stream_attenuation, Pref::StreamAttenuation),
+        Key::StreamAttenuationStrength
+            if voice.attenuation_strength() != yapfast_core::volume::ATTENUATION_STRENGTH =>
+        {
+            pref(Pref::StreamAttenuationStrength(
+                yapfast_core::volume::ATTENUATION_STRENGTH,
+                true,
+            ))
+        }
         Key::RawMicrophone if modules.raw => call(Voice::RawMicrophone(false)),
         Key::StereoMicrophone if modules.stereo => call(Voice::StereoMicrophone(false)),
         Key::Bitrate if modules.bitrate_kbps != DEFAULT_KBPS => {
@@ -896,9 +918,12 @@ pub fn restore(key: Key, layout: &Layout, state: &AppState) -> Vec<Event> {
         Key::ReplyPing => back_on(prefs.reply_ping, Pref::ReplyPing),
         Key::StripTracking => back_on(prefs.strip_tracking, Pref::StripTracking),
         Key::SplitLongMessages => back_off(prefs.split_long_messages, Pref::SplitLongMessages),
+        Key::Spellcheck => back_on(prefs.spellcheck, Pref::Spellcheck),
+        Key::SendButton => back_off(prefs.send_button, Pref::SendButton),
         Key::PeekChannels => back_off(layout.peek_channels, Pref::PeekChannels),
         Key::ReactionDigits => back_off(layout.reaction_digits, Pref::ReactionDigits),
         Key::DmSearchSwitcher => back_off(layout.dm_search_switcher, Pref::DmSearchSwitcher),
+        Key::SearchAllDms => back_off(state.searches_all_dms, Pref::SearchAllDms),
         Key::Notifications => back_on(prefs.notifications, Pref::Notifications),
         Key::NotificationText => back_on(prefs.notification_text, Pref::NotificationText),
         Key::FlashTaskbar => back_on(prefs.flash_taskbar, Pref::FlashTaskbar),

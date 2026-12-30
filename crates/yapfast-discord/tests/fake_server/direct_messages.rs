@@ -366,6 +366,37 @@ async fn opens_dms_and_searches_pins() {
         ]
     );
 
+    // Every DM and group at once, once the account's settings say so, which
+    // keep the rest; in: names one by the person's username.
+    let all = |snapshot: &Snapshot| {
+        let account = snapshot.account.as_ref();
+        account.is_some_and(|account| account.searches_all_dms)
+    };
+    assert!(!all(&discord.snapshots().borrow()));
+    discord.set_searches_all_dms(true).await.unwrap();
+    until("searches look through every DM", || {
+        all(&discord.snapshots().borrow())
+    })
+    .await;
+    let everywhere = search(PRIVATE.to_owned(), None, "i", Sort::Oldest).await;
+    let places: std::collections::BTreeSet<_> = everywhere
+        .messages
+        .iter()
+        .map(|message| message.channel_id.clone())
+        .collect();
+    assert!(places.contains(&dm_bob) && places.len() > 1, "{places:?}");
+    let one = search(PRIVATE.to_owned(), None, "see in: bob", Sort::Newest).await;
+    assert_eq!(one.total, 2);
+    let asked: Vec<String> =
+        serde_json::from_str(&self::control(server, "GET", "/_control/searches", "")).unwrap();
+    let every = r#""all DMs" content=i&limit=25&offset=0&sort_by=timestamp&sort_order=asc"#;
+    assert_eq!(asked[4..6], [every; 2], "asked again once it's indexed");
+    assert!(
+        asked[6].starts_with(&format!("[\"{dm_bob}\"] ")),
+        "{}",
+        asked[6]
+    );
+
     // A server channel's pins, and a search of its server, here narrowed to
     // the channel with in:, which Discord indexes the same way.
     let pinned = discord.pins(&guild, &general).await.unwrap();

@@ -101,6 +101,13 @@ pub struct CommandDraft {
     choices_dismissed: bool,
 }
 
+impl CommandDraft {
+    /// The command's id, which its subcommands share.
+    pub fn id(&self) -> Option<&str> {
+        self.command["id"].as_str()
+    }
+}
+
 /// An option of the command being written.
 pub struct OptionDraft {
     /// The option as the index gives it.
@@ -458,6 +465,31 @@ fn takes(option: &OptionDraft, candidate: &Candidate) -> bool {
 }
 
 impl Application {
+    /// Whether apps' commands can be used in the open room.
+    pub fn can_use_apps(&self) -> bool {
+        self.state.discord_online
+            && self.state.conversation_that(|_| true).is_some_and(|room| {
+                Network::of(&room.id) == Network::Discord
+                    && self.state.forum().is_none()
+                    && self.state.can_write_in(&room.id)
+                    && (room.direct || self.may_use_apps_in(&room.id))
+            })
+    }
+
+    /// Whether this account's roles let it use apps' commands in a server's
+    /// channel.
+    fn may_use_apps_in(&self, room: &str) -> bool {
+        #[cfg(feature = "discord")]
+        if let Some((server, Some(channel), me)) = self.discord_place(room)
+            && let Some(channel) = server.server.channel(channel)
+        {
+            let held = server.channel_permissions(channel, me, &server.marks.roles);
+            return held & yapfast_discord::commands::USE_APPLICATION_COMMANDS != 0;
+        }
+        let _ = room;
+        false
+    }
+
     /// What the picker says above `rows`, [`Self::command_rows`]'s, or in
     /// their place: what it lists, that the commands are on their way, or
     /// why they aren't.

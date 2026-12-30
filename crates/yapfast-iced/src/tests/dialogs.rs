@@ -503,6 +503,7 @@ fn the_account_popover_shows_rich_presence_and_follows_live_changes() {
         created: None,
         display: None,
         console: None,
+        session_id: None,
         buttons: None,
     };
     change(&mut app, |state| {

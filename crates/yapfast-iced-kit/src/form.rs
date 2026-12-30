@@ -472,6 +472,8 @@ pub struct Dropdown<'a, M> {
     ticks: Vec<Option<bool>>,
     /// What the face says instead of the chosen option's name.
     label: Option<String>,
+    /// A field over the options, for an answer that isn't one of them.
+    typed: Option<Element<'a, M>>,
 }
 
 pub fn dropdown<'a, M: Clone + 'a>(
@@ -494,6 +496,7 @@ pub fn dropdown<'a, M: Clone + 'a>(
         pictures: Vec::new(),
         ticks: Vec::new(),
         label: None,
+        typed: None,
     }
 }
 
@@ -542,6 +545,13 @@ impl<'a, M: Clone + 'a> Dropdown<'a, M> {
     /// The face says `label` rather than the chosen option's name.
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// `field` stands over the options, its owner making them of what's
+    /// typed in it.
+    pub fn typed(mut self, field: impl Into<Element<'a, M>>) -> Self {
+        self.typed = Some(field.into());
         self
     }
 
@@ -631,6 +641,7 @@ impl<'a, M: Clone + 'a> Dropdown<'a, M> {
             border: crate::style::edge(if open { accent } else { edge }, 4.0),
             ..Default::default()
         });
+        let typed = self.typed;
         let list = (self.open && enabled).then(|| {
             let mut rows = column![].spacing(2);
             for (index, option) in self.options.iter().enumerate() {
@@ -678,16 +689,15 @@ impl<'a, M: Clone + 'a> Dropdown<'a, M> {
                 };
                 rows = rows.push(look.menu_item(item, Light::Pointer, (self.pick)(index)));
             }
+            let rows = scroll_view(rows)
+                .style(crate::style::scrollbar(theme))
+                .height(Length::Shrink);
             iced::widget::opaque(
-                container(
-                    scroll_view(rows)
-                        .style(crate::style::scrollbar(theme))
-                        .height(Length::Shrink),
-                )
-                .padding(6)
-                .max_height(LIST)
-                .width(Length::Fill)
-                .style(controls::menu_panel(theme)),
+                container(column![].push(typed).push(rows).spacing(6))
+                    .padding(6)
+                    .max_height(LIST)
+                    .width(Length::Fill)
+                    .style(controls::menu_panel(theme)),
             )
         });
         // The list is as wide as the box, wider where a name is longer, so no
@@ -1632,6 +1642,7 @@ pub fn area<'a, M: Clone + 'a>(
     .font(theme.font("body", REGULAR))
     .line_height(AREA_LINE)
     .lines(AREA_LINES)
+    .breaks()
     // The outline shares the padding so all four lines still fit.
     .padding(iced::Padding::from([
         8.0 - border.width,

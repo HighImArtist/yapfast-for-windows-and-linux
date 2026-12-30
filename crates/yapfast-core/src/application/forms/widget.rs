@@ -59,6 +59,7 @@ impl Sheet for Widget {
             title: text.clone(),
             detail: String::new(),
             buttons: vec![copy("Copy", text)],
+            menu: vec![],
         };
         vec![
             title("Server Widget"),
@@ -201,6 +202,7 @@ impl Sheet for Vanity {
                     copy("Copy Link", link),
                     button("remove", "Remove Link", FormLook::Danger),
                 ],
+                menu: vec![],
             });
         }
         items

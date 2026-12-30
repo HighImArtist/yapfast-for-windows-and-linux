@@ -151,6 +151,7 @@ impl Application {
         };
         if here && voice.participants.iter().any(other) {
             choices.extend([MenuChoice::LocalMute, MenuChoice::DisableVideo]);
+            choices.extend(self.verify_choice(user));
         }
         choices
     }
@@ -186,7 +187,7 @@ impl Application {
             }
             let in_voice = self.voice_person(room, user).is_some();
             if in_voice {
-                self.voice_mutes(room, me, &mut choices);
+                self.voice_mutes(room, user, me, &mut choices);
             }
             if me {
                 // One's own has no moderation: that's in the member menu.
@@ -234,6 +235,7 @@ impl Application {
             choices.push(MenuChoice::Message);
             if in_active_call {
                 choices.extend([MenuChoice::LocalMute, MenuChoice::DisableVideo]);
+                choices.extend(self.verify_choice(user));
             }
             self.voice_standing(user, &mut choices);
         }
@@ -256,6 +258,13 @@ impl Application {
     /// Timing someone out, kicking and banning them, where this account may.
     #[cfg(feature = "discord")]
     fn moderation(&self, place: &str, user: &str, choices: &mut Vec<MenuChoice>) {
+        choices.extend(self.verified(place, user).map(|verified| {
+            if verified {
+                MenuChoice::Unverify
+            } else {
+                MenuChoice::Verify
+            }
+        }));
         if self.may_moderate(place, user, Permission::Moderate) && !self.is_admin(place, user) {
             choices.push(if self.timed_out(place, user) {
                 MenuChoice::RemoveTimeout
@@ -403,18 +412,22 @@ impl Application {
             if self.can_call(user) {
                 choices.push(MenuChoice::Call);
             }
+            choices.extend(state.ring_choice(user));
             choices.push(MenuChoice::AddNote);
             match state.friends.iter().find(|friend| friend.id == user) {
                 Some(friend) if friend.nickname.is_some() => choices.push(MenuChoice::EditNickname),
                 Some(_) => choices.push(MenuChoice::AddNickname),
                 None => {}
             }
+            if state.stream_of(user).is_some() {
+                choices.push(MenuChoice::WatchStream);
+            }
         }
         // In a voice channel they're in: muting them or their soundboard
         // for this account, or its own mute and deafen in the call it's in
         // there.
         if self.voice_person(place, user).is_some() {
-            self.voice_mutes(place, me, &mut choices);
+            self.voice_mutes(place, user, me, &mut choices);
         }
         // One's own, as Discord's menu has it, opens the per-server profile
         // editor, of which the nickname is a part.
@@ -449,8 +462,18 @@ impl Application {
         choices
     }
 
+    /// View Verification Code, for someone in the encrypted call.
+    fn verify_choice(&self, user: &str) -> Option<MenuChoice> {
+        #[cfg(feature = "discord")]
+        if self.may_verify(user) {
+            return Some(MenuChoice::VerificationCode);
+        }
+        let _ = user;
+        None
+    }
+
     #[cfg(feature = "discord")]
-    fn voice_mutes(&self, place: &str, me: bool, choices: &mut Vec<MenuChoice>) {
+    fn voice_mutes(&self, place: &str, user: &str, me: bool, choices: &mut Vec<MenuChoice>) {
         let voice = &self.state.voice;
         if !me {
             choices.extend([
@@ -458,6 +481,10 @@ impl Application {
                 MenuChoice::SoundboardMute,
                 MenuChoice::DisableVideo,
             ]);
+            choices.extend(self.verify_choice(user));
+            if self.stream_ask(place, user).is_some() {
+                choices.push(MenuChoice::AskToStream);
+            }
         } else if voice.active() && voice.room.as_deref() == Some(place) {
             choices.extend([MenuChoice::SelfMute, MenuChoice::SelfDeafen]);
         }
@@ -468,15 +495,69 @@ impl Application {
         if !self.move_targets(place, user).is_empty() {
             choices.push(MenuChoice::MoveTo);
         }
-        if self.may(place, Permission::MuteMembers) {
+        choices.extend(self.stage_choice(place, user, me));
+        // Nobody hears a stage's audience.
+        let audience = self.on_stage(place, user) == Some(false);
+        if self.may(place, Permission::MuteMembers) && !audience {
             choices.push(MenuChoice::ServerMute);
         }
-        if self.may(place, Permission::DeafenMembers) {
+        if self.may(place, Permission::DeafenMembers) && !audience {
             choices.push(MenuChoice::ServerDeafen);
         }
         if !me && self.may(place, Permission::MoveMembers) {
             choices.push(MenuChoice::Disconnect);
         }
+    }
+
+    /// Whether someone in the stage channel `place` may speak there; none in
+    /// another channel, or when they aren't in it.
+    #[cfg(feature = "discord")]
+    fn on_stage(&self, place: &str, user: &str) -> Option<bool> {
+        let (server, channel, _) = self.discord_place(place)?;
+        let channel = server.channel(channel?).filter(|channel| channel.stage)?;
+        debug_assert!(channel.stage);
+        Some(!self.voice_person(place, user)?.speaking_blocked)
+    }
+
+    /// Bringing someone up to speak in a stage channel or moving them to the
+    /// audience, as Discord's menus offer it: with Mute Members there, for
+    /// this account also once it's invited, and to leave the stage.
+    #[cfg(feature = "discord")]
+    fn stage_choice(&self, place: &str, user: &str, me: bool) -> Option<MenuChoice> {
+        let speaks = self.on_stage(place, user)?;
+        let moderates = self.may(place, Permission::MuteMembers);
+        let invited = me
+            && self.discord.as_ref().is_some_and(|snapshot| {
+                snapshot.stage_invite.as_deref()
+                    == discord::parse_room(place).map(|(_, channel)| channel)
+            });
+        match (speaks, me) {
+            (true, true) => Some(MenuChoice::LeaveStage),
+            (true, false) => moderates.then_some(MenuChoice::MoveToAudience),
+            (false, true) => (moderates || invited).then_some(MenuChoice::SpeakOnStage),
+            (false, false) => moderates.then_some(MenuChoice::InviteToSpeak),
+        }
+    }
+
+    /// Whether this account may let a member past the server's verification,
+    /// where onboarding was ever on, and whether they are now: the rule of
+    /// Discord's client, which asks for one of two ranks over them.
+    #[cfg(feature = "discord")]
+    fn verified(&self, place: &str, user: &str) -> Option<bool> {
+        use yapfast_discord::message::BYPASSES_VERIFICATION;
+        let (server, _, me) = self.discord_place(place)?;
+        let may = |permission| self.may_moderate(place, user, permission);
+        let ranks = [Permission::Moderate, Permission::Kick, Permission::Ban]
+            .into_iter()
+            .all(may)
+            || may(Permission::ManageServer)
+            || may(Permission::ManageRoles);
+        if !server.onboarding_ever || user == me || !ranks {
+            return None;
+        }
+        let names = self.discord.as_ref()?.names.read();
+        let flags = names.member_flags(&server.id, user)?;
+        Some(flags & BYPASSES_VERIFICATION != 0)
     }
 
     /// Whether a member's call can start from their menu: their DM's, or a
@@ -787,6 +868,13 @@ impl Application {
                 MemberChange::ServerDeafen(_) => {
                     self.voice_person(&place, &user).is_some()
                         && self.may(&place, Permission::DeafenMembers)
+                }
+                MemberChange::Verified(verified) => self.verified(&place, &user) == Some(!verified),
+                MemberChange::Speak { room, own, speak } => {
+                    let me = self.state.relation(&user) == Relation::Me;
+                    *own == me
+                        && self.on_stage(room, &user) == Some(!speak)
+                        && self.stage_choice(room, &user, me).is_some()
                 }
                 MemberChange::Move(None) => {
                     self.voice_person(&place, &user).is_some()

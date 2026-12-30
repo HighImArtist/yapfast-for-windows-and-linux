@@ -81,6 +81,27 @@ impl Application {
         vec![command]
     }
 
+    /// Has a search from a DM look through all of them, or only that one. The
+    /// search shown runs again where it now looks, as Discord's client moves
+    /// it there.
+    pub(super) fn search_all_dms(&mut self, all: bool) -> Vec<Effect> {
+        if self.state.preview
+            || self.state.discord_user.is_none()
+            || self.state.searches_all_dms == all
+        {
+            return vec![];
+        }
+        let shown = self.state.search_shown().map(|search| search.query.clone());
+        self.state.searches_all_dms = all;
+        let mut effects = vec![Effect::Backend(Command::Discord(
+            DiscordCommand::SearchAllDms(all),
+        ))];
+        if let Some(query) = shown {
+            effects.extend(self.search(query));
+        }
+        effects
+    }
+
     /// Shows `page` of the results, unless a page is on its way, as the
     /// client's pages wait for the one asked for.
     pub(super) fn search_page(&mut self, page: u32) -> Vec<Effect> {
@@ -227,6 +248,19 @@ impl Application {
 
     /// A group made opens once the DM list has it.
     pub(super) fn group_changed(&mut self, result: Result<String, String>) {
+        if let Some(new_dm) = self.state.new_dm.as_mut().filter(|new_dm| new_dm.starting) {
+            match result {
+                Ok(room) => {
+                    self.state.new_dm = None;
+                    self.pending_open = Some(room);
+                }
+                Err(error) => {
+                    new_dm.starting = false;
+                    new_dm.error = Some(error);
+                }
+            }
+            return;
+        }
         match result {
             Ok(room) => {
                 if self.state.add_people.take().is_some()

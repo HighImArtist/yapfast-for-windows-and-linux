@@ -4,7 +4,7 @@
 //! X11, and low-level keyboard and mouse hooks on Windows. Where none of these
 //! works, they work while Yapfast's window has the focus, and settings say so.
 //!
-//! Holding keybinds (push to talk, push to mute) set
+//! Holding keybinds (push to talk, push to mute, priority) set
 //! [`yapfast_core::push_to_talk`]'s atomics from the thread that hears the
 //! key, so the microphone never waits on the window; the others go to the
 //! window's event loop through [`Toggled`].
@@ -30,7 +30,10 @@ impl Sink {
         match action {
             Action::Unassigned => {}
             Action::PushToTalk => yapfast_core::push_to_talk::hold(down),
+            Action::PushToTalkPriority => yapfast_core::push_to_talk::hold_priority(down),
             Action::PushToMute => yapfast_core::push_to_talk::hold_mute(down),
+            Action::VoicePriority => yapfast_core::push_to_talk::hold_voice_priority(down),
+            Action::HoldSoundboard if !down => (self.toggled)(Action::CloseSoundboard),
             toggles if down => (self.toggled)(toggles),
             _ => {}
         }
@@ -54,7 +57,7 @@ struct Matcher {
     held: Vec<bool>,
     bindings: Vec<Compiled>,
     /// How many keybinds hold each holding action; see [`Action::hold_slot`].
-    holding: [u8; 2],
+    holding: [u8; Action::HOLD_SLOTS],
 }
 
 struct Compiled {
@@ -125,7 +128,7 @@ impl Matcher {
             codes,
             held,
             bindings,
-            holding: [0; 2],
+            holding: [0; Action::HOLD_SLOTS],
         }
     }
 
@@ -382,7 +385,9 @@ impl Drop for Watcher {
             matcher.release_all(&mut |action, down| sink.act(action, down));
         }
         yapfast_core::push_to_talk::hold(false);
+        yapfast_core::push_to_talk::hold_priority(false);
         yapfast_core::push_to_talk::hold_mute(false);
+        yapfast_core::push_to_talk::hold_voice_priority(false);
     }
 }
 
@@ -2062,6 +2067,25 @@ mod tests {
         assert_eq!(
             done,
             [(Action::PushToTalk, true), (Action::PushToTalk, false)]
+        );
+    }
+
+    /// The held soundboard's keys tell the window as they go down and as
+    /// they come up, once each.
+    #[test]
+    fn the_held_soundboard_opens_and_closes_with_its_keys() {
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let heard = told.clone();
+        let sink = Sink {
+            toggled: Arc::new(move |action| heard.lock().unwrap().push(action)),
+        };
+        let mut matcher = Matcher::new(&[watched(Action::HoldSoundboard, &[M])]);
+        for down in [true, true, false] {
+            matcher.key(M, down, &mut |action, down| sink.act(action, down));
+        }
+        assert_eq!(
+            *told.lock().unwrap(),
+            [Action::HoldSoundboard, Action::CloseSoundboard]
         );
     }
 

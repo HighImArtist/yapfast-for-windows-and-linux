@@ -129,6 +129,12 @@ pub fn parse_incidents(incidents: &Value) -> (Option<u64>, Option<u64>) {
     (until("invites_disabled_until"), until("dms_disabled_until"))
 }
 
+/// The hours a server's Security Actions were last given, from its
+/// `incidents_data`.
+pub fn pause_hours(incidents: &Value) -> Option<u8> {
+    u8::try_from(incidents["lockdown_duration_hours"].as_u64()?).ok()
+}
+
 /// An invite to a server, as Invites in its settings lists it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Invite {

@@ -1,8 +1,9 @@
 //! A Discord channel's or category's settings: on the settings frame
 //! (`sheet.rs`), the channel's name over Overview and Permissions, with
 //! Delete Channel (or Category) after a line where the channel's menu
-//! offers it; Overview's name, a text channel's topic, slowmode and age
-//! restriction; Permissions' sync with its category, Private Channel, and
+//! offers it; Overview's name and what the channel's kind has besides, in
+//! Discord's order, the only page of a thread; Permissions' sync with its
+//! category, Private Channel, and
 //! the overwrites beside the chosen one's permissions, each denied, left to
 //! the roles or allowed. Discord's bar saves the page's draft, and leaving
 //! with changes shakes it instead.
@@ -20,11 +21,12 @@ use iced::{
 };
 use yapfast_core::{
     application::{
-        ARCHIVE_TIMES, Action, BITRATES, ChannelInput, ChannelSection, ChannelSettingsScreen,
-        FORUM_TAGS_MOST, FormInput, OverwriteConfirm, OverwriteState, Overwrites, SLOWMODES,
-        USER_LIMIT_MOST, channel_groups, channel_permission,
+        ARCHIVE_TIMES, Action, BITRATE_LEAST, CHANNEL_TOPIC_LIMIT, ChannelInput, ChannelSection,
+        ChannelSettingsScreen, ChannelShows, FORUM_TAGS_MOST, FORUM_TOPIC_LIMIT, FormInput,
+        OverwriteConfirm, OverwriteState, Overwrites, SLOWMODE_MOST, SLOWMODES, channel_groups,
+        channel_permission,
     },
-    chat::{ChannelKind, ChannelOverwrite, RoleMember, ServerRole},
+    chat::{ChannelKind, ChannelOverwrite, ChannelSettings, ForumOptions, RoleMember, ServerRole},
     i18n::{self, later, tr},
 };
 
@@ -32,6 +34,7 @@ use crate::{
     app::Message,
     controls::{self, Kind, action},
     ctx::{Ctx, Cx, Focus, Request},
+    field::{self, Draft},
     fonts::{BOLD, SEMIBOLD},
     form::{self, Tri},
     pictures::Icon,
@@ -44,60 +47,20 @@ use crate::{
 /// The fields' ids.
 const NAME: &str = "channel-name";
 const TOPIC: &str = "channel-topic";
-const LIMIT: &str = "channel-user-limit";
-
-/// A user limit as its field shows it: empty for none.
-static LIMITS: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
-    (0..=USER_LIMIT_MOST)
-        .map(|limit| {
-            if limit == 0 {
-                String::new()
-            } else {
-                limit.to_string()
-            }
-        })
-        .collect()
-});
-
-/// The user limit typed into its field: its digits, none for an empty
-/// field, and the limit as it was when they're past the most.
-fn limit_typed(text: &str, was: u32) -> u32 {
-    let digits: String = text.chars().filter(char::is_ascii_digit).collect();
-    if digits.is_empty() {
-        return 0;
-    }
-    digits
-        .parse::<u32>()
-        .ok()
-        .filter(|limit| *limit <= USER_LIMIT_MOST)
-        .unwrap_or(was)
-}
+/// The slowmode of one's own, over the ones offered.
+pub(crate) const OWN_SLOWMODE: &str = "channel-own-slowmode";
 const ADD_SEARCH: &str = "channel-add-search";
-/// Slowmode's steps as Overview names them, as [`SLOWMODES`] lists them.
-const SLOWMODE_NAMES: [&str; 14] = [
-    later("Off"),
-    "5s",
-    "10s",
-    "15s",
-    "30s",
-    "1m",
-    "2m",
-    "5m",
-    "10m",
-    "15m",
-    "30m",
-    "1h",
-    "2h",
-    "6h",
-];
+/// What a channel marked as holding spoilers does.
+const SPOILERS: &str = later(
+    "Mark this channel as containing spoilers, so that plot twists, heavy topics, or other sensitive discussions are hidden until users choose to view.",
+);
+/// The kilobits a second past which Discord warns of poor connections.
+const PLENTY: u32 = 64;
 /// Discord's words for a permission this account can't change.
 const NOT_HELD: &str =
     later("You cannot modify this permission because none of your roles have it.");
 /// Overview's groups are further apart than a form's.
 const OVERVIEW_GAP: f32 = 20.0;
-const STEP: f32 = 32.0;
-const STEP_GLYPH: u32 = 18;
-const SLOWMODE_SHOWN: f32 = 48.0;
 /// Permissions' list of roles and members, a row of it, its mark.
 const OVERWRITES: f32 = 180.0;
 const OVERWRITE_HEAD: f32 = 28.0;
@@ -129,6 +92,10 @@ pub struct Screen {
     /// Which dropdown is open, at most one: one of Overview's below, or a
     /// form's by `forms::key`.
     open: Option<u64>,
+    /// The topic, which its field edits in place, and the slowmode being
+    /// typed over the ones offered.
+    topic: Draft,
+    typed: String,
 }
 
 /// Overview's dropdowns.
@@ -137,12 +104,63 @@ const ARCHIVE: u64 = 2;
 const LAYOUT: u64 = 3;
 const SORT: u64 = 4;
 const POST_SLOWMODE: u64 = 5;
+const SLOWMODE: u64 = 6;
+const MATCHING: u64 = 7;
+
+/// The slowmodes offered: Discord's, with the one there is first when it's
+/// none of them; or, with a number typed, that many seconds, minutes and
+/// hours, as far as Discord takes them.
+fn slowmodes(typed: &str, now: u32) -> Vec<u32> {
+    let digits: String = typed
+        .trim()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    let Ok(number) = digits.parse::<u32>() else {
+        let mut offered = SLOWMODES.to_vec();
+        if !offered.contains(&now) {
+            offered.insert(0, now);
+        }
+        return offered;
+    };
+    let mut offered: Vec<u32> = [1, 60, 3600]
+        .into_iter()
+        .filter_map(|unit| number.checked_mul(unit))
+        .filter(|seconds| *seconds <= SLOWMODE_MOST)
+        .collect();
+    offered.dedup();
+    offered
+}
+
+/// How long a slowmode is: "Off", "5 seconds", "1 minute 30 seconds".
+fn lasts(seconds: u32) -> String {
+    let (hours, minutes, left) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    let parts = [
+        (hours, i18n::trn("{n} hour", "{n} hours", hours as usize)),
+        (
+            minutes,
+            i18n::trn("{n} minute", "{n} minutes", minutes as usize),
+        ),
+        (left, i18n::trn("{n} second", "{n} seconds", left as usize)),
+    ];
+    let said: Vec<String> = parts
+        .into_iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(_, words)| words)
+        .collect();
+    if said.is_empty() {
+        return tr("Off").to_owned();
+    }
+    said.join(" ")
+}
 
 /// What Invites' and Integrations' events become here.
 const FORM: crate::forms::Wires = crate::forms::Wires {
     input: |input| Message::ChannelSettings(Event::Form(input)),
     drop: |id| Message::ChannelSettings(Event::Drop(id)),
     copy: |text| Message::ChannelSettings(Event::Copy(text)),
+    // No form of a channel's has a row with a menu.
+    menu: |_| Message::Nothing,
 };
 
 fn opens(id: u64) -> Message {
@@ -159,6 +177,9 @@ pub enum Event {
     Form(FormInput),
     /// Opens a dropdown, or closes it.
     Drop(u64),
+    /// The topic's field, and a slowmode of one's own typed.
+    Topic(field::Event),
+    Typed(String),
     Copy(String),
 }
 
@@ -213,6 +234,12 @@ impl Screen {
             }
             self.deletes = app.may_delete_channel(&core.room);
         }
+        // The topic's field follows the core, as after Reset.
+        if let Some((_, draft)) = &core.overview
+            && self.topic.text() != draft.topic
+        {
+            self.topic.reset(&draft.topic);
+        }
         let adding = core.permissions.adding.is_some();
         let mut tasks = vec![];
         if self.adding != adding {
@@ -225,6 +252,11 @@ impl Screen {
         Task::batch(tasks)
     }
 
+    #[cfg(test)]
+    pub(crate) fn topic(&self) -> String {
+        self.topic.text()
+    }
+
     pub fn update(&mut self, event: Event, cx: &mut Cx<'_>) -> Task<Message> {
         match event {
             Event::Form(input) => {
@@ -234,6 +266,22 @@ impl Screen {
             }
             Event::Drop(id) => {
                 self.open = (self.open != Some(id)).then_some(id);
+                self.typed.clear();
+                match self.open {
+                    Some(SLOWMODE | POST_SLOWMODE) => {
+                        operation::focus(iced::widget::Id::new(OWN_SLOWMODE))
+                    }
+                    _ => Task::none(),
+                }
+            }
+            Event::Typed(text) => {
+                self.typed = text;
+                Task::none()
+            }
+            Event::Topic(event) => {
+                if let field::Event::Edited(text, _) = event {
+                    cx.dispatch(Action::ChannelSettings(ChannelInput::Topic(text)));
+                }
                 Task::none()
             }
             Event::Copy(text) => iced::clipboard::write(text),
@@ -365,10 +413,11 @@ impl<'a> View<'a> {
         if screen.deletes {
             nav.push(Nav::Line);
             nav.push(Nav::Page {
-                label: if core.kind == ChannelKind::Category {
-                    tr("Delete Category")
-                } else {
-                    tr("Delete Channel")
+                label: match core.kind {
+                    ChannelKind::Category => tr("Delete Category"),
+                    ChannelKind::Thread if app.is_forum_post(&core.room) => tr("Delete Post"),
+                    ChannelKind::Thread => tr("Delete Thread"),
+                    ChannelKind::Text | ChannelKind::Voice => tr("Delete Channel"),
                 }
                 .into(),
                 icon: Icon::Trash,
@@ -440,24 +489,28 @@ impl<'a> View<'a> {
         layers.into()
     }
 
-    /// Overview: the name, and a text channel's topic, slowmode and age
-    /// restriction.
+    /// Overview: the name, then what the channel's kind has, in the order
+    /// Discord's client has it.
     fn channel_overview(self, core: &'a ChannelSettingsScreen) -> Element<'a, Message> {
-        let theme = self.cx.look.theme;
+        let look = self.cx.look;
+        let theme = look.theme;
         let Some((_, draft)) = &core.overview else {
             return Space::new().into();
         };
+        let extras = &draft.extras;
         let ready = !core.saving;
-        let category = core.kind == ChannelKind::Category;
+        let thread = core.kind == ChannelKind::Thread;
+        let post = thread && self.cx.app.is_forum_post(&core.room);
         let mut parts = vec![
             form::title(theme, tr("Overview")),
             form::group([
                 form::heading(
                     theme,
-                    if category {
-                        tr("CATEGORY NAME")
-                    } else {
-                        tr("CHANNEL NAME")
+                    match core.kind {
+                        ChannelKind::Category => tr("CATEGORY NAME"),
+                        ChannelKind::Thread if post => tr("POST TITLE"),
+                        ChannelKind::Thread => tr("THREAD NAME"),
+                        ChannelKind::Text | ChannelKind::Voice => tr("CHANNEL NAME"),
                     },
                 ),
                 form::entry(theme, NAME, "", &draft.name)
@@ -465,303 +518,414 @@ impl<'a> View<'a> {
                     .into(),
             ]),
         ];
-        if core.region_override {
-            let regions = draft.voice_regions.clone();
-            let mut names = vec![tr("Automatic").to_owned()];
-            names.extend(regions.iter().map(|region| region.name.clone()));
-            let selected = match draft.rtc_region.as_deref() {
-                None => 0,
-                Some(id) => regions
-                    .iter()
-                    .position(|region| region.id == id)
-                    .map_or_else(
-                        || {
-                            names.push(id.to_owned());
-                            names.len() - 1
-                        },
-                        |index| index + 1,
-                    ),
+        if core.kind == ChannelKind::Text {
+            let (heading, most) = if extras.forum.is_some() {
+                (tr("POST GUIDELINES"), FORUM_TOPIC_LIMIT)
+            } else {
+                (tr("CHANNEL TOPIC"), CHANNEL_TOPIC_LIMIT)
             };
-            let current_region = draft.rtc_region.clone();
             parts.push(form::group([
-                form::heading(theme, tr("REGION OVERRIDE")),
-                form::dropdown(
-                    names,
-                    Some(selected),
-                    ready && core.region_picker,
-                    input(ChannelInput::ToggleRegionPicker),
-                    move |index| {
-                        let region = index.checked_sub(1).and_then(|index| {
-                            regions
-                                .get(index)
-                                .map(|region| region.id.clone())
-                                .or_else(|| current_region.clone())
-                        });
-                        input(ChannelInput::Region(region))
-                    },
-                )
-                .enabled(ready)
-                .view(self.cx.look),
-                form::note(
+                form::heading(theme, heading),
+                form::area(
                     theme,
-                    "Anyone in this channel will attempt to connect to the region you set, regardless of where they live. Regions affect voice and video quality. Leave it on Automatic and Discord will figure out what works best.",
+                    &self.s.topic,
+                    TOPIC,
+                    tr("Let everyone know how to use this channel!"),
+                    most as i64 - draft.topic.chars().count() as i64,
+                    ready,
+                    |event| Message::ChannelSettings(Event::Topic(event)),
                 ),
             ]));
-            if draft.voice_regions_unavailable {
-                parts.push(form::note(
-                    theme,
-                    tr("Couldn’t load available voice regions."),
-                ));
+        }
+        if let Some(forum) = &extras.forum {
+            parts.extend(self.forum_tags(forum, ready));
+        }
+        // An announcement channel has no slowmode.
+        if core.kind != ChannelKind::Category && extras.kind != 5 {
+            let enabled = ready && !core.slowmode_kept;
+            let set = |seconds| input(ChannelInput::Slowmode(seconds));
+            if let Some(forum) = &extras.forum {
+                let after = |seconds| input(ChannelInput::PostSlowmode(seconds));
+                parts.push(form::group([
+                    form::heading(theme, tr("POSTS SLOWMODE")),
+                    self.slowmode(SLOWMODE, draft.slowmode, enabled, set),
+                    form::note(
+                        theme,
+                        tr("Members will be restricted to creating one post per this interval, unless they have the Bypass Slowmode permission."),
+                    ),
+                    form::heading(theme, tr("MESSAGES SLOWMODE")),
+                    self.slowmode(POST_SLOWMODE, forum.post_slowmode, enabled, after),
+                    form::note(
+                        theme,
+                        tr("Members will be limited to one message per this interval for any new posts, unless they have the Bypass Slowmode permission."),
+                    ),
+                ]));
+            } else {
+                parts.push(form::group([
+                    form::heading(theme, tr("SLOWMODE")),
+                    self.slowmode(SLOWMODE, draft.slowmode, enabled, set),
+                    form::note(
+                        theme,
+                        if thread {
+                            tr("Members will be restricted to sending one message per this interval, unless they have the Bypass Slowmode permission.")
+                        } else {
+                            tr("Members will be restricted to sending one message and creating one thread per this interval, unless they have the Bypass Slowmode permission.")
+                        },
+                    ),
+                ]));
             }
         }
-        // A voice channel's bitrate and user limit, as Discord's Overview.
-        if core.region_override
-            && let (Some(bitrate), Some(limit)) = (draft.bitrate, draft.user_limit)
-        {
-            let steps: Vec<u32> = BITRATES
-                .iter()
-                .copied()
-                .filter(|known| *known <= core.bitrate_most)
-                .collect();
-            let step = steps
-                .iter()
-                .rposition(|known| *known <= bitrate)
-                .unwrap_or(0);
-            let to = |index: usize| {
-                ready.then(|| input(ChannelInput::Bitrate(steps[index.min(steps.len() - 1)])))
-            };
-            let limit = limit.min(USER_LIMIT_MOST);
-            parts.extend([
-                form::group([
-                    form::heading(theme, "BITRATE"),
-                    row![
-                        self.cx
-                            .look
-                            .icon_button(Icon::ChevronLeft, "Lower bitrate", to(step.saturating_sub(1)))
-                            .size(STEP, STEP_GLYPH)
-                            .fill(iced::Color::TRANSPARENT),
-                        container(
-                            text(format!("{} kbps", bitrate / 1000))
-                                .size(15)
-                                .color(theme.text)
-                        )
-                        .center_x(72.0),
-                        self.cx
-                            .look
-                            .icon_button(Icon::ChevronRight, "Higher bitrate", to(step + 1))
-                            .size(STEP, STEP_GLYPH)
-                            .fill(iced::Color::TRANSPARENT),
-                    ]
-                    .spacing(form::TIGHT)
-                    .align_y(Alignment::Center)
-                    .into(),
-                    form::note(
-                        theme,
-                        "Bitrates above 64 kbps may adversely affect people on poor connections. A server's boost level raises the highest it can set.",
-                    ),
-                ]),
-                form::group([
-                    form::heading(theme, "USER LIMIT"),
-                    form::entry(theme, LIMIT, "No limit", &LIMITS[limit as usize])
-                        .on_input_maybe(ready.then_some(move |text: String| {
-                            input(ChannelInput::UserLimit(limit_typed(&text, limit)))
-                        }))
-                        .into(),
-                    form::note(
-                        theme,
-                        "Limits how many people can connect to this voice channel, up to 99; leave it empty for no limit. Members with Move Members ignore the limit and can move others in.",
-                    ),
-                ]),
-            ]);
+        if let Some(options) = extras.thread {
+            parts.push(self.hides_after(options.archive, ready, ChannelInput::HideAfter, if post {
+                tr("Posts will not show in the channel list after being inactive for the specified duration.")
+            } else {
+                tr("Threads will not show in the channel list after being inactive for the specified duration.")
+            }));
         }
-        if core.kind == ChannelKind::Text {
-            let step = SLOWMODES
-                .iter()
-                .position(|seconds| *seconds == draft.slowmode)
-                .unwrap_or(0);
-            let to = |index: usize| input(ChannelInput::Slowmode(SLOWMODES[index]));
-            parts.extend([
-                form::group([
-                    form::heading(theme, tr("CHANNEL TOPIC")),
-                    form::entry(
-                        theme,
-                        TOPIC,
-                        tr("Let everyone know how to use this channel!"),
-                        &draft.topic,
-                    )
-                    .on_input_maybe(ready.then_some(|text| input(ChannelInput::Topic(text))))
-                    .into(),
-                ]),
-                form::group([
-                    form::heading(theme, tr("SLOWMODE")),
-                    row![
-                        self.cx.look.icon_button(Icon::ChevronLeft, tr("Shorter slowmode"), Some(to(step.saturating_sub(1)))).size(STEP, STEP_GLYPH).fill(iced::Color::TRANSPARENT),
-                        container(
-                            text(tr(SLOWMODE_NAMES[step.min(SLOWMODE_NAMES.len() - 1)]))
-                                .size(15)
-                                .color(theme.text)
-                        )
-                        .center_x(SLOWMODE_SHOWN),
-                        self.cx.look.icon_button(Icon::ChevronRight, tr("Longer slowmode"), Some(to((step + 1).min(SLOWMODES.len() - 1)))).size(STEP, STEP_GLYPH).fill(iced::Color::TRANSPARENT),
-                    ]
-                    .spacing(form::TIGHT)
-                    .align_y(Alignment::Center)
-                    .into(),
-                    form::note(
-                        theme,
-                        tr("Members will be restricted to sending one message and creating one thread per this interval, unless they have Bypass Slowmode, Manage Channel or Manage Messages permissions."),
-                    ),
-                ]),
+        if let Some(forum) = &extras.forum {
+            parts.extend(self.forum_defaults(extras.kind, forum, ready));
+        }
+        if let Some(on) = extras.thread.and_then(|options| options.invitable) {
+            parts.push(
                 form::switch(
-                    tr("Age-Restricted Channel"),
-                    draft.nsfw,
-                    ready.then(|| input(ChannelInput::Nsfw(!draft.nsfw))),
+                    tr("Anyone can invite"),
+                    on,
+                    ready.then(|| input(ChannelInput::Invitable(!on))),
                 )
-                .description(
-                    tr("Users will need to confirm they are of over legal age to view the content in this channel. Age-restricted channels are exempt from the explicit content filter."),
-                )
-                .view(self.cx.look),
-            ]);
+                .description(tr("When disabled, only moderators and the thread creator can add new members to this thread."))
+                .view(look),
+            );
         }
-        parts.extend(self.channel_extras(core, &draft.extras));
+        if thread {
+            let (on, shows) = if extras.spoiler {
+                (true, ChannelShows::Always)
+            } else {
+                (false, ChannelShows::Spoilers)
+            };
+            parts.push(
+                form::switch(
+                    tr("Spoiler Channel"),
+                    on,
+                    ready.then(|| input(ChannelInput::Shows(shows))),
+                )
+                .description(tr(SPOILERS))
+                .view(look),
+            );
+        } else if core.kind != ChannelKind::Category {
+            parts.push(self.content_shows(draft, ready));
+        }
+        if core.announces && matches!(extras.kind, 0 | 5) {
+            let on = extras.kind == 5;
+            parts.push(
+                form::switch(
+                    tr("Announcement Channel"),
+                    on,
+                    ready.then(|| input(ChannelInput::Announcement(!on))),
+                )
+                .description(tr("Users can Follow this channel in their own servers. Posts you \"Publish\" from this channel will appear in those servers."))
+                .view(look),
+            );
+            parts.push(form::note(
+                theme,
+                tr("By creating an announcement channel, your server profile will be visible to others outside your server members. You can control Profile privacy in Server Settings > Profile."),
+            ));
+        }
+        if let Some(minutes) = extras.archive {
+            parts.push(self.hides_after(minutes, ready, ChannelInput::Archive, if extras.forum.is_some() {
+                tr("New posts will not show in the channel list after being inactive for the specified duration.")
+            } else {
+                tr("New threads will not show in the channel list after being inactive for the specified duration.")
+            }));
+        }
+        if extras.kind == 16 {
+            let on = !extras.hides_media;
+            parts.push(
+                form::switch(
+                    tr("Show Option to Save and Copy Embedded Media"),
+                    on,
+                    ready.then(|| input(ChannelInput::MediaOptions(!on))),
+                )
+                .description(tr("Allows members to save, copy, and share media attachments uploaded to this channel. However, files that cannot be embedded can still be downloaded."))
+                .view(look),
+            );
+        }
+        if core.kind == ChannelKind::Voice {
+            parts.extend(self.voice_options(core, draft, ready));
+        }
         column(parts)
             .spacing(OVERVIEW_GAP)
             .width(Length::Fill)
             .into()
     }
 
-    /// What Overview has besides, by the channel's kind: a voice channel's
-    /// video quality, a text channel's announcement switch and thread
-    /// archive time, a forum's options and tags.
-    fn channel_extras(
+    /// One of Overview's dropdowns.
+    fn pick(
+        self,
+        names: Vec<String>,
+        chosen: Option<usize>,
+        id: u64,
+        ready: bool,
+        to: impl Fn(usize) -> ChannelInput + 'a,
+    ) -> Element<'a, Message> {
+        form::dropdown(
+            names,
+            chosen,
+            ready && self.s.open == Some(id),
+            opens(id),
+            move |index| input(to(index)),
+        )
+        .enabled(ready)
+        .view(self.cx.look)
+    }
+
+    /// A slowmode: Discord's list of them, with one of one's own typed over
+    /// it, taken as seconds, minutes and hours.
+    fn slowmode(
+        self,
+        id: u64,
+        seconds: u32,
+        ready: bool,
+        to: impl Fn(u32) -> Message + 'a,
+    ) -> Element<'a, Message> {
+        let offered = slowmodes(&self.s.typed, seconds);
+        let names = offered.iter().map(|seconds| lasts(*seconds)).collect();
+        let chosen = offered.iter().position(|offered| *offered == seconds);
+        let placeholder = tr("Select a default or enter a custom duration!");
+        let field = form::field(self.cx.look.theme, OWN_SLOWMODE, placeholder, &self.s.typed)
+            .on_input(|text| Message::ChannelSettings(Event::Typed(text)));
+        form::dropdown(
+            names,
+            chosen,
+            ready && self.s.open == Some(id),
+            opens(id),
+            move |index| to(offered[index]),
+        )
+        .label(lasts(seconds))
+        .typed(field)
+        .enabled(ready)
+        .view(self.cx.look)
+    }
+
+    /// Hide After Inactivity: a thread's own, or its channel's for new ones.
+    fn hides_after(
+        self,
+        minutes: u32,
+        ready: bool,
+        to: fn(u32) -> ChannelInput,
+        note: &'a str,
+    ) -> Element<'a, Message> {
+        let theme = self.cx.look.theme;
+        let names = [tr("1 Hour"), tr("24 Hours"), tr("3 Days"), tr("1 Week")];
+        form::group([
+            form::heading(theme, tr("HIDE AFTER INACTIVITY")),
+            self.pick(
+                names.map(str::to_owned).to_vec(),
+                ARCHIVE_TIMES.iter().position(|known| *known == minutes),
+                ARCHIVE,
+                ready,
+                move |index| to(ARCHIVE_TIMES[index]),
+            ),
+            form::note(theme, note),
+        ])
+    }
+
+    /// A voice channel's or stage's bitrate, video quality and user limit,
+    /// and a voice channel's region.
+    fn voice_options(
         self,
         core: &'a ChannelSettingsScreen,
-        extras: &'a yapfast_core::chat::ChannelExtras,
+        draft: &'a ChannelSettings,
+        ready: bool,
     ) -> Vec<Element<'a, Message>> {
-        let look = self.cx.look;
-        let theme = look.theme;
-        let ready = !core.saving;
-        let open = self.s.open;
+        let theme = self.cx.look.theme;
         let mut parts = vec![];
-        let pick = |names: &[&str],
-                    chosen: Option<usize>,
-                    id: u64,
-                    to: Box<dyn Fn(usize) -> Message + 'a>| {
-            form::dropdown(
-                names.iter().map(|name| (*name).to_owned()).collect(),
-                chosen,
-                ready && open == Some(id),
-                opens(id),
-                to,
-            )
-            .enabled(ready)
-            .view(look)
-        };
-        if let Some(mode) = extras.video_quality {
+        if let Some(bitrate) = draft.bitrate {
+            let (least, most) = (BITRATE_LEAST / 1000, core.bitrate_most / 1000);
+            let shown = (bitrate / 1000).clamp(least, most);
+            let slider = controls::slider("", shown - least, most - least, move |step| {
+                if !ready {
+                    return Message::Nothing;
+                }
+                input(ChannelInput::Bitrate((least + step) * 1000))
+            })
+            .step(1)
+            .mark_at(PLENTY - least)
+            .shown(format!("{shown}kbps"))
+            .inline()
+            .view(theme);
+            let mut bits = vec![form::heading(theme, tr("BITRATE")), slider];
+            if most > PLENTY {
+                bits.push(form::note(
+                    theme,
+                    i18n::fill(
+                        tr("ALL THE BITS! Going above {} kbps may adversely affect people on poor connections."),
+                        &[&PLENTY],
+                    ),
+                ));
+            }
+            parts.push(form::group(bits));
+        }
+        if let Some(mode) = draft.extras.video_quality {
             parts.push(form::group([
-                form::heading(theme, "VIDEO QUALITY"),
-                pick(
-                    &["Auto", "720p"],
+                form::heading(theme, tr("VIDEO QUALITY")),
+                self.pick(
+                    vec![tr("Auto").to_owned(), "720p".to_owned()],
                     Some(usize::from(mode == 2)),
                     VIDEO,
-                    Box::new(|index| {
-                        input(ChannelInput::VideoQuality(if index == 1 { 2 } else { 1 }))
-                    }),
+                    ready,
+                    |index| ChannelInput::VideoQuality(if index == 1 { 2 } else { 1 }),
                 ),
                 form::note(
                     theme,
-                    "Sets the camera video quality for everyone in the channel. Auto picks what performs best.",
+                    tr("Sets camera video quality for all channel participants. Choose Auto for optimal performance."),
                 ),
             ]));
         }
-        if matches!(extras.kind, 0 | 5) {
-            let on = extras.kind == 5;
-            parts.push(
-                form::switch(
-                    "Announcement Channel",
-                    on,
-                    ready.then(|| input(ChannelInput::Announcement(!on))),
-                )
-                .description(
-                    "Posts here can be published to the servers that follow the channel. Only a Community server has announcement channels.",
-                )
-                .view(look),
-            );
-        }
-        if let Some(minutes) = extras.archive {
+        if let Some(limit) = draft.user_limit {
+            let shown = limit.min(core.limit_most);
+            let slider = controls::slider("", shown, core.limit_most, move |limit| {
+                if !ready {
+                    return Message::Nothing;
+                }
+                input(ChannelInput::UserLimit(limit))
+            })
+            .step(1)
+            .mark(false)
+            .shown(if shown == 0 {
+                tr("No Limit").to_owned()
+            } else {
+                i18n::trn("{n} user", "{n} users", shown as usize)
+            })
+            .inline()
+            .view(theme);
             parts.push(form::group([
-                form::heading(theme, "HIDE AFTER INACTIVITY"),
-                pick(
-                    &["1 Hour", "24 Hours", "3 Days", "1 Week"],
-                    ARCHIVE_TIMES.iter().position(|known| *known == minutes),
-                    ARCHIVE,
-                    Box::new(|index| {
-                        input(ChannelInput::Archive(
-                            ARCHIVE_TIMES[index.min(ARCHIVE_TIMES.len() - 1)],
-                        ))
-                    }),
-                ),
+                form::heading(theme, tr("USER LIMIT")),
+                slider,
                 form::note(
                     theme,
-                    "New threads stop showing in the channel list after being quiet for this long.",
+                    if core.region_override {
+                        tr("Limits the number of users that can connect to this voice channel. Users with the Move Members permission ignore this limit and can move other users into the channel.")
+                    } else {
+                        tr("Limits the number of users that can connect to this Stage channel. Users with the Move Members permission ignore this limit and can move other users into the channel.")
+                    },
                 ),
             ]));
         }
-        let Some(forum) = &extras.forum else {
-            return parts;
+        if core.region_override {
+            parts.extend(self.region(core, draft, ready));
+        }
+        parts
+    }
+
+    /// Region Override, and that the regions couldn't be loaded.
+    fn region(
+        self,
+        core: &'a ChannelSettingsScreen,
+        draft: &'a ChannelSettings,
+        ready: bool,
+    ) -> Vec<Element<'a, Message>> {
+        let theme = self.cx.look.theme;
+        let regions = draft.voice_regions.clone();
+        let mut names = vec![tr("Automatic").to_owned()];
+        names.extend(regions.iter().map(|region| region.name.clone()));
+        let selected = match draft.rtc_region.as_deref() {
+            None => 0,
+            Some(id) => regions
+                .iter()
+                .position(|region| region.id == id)
+                .map_or_else(
+                    || {
+                        names.push(id.to_owned());
+                        names.len() - 1
+                    },
+                    |index| index + 1,
+                ),
         };
-        parts.push(form::group([
-            form::heading(theme, "DEFAULT LAYOUT"),
-            pick(
-                &["Not set", "List view", "Gallery view"],
-                Some(usize::from(forum.layout.min(2))),
-                LAYOUT,
-                Box::new(|index| input(ChannelInput::ForumLayout(index.min(2) as u8))),
-            ),
-        ]));
-        parts.push(form::group([
-            form::heading(theme, "SORT ORDER"),
-            pick(
-                &["Recent activity", "Creation time"],
-                forum.sort.map(|sort| usize::from(sort.min(1))),
-                SORT,
-                Box::new(|index| input(ChannelInput::ForumSort(index.min(1) as u8))),
-            ),
-        ]));
-        parts.push(form::group([
-            form::heading(theme, "POSTS SLOWMODE"),
-            pick(
-                &SLOWMODE_NAMES,
-                SLOWMODES
-                    .iter()
-                    .position(|seconds| *seconds == forum.post_slowmode),
-                POST_SLOWMODE,
-                Box::new(|index| {
-                    input(ChannelInput::PostSlowmode(
-                        SLOWMODES[index.min(SLOWMODES.len() - 1)],
-                    ))
-                }),
-            ),
+        let current_region = draft.rtc_region.clone();
+        let mut parts = vec![form::group([
+            form::heading(theme, tr("REGION OVERRIDE")),
+            form::dropdown(
+                names,
+                Some(selected),
+                ready && core.region_picker,
+                input(ChannelInput::ToggleRegionPicker),
+                move |index| {
+                    let region = index.checked_sub(1).and_then(|index| {
+                        regions
+                            .get(index)
+                            .map(|region| region.id.clone())
+                            .or_else(|| current_region.clone())
+                    });
+                    input(ChannelInput::Region(region))
+                },
+            )
+            .enabled(ready)
+            .view(self.cx.look),
             form::note(
                 theme,
-                "How long members wait between messages in a new post.",
+                tr(
+                    "Anyone in this channel will attempt to connect to the region you set, regardless of where they live. Regions affect voice and video quality. Leave it on Automatic and Discord will figure out what works best.",
+                ),
             ),
-        ]));
-        parts.push(form::group([
-            form::heading(theme, "DEFAULT REACTION"),
-            form::entry(theme, "forum-reaction", "An emoji", &forum.reaction)
-                .on_input_maybe(ready.then_some(|text| input(ChannelInput::Reaction(text))))
-                .into(),
-            form::note(theme, "The emoji a post shows for people to react with."),
-        ]));
-        parts.push(
-            form::switch(
-                "Require people to select tags when posting",
-                forum.require_tag,
-                ready.then(|| input(ChannelInput::RequireTag(!forum.require_tag))),
-            )
-            .view(look),
-        );
+        ])];
+        if draft.voice_regions_unavailable {
+            parts.push(form::note(
+                theme,
+                tr("Couldn’t load available voice regions."),
+            ));
+        }
+        parts
+    }
+
+    /// Content Visibility: always, behind the question whether to see its
+    /// spoilers, or for adults only.
+    fn content_shows(self, draft: &'a ChannelSettings, ready: bool) -> Element<'a, Message> {
+        let choice = |title, description| form::Choice {
+            title: tr(title).into(),
+            description: tr(description).into(),
+            colour: None,
+            offered: true,
+        };
+        const SHOWS: [ChannelShows; 3] = [
+            ChannelShows::Always,
+            ChannelShows::Spoilers,
+            ChannelShows::Adults,
+        ];
+        let chosen = match (draft.nsfw, draft.extras.spoiler) {
+            (true, _) => ChannelShows::Adults,
+            (false, true) => ChannelShows::Spoilers,
+            (false, false) => ChannelShows::Always,
+        };
+        let theme = self.cx.look.theme;
+        form::group([
+            form::heading(theme, tr("CONTENT VISIBILITY")),
+            form::options(
+                theme,
+                vec![
+                    choice(
+                        later("Default"),
+                        later("Channel content is always visible."),
+                    ),
+                    choice(later("Spoiler Channel"), SPOILERS),
+                    choice(
+                        later("Age-Restricted Channel"),
+                        later(
+                            "Users will need to confirm they are of over legal age to view the content in this channel. Age-restricted channels are exempt from the explicit content filter.",
+                        ),
+                    ),
+                ],
+                SHOWS.iter().position(|shows| *shows == chosen),
+                ready,
+                |index| input(ChannelInput::Shows(SHOWS[index])),
+            ),
+        ])
+    }
+
+    /// A forum's tags and whether a post needs one, then the emoji its
+    /// posts offer to react with.
+    fn forum_tags(self, forum: &'a ForumOptions, ready: bool) -> Vec<Element<'a, Message>> {
+        let look = self.cx.look;
+        let theme = look.theme;
         let mut tags = column![].spacing(form::TIGHT).width(Length::Fill);
         for (at, tag) in forum.tags.iter().enumerate() {
             tags = tags.push(
@@ -769,7 +933,7 @@ impl<'a> View<'a> {
                     form::entry(
                         theme,
                         iced::widget::Id::from(format!("forum-tag-emoji-{at}")),
-                        "Emoji",
+                        tr("Emoji"),
                         &tag.emoji,
                     )
                     .on_input_maybe(
@@ -779,7 +943,7 @@ impl<'a> View<'a> {
                     form::entry(
                         theme,
                         iced::widget::Id::from(format!("forum-tag-{at}")),
-                        "Tag name",
+                        tr("Tag Name"),
                         &tag.name,
                     )
                     .on_input_maybe(
@@ -788,7 +952,7 @@ impl<'a> View<'a> {
                     .width(Length::Fill),
                     action(
                         theme,
-                        "Moderators only",
+                        tr("Moderators only"),
                         if tag.moderated {
                             Kind::Primary
                         } else {
@@ -798,7 +962,7 @@ impl<'a> View<'a> {
                     ),
                     action(
                         theme,
-                        "Remove",
+                        tr("Remove"),
                         Kind::Danger,
                         ready.then(|| input(ChannelInput::RemoveTag(at))),
                     ),
@@ -808,10 +972,10 @@ impl<'a> View<'a> {
             );
         }
         let mut group = vec![
-            form::heading(theme, "TAGS"),
+            form::heading(theme, tr("TAGS")),
             form::note(
                 theme,
-                "Tags sort a forum's posts. A lit Moderators only means only moderators can put that tag on a post.",
+                tr("Help people organize their posts into subcategories by creating a tag."),
             ),
             tags.into(),
         ];
@@ -819,14 +983,96 @@ impl<'a> View<'a> {
             group.push(
                 action(
                     theme,
-                    "Create Tag",
+                    tr("Create Tag"),
                     Kind::Primary,
                     ready.then(|| input(ChannelInput::AddTag)),
                 )
                 .into(),
             );
         }
-        parts.push(form::group(group));
+        // With only moderators' tags, members couldn't post.
+        let open_tag = forum.tags.iter().any(|tag| !tag.moderated);
+        vec![
+            form::group(group),
+            form::switch(
+                tr("Require people to select tags when posting"),
+                forum.require_tag,
+                (ready && open_tag).then(|| input(ChannelInput::RequireTag(!forum.require_tag))),
+            )
+            .view(look),
+            form::group([
+                form::heading(theme, tr("DEFAULT REACTION")),
+                form::entry(theme, "forum-reaction", tr("Emoji"), &forum.reaction)
+                    .on_input_maybe(ready.then_some(|text| input(ChannelInput::Reaction(text))))
+                    .into(),
+                form::note(
+                    theme,
+                    tr(
+                        "Pick a default emoji that your members will use to react to a post from this channel.",
+                    ),
+                ),
+            ]),
+        ]
+    }
+
+    /// How a forum shows its posts at first: as a list or a gallery, which
+    /// a media channel has no choice in, their order, and what several tags
+    /// find.
+    fn forum_defaults(
+        self,
+        kind: u8,
+        forum: &'a ForumOptions,
+        ready: bool,
+    ) -> Vec<Element<'a, Message>> {
+        let theme = self.cx.look.theme;
+        let two = |first: &str, second: &str| vec![first.to_owned(), second.to_owned()];
+        let mut parts = vec![];
+        if kind == 15 {
+            parts.push(form::group([
+                form::heading(theme, tr("DEFAULT LAYOUT")),
+                self.pick(
+                    two(tr("List View"), tr("Gallery View")),
+                    Some(usize::from(forum.layout == 2)),
+                    LAYOUT,
+                    ready,
+                    |index| ChannelInput::ForumLayout(if index == 1 { 2 } else { 1 }),
+                ),
+                form::note(
+                    theme,
+                    tr("Set the default layout view to a media-focused gallery or a text-focused list. Members will still be able to toggle between these options."),
+                ),
+            ]));
+        }
+        parts.extend([
+            form::group([
+                form::heading(theme, tr("SORT ORDER")),
+                self.pick(
+                    two(tr("Recent Activity"), tr("Creation Time")),
+                    Some(usize::from(forum.sort == Some(1))),
+                    SORT,
+                    ready,
+                    |index| ChannelInput::ForumSort(u8::from(index == 1)),
+                ),
+                form::note(
+                    theme,
+                    tr("Set the default sort order for new posts. Members will still be able to toggle between these options."),
+                ),
+            ]),
+            form::group([
+                form::heading(theme, tr("TAG MATCHING")),
+                self.pick(
+                    two(tr("Match Some"), tr("Match All")),
+                    Some(usize::from(forum.match_all)),
+                    MATCHING,
+                    ready,
+                    |index| ChannelInput::MatchAll(index == 1),
+                ),
+                form::note(
+                    theme,
+                    tr("Set the default tag matching behaviour. Members will still be able to toggle between these options."),
+                ),
+            ]),
+        ]);
         parts
     }
 
@@ -1349,4 +1595,35 @@ fn dot<'a>(colour: iced::Color) -> Element<'a, Message> {
         .height(OVERWRITE_DOT)
         .style(move |_| rounded(colour, OVERWRITE_DOT / 2.0))
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn slowmodes_are_discords_or_the_number_typed() {
+        assert_eq!(slowmodes("", 30), SLOWMODES);
+        assert_eq!(slowmodes("ten", 45)[..2], [45, 0], "the one there is first");
+        assert_eq!(slowmodes("5", 0), [5, 300, 18_000]);
+        assert_eq!(slowmodes(" 90s", 0), [90, 5400]);
+        assert_eq!(slowmodes("21601", 0), [0; 0]);
+        assert_eq!(slowmodes("99999999999", 0), SLOWMODES);
+        assert_eq!(slowmodes("0", 0), [0]);
+    }
+
+    #[test]
+    fn slowmodes_are_said_in_full() {
+        let said = [0, 1, 45, 60, 90, 7200, 9000].map(lasts);
+        let words = [
+            "Off",
+            "1 second",
+            "45 seconds",
+            "1 minute",
+            "1 minute 30 seconds",
+            "2 hours",
+            "2 hours 30 minutes",
+        ];
+        assert_eq!(said, words);
+    }
 }

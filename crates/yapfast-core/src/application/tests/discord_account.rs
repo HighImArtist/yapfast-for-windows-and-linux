@@ -253,6 +253,7 @@ fn a_login_linked_before_accounts_were_several_gets_its_name_from_the_connection
         has_email: true,
         nsfw_allowed: false,
         nsfw_commands_in_dms: false,
+        searches_all_dms: false,
     };
     let snapshot = |name: &str| {
         discord_event(Snapshot {

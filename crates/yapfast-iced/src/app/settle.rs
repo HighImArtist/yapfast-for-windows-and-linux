@@ -67,6 +67,7 @@ impl App {
             picker: self.win.picker.get(),
             above: self.shell.frame.height - self.window.height,
             composer: &self.composer,
+            spelling: &self.spelling,
             playback: &self.playback,
             modifiers: self.modifiers,
             delete_held: self.delete_held,

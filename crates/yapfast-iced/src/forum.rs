@@ -75,7 +75,7 @@ pub struct Post {
     pub sort_menu: bool,
     pub guidelines_hidden: bool,
     guidelines: Option<(Arc<Topic>, Body)>,
-    info: ForumInfo,
+    pub(crate) info: ForumInfo,
     cards: Vec<Card>,
     shown: Option<u64>,
     /// What shows in place of the cards: searching, loading or an error;
@@ -111,7 +111,7 @@ struct Card {
     pinned: bool,
     new: bool,
     read: bool,
-    tags: Vec<(String, Option<ShownEmoji>)>,
+    tags: Vec<ForumTag>,
     more_tags: usize,
     /// Who wrote its first message, in their role colour, and its text.
     person: Option<(String, Option<u32>)>,
@@ -497,7 +497,7 @@ pub fn forum_pictures(app: &App) -> Vec<&str> {
                 .filter(|(_, spoiler)| !spoiler)
                 .map(|(url, _)| url.as_str()),
         );
-        let emoji = card.tags.iter().filter_map(|(_, emoji)| emoji.as_ref());
+        let emoji = card.tags.iter().filter_map(|tag| tag.emoji.as_ref());
         for emoji in emoji.chain(card.reaction.as_ref().map(|(emoji, _)| emoji)) {
             urls.extend(emoji.picture.as_deref());
         }
@@ -540,12 +540,7 @@ fn card(post: &ForumPost, info: &ForumInfo, by_creation: bool, now: u64) -> Card
         // Discord's client brightens a card only for an active post with
         // messages to read, and a post never opened has them all to read.
         read: thread.archived || (thread.opened && !thread.unread),
-        tags: post
-            .tags
-            .iter()
-            .take(SHOWN_TAGS)
-            .map(|tag| (tag.name.clone(), tag.emoji.clone()))
-            .collect(),
+        tags: post.tags.iter().take(SHOWN_TAGS).cloned().collect(),
         more_tags: post.tags.len().saturating_sub(SHOWN_TAGS),
         person: person.map(|person| (person.name.clone(), person.color)),
         text: if person.is_some() && !words.is_empty() {
@@ -838,7 +833,7 @@ fn filter_tag_pill<'a>(
     } else {
         (theme.hover, theme.raised, theme.line, theme.active)
     };
-    button(
+    let pill = button(
         container(chip)
             .padding([0, 10])
             .height(28)
@@ -848,8 +843,8 @@ fn filter_tag_pill<'a>(
     .on_press(Message::Forum(Event::ToggleFilterTag(tag.id.clone())))
     .style(controls::outlined_lit_style(
         rest, lit, edge, edge_lit, 14.0,
-    ))
-    .into()
+    ));
+    crate::menus::with_id(ctx, pill, tr("Copy Tag ID"), &tag.id)
 }
 
 /// Responsive multi-column gallery grid for forums and media channels.
@@ -1025,8 +1020,8 @@ fn gallery_card<'a>(
 
     if !card.tags.is_empty() {
         let mut tags = row![].spacing(4).align_y(Alignment::Center).height(20);
-        for (name, emoji) in card.tags.iter().take(2) {
-            tags = tags.push(tag_pill(ctx, name, emoji.as_ref()));
+        for tag in card.tags.iter().take(2) {
+            tags = tags.push(tag_pill(ctx, tag));
         }
         let hidden = card.more_tags + card.tags.len().saturating_sub(2);
         if hidden > 0 {
@@ -1103,24 +1098,25 @@ fn post_emoji<'a>(ctx: crate::ctx::Ctx<'a>, emoji: &ShownEmoji, size: u32) -> El
 }
 
 /// A tag on a card, as a pill.
-fn tag_pill<'a>(
-    ctx: crate::ctx::Ctx<'a>,
-    name: &'a str,
-    emoji: Option<&ShownEmoji>,
-) -> Element<'a, Message> {
+fn tag_pill<'a>(ctx: crate::ctx::Ctx<'a>, tag: &'a ForumTag) -> Element<'a, Message> {
     let theme = ctx.look.theme;
     let mut pill = row![].spacing(4).align_y(Alignment::Center);
-    if let Some(emoji) = emoji {
+    if let Some(emoji) = &tag.emoji {
         pill = pill.push(post_emoji(ctx, emoji, 12));
     }
-    pill = pill.push(text(name).size(12).font(SEMIBOLD).color(theme.secondary));
+    pill = pill.push(
+        text(tag.name.as_str())
+            .size(12)
+            .font(SEMIBOLD)
+            .color(theme.secondary),
+    );
     let ground = theme.raised;
-    container(pill)
+    let pill = container(pill)
         .padding([0, 8])
         .height(20)
         .align_y(Alignment::Center)
-        .style(move |_| rounded(ground, 10))
-        .into()
+        .style(move |_| rounded(ground, 10));
+    crate::menus::with_id(ctx, pill, tr("Copy Tag ID"), &tag.id)
 }
 
 /// A post's card.
@@ -1133,8 +1129,8 @@ fn post_card<'a>(ctx: crate::ctx::Ctx<'a>, card: &'a Card) -> Element<'a, Messag
         if card.pinned {
             tags = tags.push(ctx.look.glyph(Icon::Pin, 14, theme.muted));
         }
-        for (name, emoji) in &card.tags {
-            tags = tags.push(tag_pill(ctx, name, emoji.as_ref()));
+        for tag in &card.tags {
+            tags = tags.push(tag_pill(ctx, tag));
         }
         if card.more_tags > 0 {
             tags = tags.push(
@@ -1440,7 +1436,7 @@ fn chosen_tag<'a>(ctx: crate::ctx::Ctx<'a>, tag: &ForumTag, posting: bool) -> El
                 .color(theme.text),
         )
         .push(ctx.look.glyph(Icon::X, 14, theme.muted));
-    button(
+    let pill = button(
         container(chip)
             .padding(Padding::ZERO.left(10).right(6))
             .height(28)
@@ -1448,8 +1444,8 @@ fn chosen_tag<'a>(ctx: crate::ctx::Ctx<'a>, tag: &ForumTag, posting: bool) -> El
     )
     .padding(0)
     .on_press_maybe((!posting).then(|| Message::Forum(Event::ToggleTag(tag.id.clone()))))
-    .style(controls::lit_style(Some(theme.raised), theme.active, 14.0))
-    .into()
+    .style(controls::lit_style(Some(theme.raised), theme.active, 14.0));
+    crate::menus::with_id(ctx, pill, tr("Copy Tag ID"), &tag.id)
 }
 
 /// The menu of the forum's tags, each with its box.

@@ -156,8 +156,11 @@ give no answer where allowed.
 | `yapfast.post` | `HostCall` | Nothing |
 
 A `HostCall` is at most 1 MiB less 16 KiB, so it fits one frame to the parent,
-and a plugin makes at most 1,024 calls and posts in a second. Past either, the
-host function traps: the instance is discarded and the plugin takes a strike.
+and one past that traps: the instance is discarded and the plugin takes a
+strike. A plugin makes at most 1,024 calls and posts in a second. Until the
+second is over, a call past them answers `denied` and a post is dropped; reads
+of its own settings and storage are still answered, and the plugin's log says
+so once.
 
 An event batch arrives as:
 

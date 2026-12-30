@@ -1243,6 +1243,7 @@ async fn room_index(client: &Client) -> RoomIndex {
             category_id: None,
             request: false,
             person,
+            username: None,
             people: vec![],
             ringing: vec![],
             recipients: Vec::new(),
@@ -1267,6 +1268,7 @@ async fn room_index(client: &Client) -> RoomIndex {
             empty: false,
             preview: None,
             voice_started: None,
+            voice_status: None,
         });
     }
     result.sort_by(|a, b| {

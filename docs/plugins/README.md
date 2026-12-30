@@ -35,7 +35,7 @@ QuickJS nor `gix`, and carries no plugin state.
 | Enabled | One registry entry in the parent: the manifest's contributions, its permissions and its subscription bits. The helper needn't be running. |
 | Active | An instance in the helper, with the pages of memory its manifest asked for. |
 | Faulted | It trapped, ran out of memory or missed a deadline. Its instance is gone and it is re-instantiated on its next trigger. |
-| Suspended | Three faults in a minute. It stays off until the person presses Restart on its row or page, or turns it off and on. |
+| Suspended | Three faults in a minute, or a fourth trap or missed deadline in ten. It stays off until the person presses Restart on its row or page, or turns it off and on; one that was only too slow may wake again after ten minutes. |
 
 ```mermaid
 stateDiagram-v2

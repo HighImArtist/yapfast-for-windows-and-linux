@@ -238,6 +238,46 @@ pub struct Message {
     /// What a voice message's recording, its first attachment, sounds like.
     #[serde(default)]
     pub voice: Option<VoiceMessage>,
+    /// The game it asks someone to stream, when that's what it does.
+    #[serde(default)]
+    pub stream_request: Option<Box<RequestedGame>>,
+}
+
+/// The `activity` type of a message that asks someone to stream.
+pub const STREAM_REQUEST: u64 = 6;
+
+/// The game a message asks someone to stream.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RequestedGame {
+    pub application: String,
+    pub name: String,
+    /// The address of its icon.
+    pub icon: Option<String>,
+}
+
+impl RequestedGame {
+    /// None for a message without an application, which Discord's client
+    /// shows no card for either.
+    fn of(value: &Value) -> Option<Box<Self>> {
+        if value["activity"]["type"].as_u64() != Some(STREAM_REQUEST) {
+            return None;
+        }
+        let application = &value["application"];
+        let id = application["id"].as_str()?;
+        Some(Box::new(Self {
+            application: id.to_owned(),
+            name: application["name"].as_str()?.trim().to_owned(),
+            icon: application["icon"].as_str().and_then(|icon| {
+                let plain = |text: &str| {
+                    text.bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+                };
+                (plain(id) && plain(icon)).then(|| {
+                    format!("https://cdn.discordapp.com/app-icons/{id}/{icon}.png?size=80")
+                })
+            }),
+        }))
+    }
 }
 
 /// Where a forwarded message came from, from its `message_reference`.
@@ -780,6 +820,10 @@ pub fn snowflake_at(ms: u64) -> u64 {
     ms.saturating_sub(DISCORD_EPOCH_MS) << 22
 }
 
+/// The member flag of someone a moderator let past the server's
+/// verification.
+pub const BYPASSES_VERIFICATION: u64 = 1 << 2;
+
 /// Unix milliseconds of an ISO 8601 time as Discord writes them, such as
 /// `2026-10-06T14:05:00.123000+00:00`.
 pub fn iso_ms(text: &str) -> Option<u64> {
@@ -1228,6 +1272,7 @@ pub fn parse(value: &Value) -> Option<Message> {
         ephemeral: value["flags"].as_u64().unwrap_or_default() & EPHEMERAL != 0,
         loading: value["flags"].as_u64().unwrap_or_default() & LOADING != 0,
         voice: VoiceMessage::of(shown),
+        stream_request: RequestedGame::of(value),
     })
 }
 
@@ -1840,6 +1885,8 @@ pub struct Names {
     /// user id, where Discord's member objects say; none for one who left
     /// and rejoined.
     joins: HashMap<(Id, Id), u64>,
+    /// Members' flags by server and user id, where they have any.
+    flags: HashMap<(Id, Id), u64>,
     /// Where people are signed in, from a presence's `client_status`, by user
     /// id: only those a presence named while Yapfast runs.
     platforms: HashMap<Id, Platforms>,
@@ -2034,6 +2081,7 @@ impl Names {
         self.timeouts.retain(|(_, user), _| seen.contains_key(user));
         self.boosts.retain(|(_, user), _| seen.contains_key(user));
         self.joins.retain(|(_, user), _| seen.contains_key(user));
+        self.flags.retain(|(_, user), _| seen.contains_key(user));
         self.platforms.retain(|user, _| seen.contains_key(user));
     }
 
@@ -2193,6 +2241,13 @@ impl Names {
             let joined = joined.as_str().and_then(iso_ms).filter(|_| !rejoined);
             changed(&mut self.joins, key, joined);
         }
+        if let Some(flags) = member["flags"].as_u64() {
+            changed(
+                &mut self.flags,
+                key,
+                Some(flags).filter(|flags| *flags != 0),
+            );
+        }
         self.members.insert(key);
         self.version += u64::from(known && learned);
     }
@@ -2236,8 +2291,18 @@ impl Names {
         self.timeouts.remove(&key);
         self.boosts.remove(&key);
         self.joins.remove(&key);
+        self.flags.remove(&key);
         self.members.remove(&key);
         self.version += u64::from(learned);
+    }
+
+    /// The flags of someone known as a member of a server, such as
+    /// [`BYPASSES_VERIFICATION`].
+    pub fn member_flags(&self, guild: &str, user: &str) -> Option<u64> {
+        let key = member_key(guild, user)?;
+        self.members
+            .contains(&key)
+            .then(|| self.flags.get(&key).copied().unwrap_or(0))
     }
 
     /// When a member's timeout ends, in Unix milliseconds, if they're timed
@@ -4489,5 +4554,27 @@ mod tests {
         names.learn_platforms("7", &json!({}));
         assert_eq!(names.platforms("7"), None);
         assert_eq!(names.platforms("not an id"), None);
+    }
+
+    #[test]
+    fn a_stream_request_names_its_game() {
+        let mut value = json!({
+            "id": "1", "channel_id": "2", "type": 0, "content": "<@8>",
+            "author": {"id": "7", "username": "Zed"},
+            "activity": {"type": 6, "session_id": "s1", "target_user_id": "8"},
+            "application": {"id": "900", "name": "Factorio", "icon": "abc"},
+        });
+        let request = parse(&value).unwrap().stream_request.expect("its game");
+        assert_eq!((&*request.application, &*request.name), ("900", "Factorio"));
+        assert_eq!(
+            request.icon.as_deref(),
+            Some("https://cdn.discordapp.com/app-icons/900/abc.png?size=80")
+        );
+        value["application"]["icon"] = "../x".into();
+        let request = parse(&value).unwrap().stream_request.expect("its game");
+        assert_eq!(request.icon, None, "only a picture's own name");
+        // An invitation to a game is something else.
+        value["activity"]["type"] = 1.into();
+        assert_eq!(parse(&value).unwrap().stream_request, None);
     }
 }

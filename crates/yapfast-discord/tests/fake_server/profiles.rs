@@ -325,7 +325,7 @@ async fn reads_rich_presence_buttons_and_asks_for_the_addresses_not_sent() {
         "0",
         "nothing is asked before a click"
     );
-    let session = rich.session_id.as_deref().expect("its session");
+    let session = factorio.session_id.as_deref().expect("its session");
     let application = factorio.application_id.as_deref().expect("Factorio's id");
     let urls = discord
         .activity_button_urls(&bob, session, application)

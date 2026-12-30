@@ -21,7 +21,7 @@ use iced::{
         stack, text,
     },
 };
-use yapfast_core::application::{Action, MenuChoice, ThreadFrom};
+use yapfast_core::application::{Action, FormItem, FormLook, MenuChoice, SettingsPage, ThreadFrom};
 
 use crate::{
     app::{App, Message, NOBODY},
@@ -313,6 +313,8 @@ pub enum MenuAct {
     /// settings of its server.
     MentionRole,
     RoleSettings(String),
+    /// A row of a form's in the server's settings, as its button of this key.
+    ServerForm,
     Edit,
     Reply,
     Forward,
@@ -330,6 +332,11 @@ pub enum MenuAct {
     /// Delete without asking, as Shift and the hover bar's Delete do.
     DeleteNow,
     Field(crate::composer::Writing, MenuEdit),
+    /// Opens the room in the row's key.
+    OpenRoom,
+    /// Its rows about spelling and suggestions; the word or the language is
+    /// the row's key.
+    Write(crate::composer::Writing, crate::spell::Act),
     /// The composer's + menu.
     Upload,
     /// Create Thread, from the composer's + or a message; View Thread.
@@ -389,6 +396,8 @@ pub enum MenuAct {
     ActivityPrivacy,
     /// An order of the search's Sort menu, by its row's `key`.
     SearchSort,
+    /// Where a search from a DM looks, by its row's `key`.
+    SearchDms,
     /// A search result's own rows, its item their key.
     FoundPin,
     FoundUnread,
@@ -427,7 +436,18 @@ pub enum MenuAct {
     },
     StopWatching,
     StopSharing,
+    /// A large stream's zoom, a slider in percent, and whether it fills its
+    /// place.
+    StreamZoom(u32),
+    ToggleFill,
+    /// Stream Attenuation's tick and its strength's slider, in percent.
+    ToggleAttenuation,
+    Attenuation(u8),
     ToggleOwnScreen,
+    /// Whether its tile pauses while the window hasn't the focus.
+    TogglePauseOwnScreen,
+    /// The privacy code of the stream of whoever its key says.
+    StreamCode,
     /// This account's own camera in a call: whether its tile shows, a look
     /// at it before it's on, and the settings with it.
     ToggleOwnCamera,
@@ -495,6 +515,8 @@ pub enum Shortcut {
     Char(char),
     /// Delete, or Backspace.
     Delete,
+    /// The keys that do the same without the menu, only shown.
+    Hint(&'static str),
 }
 
 impl Shortcut {
@@ -503,6 +525,7 @@ impl Shortcut {
         match self {
             Self::Char(c) => c.to_uppercase().collect(),
             Self::Delete => tr("Del").into(),
+            Self::Hint(keys) => keys.into(),
         }
     }
 
@@ -515,6 +538,16 @@ impl Shortcut {
             (Self::Char(c), keyboard::Key::Character(text)) => text.to_lowercase().chars().eq([c]),
             _ => false,
         }
+    }
+}
+
+impl MenuAct {
+    /// Whether the row is a slider, which moves rather than being chosen.
+    fn slides(&self) -> bool {
+        matches!(
+            self,
+            Self::Volume(..) | Self::Attenuation(_) | Self::StreamZoom(_)
+        )
     }
 }
 
@@ -564,6 +597,11 @@ impl MenuRow {
     pub fn key(mut self, key: impl Into<String>) -> Self {
         self.key = key.into();
         self
+    }
+
+    /// The row naming the keys that do the same without the menu.
+    pub fn hint(self, keys: &'static str) -> Self {
+        self.shortcut(Shortcut::Hint(keys))
     }
 
     /// The row chosen by `shortcut` too.
@@ -641,6 +679,12 @@ pub enum Event {
     Act(Box<MenuAct>, String, Point),
     /// One of the menu's quick reactions.
     React(String, String),
+    /// A right click on what has only an id to copy: the row's words, and
+    /// the id.
+    Id(&'static str, String),
+    /// A right click on a row of the form in the server's settings, by its
+    /// place there.
+    FormMenu(usize),
 }
 
 /// What each of the menu's events does.
@@ -725,6 +769,8 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             app.win.menu = None;
             crate::composer::refocus(app)
         }
+        Event::Id(label, id) => show_rows(app, vec![copy_id(label, &id)]),
+        Event::FormMenu(place) => open_form_menu(app, place),
         Event::React(item, key) => {
             app.win.menu = None;
             app.client.dispatch(Action::React { item, key });
@@ -915,7 +961,7 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
         } else {
             tr("Speak Message")
         };
-        about.push(row(MenuAct::Speak, label, Icon::Speaker));
+        about.push(row(MenuAct::Speak, label, Icon::Speaker).shortcut(Shortcut::Char('s')));
     }
     if message.poll.as_ref().is_some_and(|poll| poll.can_end) {
         about.push(row(MenuAct::EndPoll, tr("End Poll Now"), Icon::CircleStop));
@@ -1199,7 +1245,7 @@ pub fn choose(app: &mut App, index: usize) -> Task<Message> {
         .menu
         .as_ref()
         .and_then(|menu| menu.rows.get(index))
-        .filter(|row| !row.disabled && !matches!(row.act, MenuAct::Volume(..)))
+        .filter(|row| !row.disabled && !row.act.slides())
     else {
         return Task::none();
     };
@@ -1214,6 +1260,15 @@ pub fn choose(app: &mut App, index: usize) -> Task<Message> {
     if matches!(row.act, MenuAct::MorePlugins) {
         fold_more_plugins(app, index);
         return Task::none();
+    }
+    if matches!(row.act, MenuAct::ToggleFill) {
+        let window = app.win.menu.as_ref().and_then(|menu| menu.window);
+        let window = window.map(|(id, _)| id);
+        return crate::call::update(app, crate::call::Event::ToggleFill(window));
+    }
+    // Stream Attenuation shows or hides its strength under it.
+    if matches!(row.act, MenuAct::ToggleAttenuation) {
+        return crate::call::update(app, crate::call::Event::ToggleAttenuation);
     }
     // Folding down, one with a submenu opens its list under it, or folds
     // it up again.
@@ -1437,6 +1492,8 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             }
         },
         MenuAct::Notify(_)
+        | MenuAct::ToggleAttenuation
+        | MenuAct::ToggleFill
         | MenuAct::NotifyServer(_)
         | MenuAct::MoveChannel(_)
         | MenuAct::MoveServer { .. }
@@ -1449,6 +1506,11 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
         | MenuAct::App
         | MenuAct::MoveTo => {
             Task::batch([focus, crate::place_menus::sub_act(app, &menu, row, ticked)])
+        }
+        MenuAct::Write(which, act) => crate::spell::chosen(app, which, act, row.key.clone()),
+        MenuAct::OpenRoom => {
+            app.client.dispatch(Action::Open(row.key.clone()));
+            Task::batch([focus, app.sync()])
         }
         MenuAct::CopyImage
         | MenuAct::SaveMedia
@@ -1493,7 +1555,7 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             let server = menu.place.clone().unwrap_or_default();
             Task::batch([
                 focus,
-                crate::place_menus::event_act(app, &server, &row.key, act),
+                crate::place_menus::event_act(app, &server, &row.key, menu.item.clone(), act),
             ])
         }
         MenuAct::MentionRole => {
@@ -1510,6 +1572,7 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             });
             app.sync()
         }
+        MenuAct::ServerForm => Task::done(crate::server_settings::press(row.key.clone())),
         MenuAct::Streamer => {
             Task::batch([focus, Task::done(crate::privacy_notice::choose(&row.key))])
         }
@@ -1544,6 +1607,12 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             let sort = crate::search::sort_of(&row.key);
             app.client
                 .dispatch(yapfast_core::application::Action::SearchSort(sort));
+            Task::batch([focus, app.sync(), crate::search::to_top()])
+        }
+        MenuAct::SearchDms => {
+            let all = row.key == "all";
+            app.client
+                .dispatch(yapfast_core::application::Action::SearchAllDms(all));
             Task::batch([focus, app.sync(), crate::search::to_top()])
         }
         MenuAct::OpenTextLink => {
@@ -1598,6 +1667,15 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             focus,
             crate::call::update(app, crate::call::Event::ToggleOwnScreen),
         ]),
+        MenuAct::TogglePauseOwnScreen => Task::batch([
+            focus,
+            crate::call::update(app, crate::call::Event::TogglePauseOwnScreen),
+        ]),
+        MenuAct::StreamCode => {
+            app.client
+                .dispatch(Action::ShowStreamCode(Some(row.key.clone())));
+            app.sync()
+        }
         MenuAct::ToggleOwnCamera => Task::batch([
             focus,
             crate::call::update(app, crate::call::Event::ToggleOwnCamera),
@@ -1878,19 +1956,47 @@ pub fn favorite(act: MenuAct, starred: bool, key: String) -> MenuRow {
 /// Adds Copy Link and Open Link to the message's menu just opened, for the
 /// link in its text the pointer was on, last of Discord's rows as there.
 pub fn add_link_rows(app: &mut App, link: &str) {
-    let (Some(address), Some(menu)) = (web_address(link), &mut app.win.menu) else {
+    use yapfast_core::links::Contact;
+    let contact = yapfast_core::links::contact(link);
+    let address = match &contact {
+        Some(contact) => contact.link(),
+        None => match web_address(link) {
+            Some(address) => address.to_owned(),
+            None => return,
+        },
+    };
+    let Some(menu) = &mut app.win.menu else {
         return;
     };
-    let row = |act, label, icon| MenuRow::new(act, label, icon).key(address.to_owned());
-    let (copy, open) = link_names(address);
+    let row = |act, label, icon, key: &str| MenuRow::new(act, label, icon).key(key.to_owned());
+    let (copy, open) = link_names(&address);
+    let mut rows = vec![MenuRow {
+        separated: true,
+        ..row(MenuAct::CopyTextLink, copy, Icon::Chain, &address)
+    }];
+    // A mail address or phone number is also copied without its scheme.
+    if let Some(contact) = &contact {
+        let label = match contact {
+            Contact::Mail(_) => tr("Copy Email Address"),
+            Contact::Phone(_) => tr("Copy Phone Number"),
+        };
+        rows.push(row(
+            MenuAct::CopyTextLink,
+            label,
+            Icon::Copy,
+            contact.address(),
+        ));
+    }
+    if let Some(Contact::Phone(number)) = &contact {
+        rows.push(row(
+            MenuAct::OpenTextLink,
+            tr("Send Text Message"),
+            Icon::MessageCircle,
+            &format!("sms:{number}"),
+        ));
+    }
+    rows.push(row(MenuAct::OpenTextLink, open, Icon::Link, &address));
     let at = own_rows(&menu.rows);
-    let rows = [
-        MenuRow {
-            separated: true,
-            ..row(MenuAct::CopyTextLink, copy, Icon::Chain)
-        },
-        row(MenuAct::OpenTextLink, open, Icon::Link),
-    ];
     menu.rows.splice(at..at, rows);
 }
 
@@ -1939,6 +2045,59 @@ pub fn open_role_menu(app: &mut App, role: &str) -> Task<Message> {
         yapfast_core::plugins::ui::Target::Role,
         role,
     ));
+    show_rows(app, rows)
+}
+
+/// `shown`, which a right click offers the id of with Developer Mode on.
+pub fn with_id<'a>(
+    ctx: Ctx<'_>,
+    shown: impl Into<Element<'a, Message>>,
+    label: &'static str,
+    id: &str,
+) -> Element<'a, Message> {
+    if !ctx.layout.developer_mode {
+        return shown.into();
+    }
+    let id = id.to_owned();
+    crate::widgets::RightPress::new(shown, move |_| Message::Menu(Event::Id(label, id.clone())))
+        .into()
+}
+
+/// The menu of the row at `place` of the form in the server's settings.
+fn open_form_menu(app: &mut App, place: usize) -> Task<Message> {
+    let page = app.client.state().server_settings.as_ref();
+    let choices = match page.and_then(|open| open.page.as_ref()) {
+        Some(SettingsPage::Form(form)) => match form.items.get(place) {
+            Some(FormItem::Card { menu, .. }) => menu.clone(),
+            _ => return Task::none(),
+        },
+        _ => return Task::none(),
+    };
+    let mut rows: Vec<MenuRow> = Vec::new();
+    for choice in &choices {
+        match &choice.copy {
+            Some(_) if !app.layout.developer_mode => {}
+            Some(id) => rows.push(MenuRow {
+                separated: true,
+                icon: Some(Icon::Id),
+                key: id.clone(),
+                ..MenuRow::plain(MenuAct::CopyTextLink, choice.label.clone())
+            }),
+            None => {
+                let icon = match choice.key.split_once(':') {
+                    Some(("delete", _)) => Icon::Trash,
+                    _ => Icon::Pencil,
+                };
+                rows.push(MenuRow {
+                    icon: Some(icon),
+                    key: choice.key.clone(),
+                    danger: choice.look == FormLook::Danger,
+                    disabled: !choice.enabled,
+                    ..MenuRow::plain(MenuAct::ServerForm, choice.label.clone())
+                });
+            }
+        }
+    }
     show_rows(app, rows)
 }
 
@@ -2205,6 +2364,7 @@ pub fn act(
         | MenuAct::FoundUnread
         | MenuAct::FoundDelete
         | MenuAct::SearchSort
+        | MenuAct::SearchDms
         | MenuAct::GoServer
         | MenuAct::ViewServerIcon
         | MenuAct::NotifyServer(_)
@@ -2213,14 +2373,23 @@ pub fn act(
         | MenuAct::ClearReaction
         | MenuAct::MentionRole
         | MenuAct::RoleSettings(_)
+        | MenuAct::ServerForm
         | MenuAct::MoveChannel(_)
         | MenuAct::MoveServer { .. }
         | MenuAct::MentionsFilter
         | MenuAct::Volume(..)
+        | MenuAct::Attenuation(_)
+        | MenuAct::StreamZoom(_)
+        | MenuAct::ToggleFill
+        | MenuAct::Write(..)
+        | MenuAct::OpenRoom
+        | MenuAct::ToggleAttenuation
         | MenuAct::WatchStream { .. }
         | MenuAct::StopWatching
         | MenuAct::StopSharing
         | MenuAct::ToggleOwnScreen
+        | MenuAct::TogglePauseOwnScreen
+        | MenuAct::StreamCode
         | MenuAct::ToggleOwnCamera
         | MenuAct::PreviewCamera
         | MenuAct::VoiceSettings
@@ -2294,16 +2463,32 @@ pub fn menu_key(app: &mut App, key: &keyboard::Key, named: Option<key::Named>) -
     if plain
         && menu.sub_lit.is_none()
         && menu.side.is_none()
-        && let Some(MenuAct::Volume(kind, value)) =
-            menu.lit.and_then(|i| menu.rows.get(i)).map(|row| &row.act)
+        && let Some(act) = menu
+            .lit
+            .and_then(|i| menu.rows.get(i))
+            .map(|row| &row.act)
+            .filter(|act| act.slides())
         && let Some(key @ (key::Named::ArrowLeft | key::Named::ArrowRight)) = named
     {
-        let value = if key == key::Named::ArrowLeft {
-            value.saturating_sub(5)
-        } else {
-            value + 5
+        let moved = |value: u32| {
+            if key == key::Named::ArrowLeft {
+                value.saturating_sub(5)
+            } else {
+                value + 5
+            }
         };
-        let event = crate::call::Event::Volume(*kind, value, true);
+        let event = match act {
+            MenuAct::Volume(kind, value) => crate::call::Event::Volume(*kind, moved(*value), true),
+            MenuAct::Attenuation(percent) => {
+                let percent = moved(u32::from(*percent)).min(100) as u8;
+                crate::call::Event::Attenuation(percent, true)
+            }
+            MenuAct::StreamZoom(percent) => {
+                let scale = moved(*percent).clamp(100, 300) as f32 / 100.0;
+                crate::call::Event::ZoomTo(menu.window.map(|(id, _)| id), scale)
+            }
+            _ => return Task::none(),
+        };
         return crate::call::update(app, event);
     }
     if plain
@@ -2694,13 +2879,50 @@ impl<'a> View<'a> {
             }
             let lit = (menu.lit == Some(index) && menu.sub_lit.is_none())
                 || (!folding && menu.sub == Some(index));
-            if let MenuAct::Volume(kind, value) = entry.act {
-                let slider =
+            let slider = match entry.act {
+                MenuAct::Volume(kind, value) => Some(
                     crate::call::volume_slider(entry.label.as_ref(), value, move |value| {
                         Message::Call(crate::call::Event::Volume(kind, value, false))
                     })
                     .on_release(Message::Call(crate::call::Event::Volume(kind, value, true)))
-                    .view(theme);
+                    .view(theme),
+                ),
+                MenuAct::Attenuation(percent) => Some(
+                    crate::controls::slider(
+                        entry.label.as_ref(),
+                        u32::from(percent),
+                        100,
+                        |percent| {
+                            let percent = percent.min(100) as u8;
+                            Message::Call(crate::call::Event::Attenuation(percent, false))
+                        },
+                    )
+                    .shown(format!("{percent}%"))
+                    .on_release(Message::Call(crate::call::Event::Attenuation(
+                        percent, true,
+                    )))
+                    .view(theme),
+                ),
+                // From 100%, fitted.
+                MenuAct::StreamZoom(percent) => {
+                    let window = menu.window.map(|(id, _)| id);
+                    Some(
+                        crate::controls::slider(
+                            entry.label.as_ref(),
+                            percent.saturating_sub(100),
+                            200,
+                            move |more| {
+                                let scale = (100 + more) as f32 / 100.0;
+                                Message::Call(crate::call::Event::ZoomTo(window, scale))
+                            },
+                        )
+                        .shown(format!("{percent}%"))
+                        .view(theme),
+                    )
+                }
+                _ => None,
+            };
+            if let Some(slider) = slider {
                 let fill = theme.wash(0.06);
                 let slider = container(slider)
                     .padding([6, 8])

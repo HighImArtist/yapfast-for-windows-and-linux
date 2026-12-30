@@ -159,17 +159,14 @@ fn an_event_copies_its_id_with_developer_mode() {
     app.client
         .dispatch(Action::Navigate(Navigation::Server(SERVER.into())));
     let _ = app.sync();
+    interact(&mut app, |ui| {
+        ui.click("1 Event").expect("the events row");
+    });
     for developer in [false, true] {
         app.layout.developer_mode = developer;
-        interact(&mut app, |ui| {
-            ui.click("1 Event").expect("the events row");
-        });
-        interact(&mut app, |ui| {
-            ui.click("Movie night").expect("the event's row");
-        });
+        interact(&mut app, |ui| right_click(ui, "Movie night"));
         let menu = app.win.menu.as_ref().expect("the event's menu");
-        let mut choices = menu.rows.iter().flat_map(|row| &row.submenu);
-        let copies = choices.any(|row| row.label == "Copy Event ID");
+        let copies = menu.rows.iter().any(|row| row.label == "Copy Event ID");
         assert_eq!(copies, developer);
         if !developer {
             let _ = app.update(Message::Menu(crate::menus::Event::Close));
@@ -315,4 +312,38 @@ fn an_opened_file_says_what_it_is_and_copies_its_id() {
     app.layout.developer_mode = false;
     let rows = opened(&mut app);
     assert!(rows.iter().all(|row| row.label != "Copy Attachment ID"));
+}
+
+#[test]
+fn a_files_name_copies_its_address_and_itself() {
+    let (mut app, _folder) = preview();
+    let url = "https://cdn.discordapp.com/attachments/11/987/rules.pdf?ex=1";
+    change(&mut app, |state| {
+        let mut messages: Vec<_> = state.messages.iter().cloned().collect();
+        let last = Arc::make_mut(messages.last_mut().expect("a message"));
+        last.attachments = vec![yapfast_core::chat::Attachment {
+            name: "rules.pdf".into(),
+            size: Some(2048),
+            image: false,
+            dimensions: None,
+            preview: None,
+            preview_failed: false,
+            placement: yapfast_core::chat::Placement::Message,
+            from_embed: false,
+            gif: None,
+            spoiler: false,
+            video: false,
+            audio: false,
+            url: Some(url.into()),
+            description: None,
+        }];
+        state.messages = Arc::new(messages);
+    });
+    for (row, text) in [("Copy Media Link", url), ("Copy Text", "rules.pdf")] {
+        interact(&mut app, |ui| right_click(ui, "rules.pdf"));
+        let menu = app.win.menu.as_ref().expect("the name's menu");
+        let rows: Vec<_> = menu.rows.iter().map(|row| row.label.to_string()).collect();
+        assert_eq!(rows, ["Copy Media Link", "Copy Text"]);
+        assert_eq!(copied(&mut app, row), [text]);
+    }
 }

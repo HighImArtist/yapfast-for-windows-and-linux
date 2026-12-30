@@ -205,6 +205,8 @@ pub struct App {
     pub suppressing: Option<crate::dialogs::Asking>,
     /// The message being read aloud.
     pub speaking: Option<crate::speak::Speaking>,
+    /// The dictionaries the message fields are checked with.
+    pub spelling: crate::spell::Spelling,
     /// The plugin that asked for that link to open, named in the question;
     /// none for a link the person clicked.
     pub leaving_from: Option<String>,
@@ -258,6 +260,7 @@ pub struct App {
     pub server_dialogs: crate::server_dialogs::Dialogs,
     /// What's chosen in an event's, gift's or authorization's dialog.
     pub link_dialogs: crate::link_dialogs::LinkDialogs,
+    pub events: crate::events::Events,
     /// Whether Discord heard nobody is using Yapfast.
     pub away: crate::away::Away,
     /// What streamer mode found and holds (`privacy.rs`).
@@ -474,6 +477,7 @@ impl App {
             leaving: None,
             suppressing: None,
             speaking: None,
+            spelling: Default::default(),
             leaving_from: None,
             profiles: Default::default(),
             pressed: Default::default(),
@@ -495,6 +499,7 @@ impl App {
             server_screen: Default::default(),
             server_dialogs: Default::default(),
             link_dialogs: Default::default(),
+            events: Default::default(),
             away: Default::default(),
             channel_screen: Default::default(),
             status: Default::default(),
@@ -884,6 +889,7 @@ impl App {
             Message::Minute => crate::timeline::clocks::minute_turned(self),
             Message::Day => crate::timeline::clocks::day_turned(self),
             Message::Write(event) => crate::composer::update(self, event),
+            Message::Spelling(event) => crate::spell::update(self, event),
             Message::OpenPicker(target, tab) => crate::picker::open_picker(self, target, tab),
             Message::Picker(event) => crate::picker::picker_event(self, event),
             Message::Forward(event) => {
@@ -1100,6 +1106,7 @@ impl App {
                 self.modal.update(event, &mut cx)
             }
             Message::Forum(event) => crate::forum::update(self, event),
+            Message::Gate(event) => crate::gates::update(self, event),
             Message::BrowseChannels(event) => crate::browse_channels::update(self, event),
             // On Settings → Plugins, Ctrl+F searches the plugins listed
             // rather than the conversation.
@@ -1122,6 +1129,10 @@ impl App {
             Message::Onboarding(event) => crate::onboarding::update(self, event),
             Message::Search(crate::search::Event::Focus { channel }) => {
                 crate::search::focus(self, channel)
+            }
+            Message::Search(crate::search::Event::DmsMenu) => {
+                let at = self.pressed.get();
+                crate::search::open_dms_menu(self, at)
             }
             Message::Search(crate::search::Event::SortMenu) => {
                 let at = self.pressed.get();
@@ -1184,6 +1195,7 @@ impl App {
                 let mut cx = crate::ctx::cx!(self);
                 self.server_dialogs.update(event, &mut cx)
             }
+            Message::ServerEvents(event) => crate::events::update(self, event),
             Message::LinkDialog(event) => {
                 let mut cx = crate::ctx::cx!(self);
                 self.link_dialogs.update(event, &mut cx)

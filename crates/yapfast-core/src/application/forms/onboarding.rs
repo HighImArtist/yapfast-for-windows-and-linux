@@ -218,6 +218,7 @@ impl Onboarding {
                     button(format!("question:{at}"), "Edit", FormLook::Plain),
                     button(format!("drop-question:{at}"), "Remove", FormLook::Danger),
                 ],
+                menu: vec![],
             });
         }
         if draft.questions.len() < QUESTIONS_MOST {
@@ -286,6 +287,7 @@ impl Onboarding {
                     button(format!("answer:{at}"), "Edit", FormLook::Plain),
                     button(format!("drop-answer:{at}"), "Remove", FormLook::Danger),
                 ],
+                menu: vec![],
             });
         }
         if question.answers.len() < ANSWERS_MOST {

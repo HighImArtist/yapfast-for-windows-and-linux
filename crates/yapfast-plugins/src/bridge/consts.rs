@@ -14,7 +14,8 @@ pub(super) const BATCH_MAX_EVENTS: usize = 64;
 pub(super) const BATCH_MAX_BYTES: usize = 256 << 10;
 
 /// How often a plugin that ran past a deadline or threw is started again at
-/// once, inside [`RESTART_WINDOW`]. One that fails every time stays down.
+/// once, inside [`RESTART_WINDOW`]. One that fails every time stays down, and
+/// one that is only slow for as long as the window.
 pub(super) const RESTARTS: usize = 3;
 pub(super) const RESTART_WINDOW: Duration = Duration::from_secs(10 * 60);
 
@@ -31,6 +32,10 @@ pub(super) const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Covers compilation and activation, including synchronous host calls.
 pub(super) const ACTIVATE_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// What a request to start a plugin is called, in the log and among the
+/// requests that wait for an answer.
+pub(super) const ACTIVATION: &str = "activation";
 
 pub(super) const DEACTIVATE_TIMEOUT: Duration = Duration::from_millis(100);
 

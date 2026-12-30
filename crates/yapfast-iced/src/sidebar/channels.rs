@@ -923,6 +923,10 @@ impl<'a> super::View<'a> {
         if room.thread {
             return row![self.thread_line(room), line].into();
         }
+        let line = match self.words_line(room) {
+            Some(words) => column![line, words].into(),
+            None => line,
+        };
         if room.people.is_empty() {
             return line;
         }
@@ -966,6 +970,47 @@ impl<'a> super::View<'a> {
             people = people.push(self.voice_person(&room.id, person, live));
         }
         column![line, people].spacing(GAP).into()
+    }
+
+    /// The words under a voice channel's name, or for someone in it who may,
+    /// the offer to put some there; a click changes them.
+    fn words_line(self, room: &'a Room) -> Option<Element<'a, Message>> {
+        if room.words_height() == 0.0 {
+            return None;
+        }
+        let theme = self.cx.look.theme;
+        let words = room.words.as_deref().map_or_else(
+            || tr("Set a channel status").to_owned(),
+            |words| yapfast_core::discord::emoji_markup(words).0,
+        );
+        let size = theme.type_size("small", 12.0);
+        let mut line = row![
+            elide(words)
+                .size(size)
+                .font(theme.font("small", MEDIUM))
+                .color(theme.muted)
+        ]
+        .spacing(4)
+        .align_y(Alignment::Center);
+        if room.words.is_none() {
+            line = line.push(self.cx.look.glyph(Icon::Pencil, 12, theme.muted));
+        }
+        let line = container(line)
+            .padding(Padding {
+                left: 34.0,
+                right: 8.0,
+                ..Padding::ZERO
+            })
+            .height(super::rows::WORDS)
+            .width(Length::Fill);
+        if !room.sets_words {
+            return Some(line.into());
+        }
+        let ask = Message::Side(super::Event::VoiceStatus(room.id.clone()));
+        let area = iced::widget::mouse_area(line)
+            .interaction(iced::mouse::Interaction::Pointer)
+            .on_press(ask);
+        Some(area.into())
     }
 
     /// The line into a thread and, while another follows, down through

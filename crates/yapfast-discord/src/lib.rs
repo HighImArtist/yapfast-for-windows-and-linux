@@ -17,6 +17,7 @@ pub mod congestion;
 pub mod connected_apps;
 pub mod cookies;
 mod dave;
+pub use dave::{KeyPair, verification_code};
 pub mod embed;
 pub mod event;
 pub mod favorites;

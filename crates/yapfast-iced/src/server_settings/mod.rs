@@ -73,7 +73,13 @@ const FORM: crate::forms::Wires = crate::forms::Wires {
     input: |input| message(Event::Form(input)),
     drop: |id| message(Event::Drop(Drop::Form(id))),
     copy: |text| message(Event::Copy(text)),
+    menu: |place| Message::Menu(crate::menus::Event::FormMenu(place)),
 };
+
+/// What presses the form's button of this key.
+pub fn press(key: String) -> Message {
+    message(Event::Form(FormInput::Press(key)))
+}
 
 /// The settings' own state while they're open.
 #[derive(Default)]

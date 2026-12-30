@@ -425,6 +425,9 @@ pub fn message_content<'a>(
     if let Some(poll) = &message.poll {
         content = content.push(crate::polls::view(ctx, message, poll));
     }
+    if let Some(game) = &message.stream_request {
+        content = content.push(crate::stream_request::view(ctx, index, message, game));
+    }
     if link_previews {
         let mut next_part = EMBED_PARTS;
         for place in 0..message.embeds.len() {

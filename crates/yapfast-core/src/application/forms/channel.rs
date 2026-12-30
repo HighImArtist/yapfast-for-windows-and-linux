@@ -110,6 +110,7 @@ impl Sheet for Invites {
                     copy("Copy Link", link),
                     button(format!("revoke:{}", invite.code), "Revoke", FormLook::Danger),
                 ],
+                menu: vec![],
             });
         }
         items
@@ -240,6 +241,7 @@ impl Sheet for Webhooks {
                 title: hook.name.clone(),
                 detail: hook.detail(),
                 buttons,
+                menu: vec![],
             });
         }
         items

@@ -299,30 +299,13 @@ fn application(activity: &Activity) -> Option<String> {
     if activity.spotify() {
         return Some("spotify".to_owned());
     }
-    if activity.kind == ActivityKind::Streaming
-        && let Some(url) = activity.url.as_deref().filter(|url| stream_link(url))
-    {
+    if let Some(url) = activity.stream() {
         return Some(format!("url:{url}"));
     }
     match activity.application_id.as_deref()? {
         XBOX => Some(format!("name:{}", activity.name)),
         id => Some(id.to_owned()),
     }
-}
-
-/// A Twitch channel or a YouTube video, as Discord's
-/// `^https?://(?:www\.)?(twitch\.tv/(.+)|youtube.com/watch\?v=)`.
-fn stream_link(url: &str) -> bool {
-    let Some(rest) = url
-        .strip_prefix("https://")
-        .or_else(|| url.strip_prefix("http://"))
-    else {
-        return false;
-    };
-    let rest = rest.strip_prefix("www.").unwrap_or(rest);
-    rest.strip_prefix("twitch.tv/")
-        .is_some_and(|name| !name.is_empty())
-        || rest.starts_with("youtube.com/watch?v=")
 }
 
 /// Friends in one voice channel: the server, the channel and who's in it,
@@ -875,10 +858,15 @@ mod tests {
 
     #[test]
     fn a_stream_counts_only_from_twitch_or_youtube_as_in_discord() {
-        assert!(stream_link("https://www.twitch.tv/someone"));
-        assert!(stream_link("http://youtube.com/watch?v=abc"));
-        assert!(!stream_link("https://twitch.tv/"));
-        assert!(!stream_link("https://kick.com/someone"));
+        let counts = |url: &str| {
+            let mut stream = Activity::new(ActivityKind::Streaming, "Speedrun");
+            stream.url = Some(url.into());
+            stream.stream().is_some()
+        };
+        assert!(counts("https://www.twitch.tv/someone"));
+        assert!(counts("http://youtube.com/watch?v=abc"));
+        assert!(!counts("https://twitch.tv/"));
+        assert!(!counts("https://kick.com/someone"));
     }
 
     #[test]

@@ -108,11 +108,10 @@ fn a_message_reaches_an_installed_plugin_and_disabling_it_ends_the_helper() {
     state.shutdown();
 }
 
-/// A plugin that traps in `yf_activate` is started again up to three times. It
-/// comes to rest **faulted**, still on for its next trigger, or **suspended**,
-/// when the helper had counted three before the last start reached it. Either
-/// way both halves of the page say why: the row carries the runtime's own
-/// sentence and the line it logged is the same sentence.
+/// A plugin that traps in `yf_activate` is started again, and the third time it
+/// traps leaves it **suspended**. Both halves of the page say why: the row
+/// carries the runtime's own sentence and the line it logged is the same
+/// sentence.
 #[test]
 fn a_plugin_that_traps_says_why_in_its_status_and_its_log() {
     let _environment = helper();
@@ -133,7 +132,6 @@ fn a_plugin_that_traps_says_why_in_its_status_and_its_log() {
     let explained = |plugin: &page::Installed| {
         let status = plugin.status.text();
         let why = match &plugin.status {
-            page::Status::Faulted(_) => status.strip_prefix("Faulted: "),
             page::Status::Suspended(_) => status.strip_prefix("Suspended: "),
             _ => None,
         };

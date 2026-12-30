@@ -343,6 +343,7 @@ pub enum Drop {
     OverlayCorner,
     Language,
     DateFormat,
+    SearchDms,
     Submenus,
     ChatDisplay,
     Performance,

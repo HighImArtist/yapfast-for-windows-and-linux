@@ -1,3 +1,44 @@
+## 0.5.1-6
+
+### Fixed
+
+- Your call stays on when a bot moves you to another voice channel, such as a bot that makes a room for you.
+- The Platform Indicators plugin no longer crashes when you open a server with many members.
+- A plugin that keeps failing is stopped after a few tries. Restart it in Settings, Plugins.
+- A plugin that gets stuck is always stopped now. Before, Yapfast could miss it.
+- On Windows you can move the window by Yapfast's own bar again, also to another screen. A double click on it makes the window full size.
+- On Windows the window no longer changes size or jumps back when you move it to a screen with a different scale.
+
+### Writing and searching
+
+- Spell check: misspelt words get a red line, and a right-click shows what you may have meant. Add your own words, choose the languages, or turn it off.
+- The + menu next to the message field has more in it, and you can add a Send button.
+- Press Alt+R to record a voice message.
+- Search in all your DMs at once, or only in the one that's open.
+
+### Shortcuts
+
+- Shortcuts work like Discord's, and you can make your own in Settings, Keybinds: join a voice channel, turn on your camera, open the soundboard and more.
+- The buttons over a message have Discord's order.
+
+### Calls and streams
+
+- Give a voice channel a status.
+- Join a voice channel without your entrance sound, or move your call from another device to this one.
+- Ring someone who isn't in the call yet.
+- Ask someone in a voice channel to stream the game they play.
+- Zoom in on a stream, and let it get quieter while someone talks.
+- Stage channels: ask to speak, invite people to speak and move them back.
+- Compare a code to check that a call or a stream is private.
+
+### Servers
+
+- A window with the server's events. Say you're interested, and make, change or cancel them when you're allowed to.
+- Settings of channels, threads and forum posts now have everything Discord has on that page, in the same order.
+- See all open threads of a server from its menu.
+- Wear a server's tag, and pause invites with Security Actions.
+- Channels with spoilers and age-restricted channels ask before they show, as in Discord.
+
 ## 0.5.1-5
 
 ### Right-click menus like Discord's

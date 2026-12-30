@@ -196,6 +196,13 @@ impl Session {
             }
             FromHelper::Fault { plugin, fault } => {
                 self.watchers.remove(&plugin);
+                // It answers the start it was for, whose deadline would
+                // otherwise fault the plugin again later, up or not.
+                if let Some(Purpose::Agent { .. }) =
+                    self.pending.get(&frame.id).map(|asked| &asked.purpose)
+                {
+                    self.pending.remove(&frame.id);
+                }
                 self.on_fault(shared, plugin, fault);
                 // A fault is this step's answer too: the plugin it was about is
                 // gone, and the swap carries on rather than waiting for an
@@ -241,10 +248,29 @@ impl Session {
         let reason = fault.reason;
         note_failure(shared, &plugin, &reason);
         // The helper reports a suspension just before the fault that caused it.
+        // One that failed more slowly than the helper counts is out of tries
+        // here.
         let suspended = shared
             .registry()
             .entry(&plugin)
-            .is_some_and(|entry| matches!(entry.status, PluginStatus::Suspended { .. }));
+            .is_some_and(|entry| matches!(entry.status, PluginStatus::Suspended { .. }))
+            || (starts_again(&kind) && self.recent_restarts(&plugin).len() >= RESTARTS);
+        if suspended {
+            // An answer to a start says only that it failed: the fault before
+            // it said why, and for how long the plugin is down.
+            let answer = matches!(kind, FaultKind::ActivateFailed);
+            let mut registry = shared.registry_mut();
+            if !(answer && registry.entry(&plugin).is_some_and(|entry| !entry.wakes())) {
+                registry.keep_down(
+                    &plugin,
+                    if matches!(kind, FaultKind::Deadline) {
+                        Down::Until(Instant::now() + RESTART_WINDOW)
+                    } else {
+                        Down::UntilTurnedOn
+                    },
+                );
+            }
+        }
         let status = if suspended {
             PluginStatus::Suspended { reason }
         } else {
@@ -270,14 +296,26 @@ impl Session {
     /// nothing that would start it again, so a slow or thrown call starts it
     /// anew. A busy computer alone can make a healthy plugin miss a deadline.
     fn start_again(&mut self, shared: &Arc<Shared>, plugin: PluginId, kind: FaultKind) {
-        if !matches!(kind, FaultKind::Deadline | FaultKind::Trap) || self.swap.is_some() {
+        if !starts_again(&kind) || self.swap.is_some() {
             return;
         }
-        let tries = self.restarted.entry(plugin.clone()).or_default();
-        tries.retain(|at| at.elapsed() < RESTART_WINDOW);
+        let tries = self.recent_restarts(&plugin);
         if tries.len() < RESTARTS {
             tries.push(Instant::now());
             self.activate(shared, &plugin);
         }
     }
+
+    /// When a plugin was started again, inside [`RESTART_WINDOW`].
+    pub(super) fn recent_restarts(&mut self, plugin: &PluginId) -> &mut Vec<Instant> {
+        let tries = self.restarted.entry(plugin.clone()).or_default();
+        tries.retain(|at| at.elapsed() < RESTART_WINDOW);
+        tries
+    }
+}
+
+/// The faults that end a plugin's instance and say nothing about whether the
+/// next would do better.
+fn starts_again(kind: &FaultKind) -> bool {
+    matches!(kind, FaultKind::Deadline | FaultKind::Trap)
 }

@@ -61,6 +61,7 @@ mod plugin_asks;
 mod plugin_more;
 mod render;
 mod roles;
+mod server_events;
 mod server_settings;
 mod split_message;
 mod stickers;

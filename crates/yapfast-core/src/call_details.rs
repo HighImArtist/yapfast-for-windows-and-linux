@@ -233,6 +233,8 @@ mod tests {
             pings: vec![40, 80],
             loss: Some(1.5),
             privacy_code: Some("123456789012345678901234567890".into()),
+            keys: Default::default(),
+            stream_codes: Default::default(),
             stream: None,
             watching: Some(WatchStats {
                 decoder: "FFmpeg".into(),
@@ -246,6 +248,7 @@ mod tests {
                 repaired: 4,
                 keyframe_requests: 1,
                 dropped: 2,
+                privacy_code: None,
             }),
         };
         let text = diagnostics("Yapfast 0.5.0 (abc1234)", &stats, Some("Bucharest"));

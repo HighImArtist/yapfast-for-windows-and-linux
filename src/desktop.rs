@@ -359,6 +359,8 @@ impl yapfast_iced::Desktop for Shell {
         unread: u8,
     ) {
         if let Some(window) = win32(window) {
+            // Every window asks for its icon as it opens.
+            crate::window_scale::steady(window);
             crate::icon::set_on(
                 window,
                 &Artwork::load(root, IconTarget::Application, choice),

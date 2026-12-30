@@ -218,6 +218,62 @@ pub fn openable(link: &str) -> bool {
         && !link.chars().any(|c| c.is_control() || hidden(c))
 }
 
+/// A mail address or phone number a link writes to or calls.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Contact {
+    Mail(String),
+    Phone(String),
+}
+
+impl Contact {
+    /// The address or number itself.
+    pub fn address(&self) -> &str {
+        match self {
+            Self::Mail(address) | Self::Phone(address) => address,
+        }
+    }
+
+    /// The link that opens the mail or phone program with it.
+    pub fn link(&self) -> String {
+        match self {
+            Self::Mail(address) => format!("mailto:{address}"),
+            Self::Phone(number) => format!("tel:{number}"),
+        }
+    }
+}
+
+/// Whom a `mailto:` or `tel:` link, or a mail address written as `<a@b.nl>`,
+/// reaches. Only a plain address counts, and what the link says besides it,
+/// such as a subject or files to attach, is left out.
+pub fn contact(link: &str) -> Option<Contact> {
+    let (scheme, rest) = match link.split_once(':') {
+        Some((scheme, rest)) => (scheme.to_ascii_lowercase(), rest),
+        None => ("mailto".to_owned(), link),
+    };
+    let address = rest.split(['?', ';']).next().unwrap_or_default();
+    match scheme.as_str() {
+        "mailto" => {
+            let (name, host) = address.split_once('@')?;
+            let plain = |part: &str, others: &str| {
+                part.starts_with(|c: char| c.is_ascii_alphanumeric())
+                    && part
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || others.contains(c))
+            };
+            (plain(name, "._+-") && plain(host, ".-") && host.contains('.'))
+                .then(|| Contact::Mail(address.to_owned()))
+        }
+        "tel" => {
+            let digits = address.chars().filter(char::is_ascii_digit).count();
+            let plain = address
+                .chars()
+                .all(|c| c.is_ascii_digit() || "+-.()".contains(c));
+            (plain && (3..=20).contains(&digits)).then(|| Contact::Phone(address.to_owned()))
+        }
+        _ => None,
+    }
+}
+
 /// Unicode's format characters that matter in a link: zero-width ones,
 /// and those that change the direction text reads in.
 pub fn hidden(c: char) -> bool {
@@ -491,6 +547,7 @@ mod tests {
         assert!(!openable("https://evil.example/\u{202e}moc.drocsid"));
         assert!(!openable("https://disc\u{200b}ord.com"));
         assert!(openable("https://example.com/a@b?c=@d#@e"));
+        assert!(!openable("mailto:sam@example.org"));
     }
 
     #[test]
@@ -499,5 +556,34 @@ mod tests {
         let started = std::time::Instant::now();
         assert_eq!(plain_with_links(&text).unwrap().len(), text.len() * 2 - 6);
         assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    }
+
+    #[test]
+    fn a_contact_link_keeps_only_the_address() {
+        let mail = Some(Contact::Mail("sam.k+a@example.org".into()));
+        assert_eq!(contact("sam.k+a@example.org"), mail);
+        assert_eq!(contact("mailto:sam.k+a@example.org"), mail);
+        assert_eq!(
+            contact("MAILTO:sam.k+a@example.org?attach=/etc/passwd&subject=hi"),
+            mail
+        );
+        assert_eq!(
+            contact("tel:+31-6-1234;ext=5").map(|contact| contact.link()),
+            Some("tel:+31-6-1234".to_owned())
+        );
+        for link in [
+            "mailto:",
+            "mailto:-x@example.org",
+            "mailto:a@b",
+            "mailto:a@b.nl,c@d.nl",
+            "mailto:a@b.nl%0a",
+            "tel:12",
+            "tel:*#06#",
+            "sms:+31612345678",
+            "file:a@b.nl",
+            "yapfast:user/1",
+        ] {
+            assert_eq!(contact(link), None, "{link}");
+        }
     }
 }

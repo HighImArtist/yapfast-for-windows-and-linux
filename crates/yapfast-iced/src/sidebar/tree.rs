@@ -290,6 +290,26 @@ pub fn fold_categories(app: &mut App, category: &str, every: bool) -> Task<Messa
     app.sync()
 }
 
+/// Folds up every category of a server, or with all of them folded, down
+/// again, as Discord's Ctrl+Shift+A does.
+pub fn fold_every_category(app: &mut App, server: &str) -> Task<Message> {
+    let categories = app.client.app.categories(server);
+    let Some(first) = categories.first().map(|category| category.id.clone()) else {
+        return Task::none();
+    };
+    if !categories
+        .iter()
+        .all(|category| category_folded(app, &category.id))
+    {
+        return fold_categories(app, &first, true);
+    }
+    app.lists_shown = None;
+    app.layout.collapsed.remove(server);
+    crate::layout::store(app.client.root(), "collapsed", &app.layout.collapsed);
+    app.report_folds();
+    app.sync()
+}
+
 /// What the category a room is listed under folds by, as the sidebar's
 /// rows have it; a thread's is its channel's.
 fn fold_of(app: &App, room: &str) -> Option<String> {

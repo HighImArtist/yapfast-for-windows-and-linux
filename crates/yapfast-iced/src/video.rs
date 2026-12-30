@@ -782,16 +782,26 @@ impl<M> Widget<M, Theme, Renderer> for Video {
         // Closer, its frames are wanted larger; a stream's worker makes
         // them no larger than the stream sends.
         let zoom = self.zoom.scale();
-        self.shared
-            .want(&self.key, tile_width * zoom, tile_height * zoom);
         let (width, height) = (size.0.max(1) as f32, size.1.max(1) as f32);
-        let mut scale = (tile_width / width).min(tile_height / height);
+        let (across, down) = (tile_width / width, tile_height / height);
+        let mut scale = across.min(down);
+        let filled = if self.zoom.fill {
+            across.max(down) / scale
+        } else {
+            1.0
+        };
+        self.shared.want(
+            &self.key,
+            tile_width * zoom * filled,
+            tile_height * zoom * filled,
+        );
         // The core makes a camera's frame at the tile's size, rounded down
         // to even sides: up to two pixels short, it's drawn one to one, in
         // the middle, not stretched by a fraction.
         if scale > 1.0 && tile_width - width <= 2.0 && tile_height - height <= 2.0 {
             scale = 1.0;
         }
+        scale *= filled;
         // Whole pixels: the frame was made at a whole size, so one to one
         // stays one to one.
         let (drawn_width, drawn_height) = ((width * scale).round(), (height * scale).round());
@@ -802,7 +812,7 @@ impl<M> Widget<M, Theme, Renderer> for Video {
             Size::new(drawn_width / pixels, drawn_height / pixels),
         );
         // Closer, the part of it inside the tile.
-        let (picture, visible) = if self.zoom.zoomed() {
+        let (picture, visible) = if self.zoom.zoomed() || self.zoom.fill {
             let picture = self.zoom.bounds(picture, tile);
             let Some(visible) = picture.intersection(&tile) else {
                 return;

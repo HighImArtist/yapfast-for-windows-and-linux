@@ -163,13 +163,39 @@ fn names(keys: &[Key]) -> String {
 #[serde(rename_all = "snake_case")]
 pub enum Action {
     PushToTalk,
+    /// Push to talk, and others play quieter to those who listen.
+    PushToTalkPriority,
     PushToMute,
+    /// The same for what voice activity sends.
+    VoicePriority,
     ToggleMute,
     ToggleDeafen,
     /// Switches between push to talk and voice activity.
     ToggleVoiceMode,
     /// Turns streamer mode on or off.
     ToggleStreamerMode,
+    /// Shows or hides the chat of the voice channel this account is in.
+    ToggleVoiceChat,
+    ToggleCamera,
+    /// Stops sharing the screen, or opens the choice of what to share.
+    ToggleScreenShare,
+    NavigateBack,
+    NavigateForward,
+    ToggleQuickSwitcher,
+    /// Joins the voice channel its [`Binding::channel`] names.
+    SwitchVoice,
+    /// That, as it is watched: the binding's [`Binding::id`], so a press
+    /// finds the channel. Never kept in `layout.json`.
+    #[serde(skip)]
+    SwitchVoiceBinding(u32),
+    LeaveVoice,
+    OpenSoundboard,
+    /// Shows the soundboard while its keys are held.
+    HoldSoundboard,
+    /// The keys of [`Action::HoldSoundboard`] came up, as it is told. Never
+    /// kept in `layout.json`.
+    #[serde(skip)]
+    CloseSoundboard,
     /// Runs a plugin's action, which the binding's [`Binding::plugin`] names:
     /// the plugin hears that it ran, and never which keys.
     Plugin,
@@ -186,14 +212,26 @@ pub enum Action {
 
 impl Action {
     /// The actions settings offer, in Discord's order.
-    pub const OFFERED: [Action; 7] = [
+    pub const OFFERED: [Action; 19] = [
         Action::Unassigned,
         Action::PushToTalk,
+        Action::PushToTalkPriority,
         Action::PushToMute,
+        Action::VoicePriority,
         Action::ToggleMute,
         Action::ToggleDeafen,
         Action::ToggleVoiceMode,
         Action::ToggleStreamerMode,
+        Action::ToggleVoiceChat,
+        Action::ToggleCamera,
+        Action::ToggleScreenShare,
+        Action::NavigateBack,
+        Action::NavigateForward,
+        Action::ToggleQuickSwitcher,
+        Action::SwitchVoice,
+        Action::LeaveVoice,
+        Action::OpenSoundboard,
+        Action::HoldSoundboard,
     ];
 
     /// Its name, as Discord's settings give it; the portal shows it.
@@ -201,11 +239,23 @@ impl Action {
         match self {
             Action::Unassigned => "Unassigned",
             Action::PushToTalk => "Push to Talk (Normal)",
+            Action::PushToTalkPriority => "Push to Talk (Priority)",
             Action::PushToMute => "Push to Mute",
+            Action::VoicePriority => "Voice Activity Priority",
             Action::ToggleMute => "Toggle Mute",
             Action::ToggleDeafen => "Toggle Deafen",
             Action::ToggleVoiceMode => "Toggle VAD",
             Action::ToggleStreamerMode => "Toggle Streamer Mode",
+            Action::ToggleVoiceChat => "Toggle Voice Channel Chat",
+            Action::ToggleCamera => "Toggle Camera",
+            Action::ToggleScreenShare => "Toggle Screen Share",
+            Action::NavigateBack => "Navigate Back",
+            Action::NavigateForward => "Navigate Forward",
+            Action::ToggleQuickSwitcher => "Toggle Quick Switcher",
+            Action::SwitchVoice | Action::SwitchVoiceBinding(_) => "Switch To Voice Channel",
+            Action::LeaveVoice => "Disconnect From Voice Channel",
+            Action::OpenSoundboard => "Open Soundboard",
+            Action::HoldSoundboard | Action::CloseSoundboard => "Open Soundboard (Hold)",
             Action::Plugin | Action::PluginBinding(_) => "Plugin",
         }
     }
@@ -219,8 +269,14 @@ impl Action {
             Action::PushToTalk => {
                 "Hold to temporarily enable your microphone while in Push to Talk mode."
             }
+            Action::PushToTalkPriority => {
+                "Hold to temporarily enable your microphone while in Push to Talk mode. Other speakers who are not also transmitting with priority will temporarily have their volume lowered while you are speaking."
+            }
             Action::PushToMute => {
                 "Hold to temporarily disable your microphone while in Voice Activity mode."
+            }
+            Action::VoicePriority => {
+                "Hold to transmit your voice with priority in Voice Activity mode. Other speakers who are not also transmitting with priority will temporarily have their volume lowered while you are speaking."
             }
             Action::ToggleMute => "Toggle your microphone's transmission on and off.",
             Action::ToggleDeafen => {
@@ -230,6 +286,24 @@ impl Action {
                 "Toggle to switch between Push To Talk and Voice Activity mode."
             }
             Action::ToggleStreamerMode => "Toggle streamer mode on and off.",
+            Action::ToggleVoiceChat => {
+                "Toggle the text chat panel for the voice channel you are connected to."
+            }
+            Action::ToggleCamera => "Toggle your camera on and off while in a voice channel.",
+            Action::ToggleScreenShare => {
+                "Stop sharing your screen, or choose what to share, while in a voice channel."
+            }
+            Action::NavigateBack => "Navigate backward in page history",
+            Action::NavigateForward => "Navigate forward in page history",
+            Action::ToggleQuickSwitcher => "Open or close the Quick Switcher.",
+            Action::SwitchVoice | Action::SwitchVoiceBinding(_) => {
+                "Join the voice channel you choose here, or switch to it."
+            }
+            Action::LeaveVoice => "Disconnect from the voice channel you are connected to.",
+            Action::OpenSoundboard => "Open the soundboard while in a voice channel.",
+            Action::HoldSoundboard | Action::CloseSoundboard => {
+                "Hold to open the soundboard while in a voice channel."
+            }
             Action::Plugin | Action::PluginBinding(_) => {
                 "Runs a plugin's action. The plugin is told the action ran, and never which keys you pressed."
             }
@@ -238,7 +312,7 @@ impl Action {
 
     /// It lasts while its keys are held, rather than happening once a press.
     pub fn holds(self) -> bool {
-        matches!(self, Action::PushToTalk | Action::PushToMute)
+        self.hold_slot().is_some()
     }
 
     /// Its place among those that hold.
@@ -246,9 +320,15 @@ impl Action {
         match self {
             Action::PushToTalk => Some(0),
             Action::PushToMute => Some(1),
+            Action::PushToTalkPriority => Some(2),
+            Action::VoicePriority => Some(3),
+            Action::HoldSoundboard => Some(4),
             _ => None,
         }
     }
+
+    /// How many hold.
+    pub const HOLD_SLOTS: usize = 5;
 }
 
 /// A keybind in settings, as `layout.json` keeps them.
@@ -268,6 +348,10 @@ pub struct Binding {
     /// The plugin action an [`Action::Plugin`] binding runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugin: Option<PluginAction>,
+    /// The voice channel an [`Action::SwitchVoice`] binding joins, by its
+    /// room's id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<String>,
 }
 
 /// A plugin's keybind action, as a binding keeps it: the plugin's id and the
@@ -536,6 +620,7 @@ mod tests {
                 enabled: true,
                 keys: None,
                 plugin: None,
+                channel: None,
             })
             .unwrap(),
             serde_json::json!({ "id": 2, "action": "toggle_deafen", "enabled": true })

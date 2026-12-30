@@ -7,11 +7,11 @@
 
 use std::{
     collections::{HashMap, VecDeque},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
-use crate::voice_connection::lock;
+use crate::{dave::KeyPair, voice_connection::lock};
 
 /// How often the voice gateway is sent a heartbeat, and so pinged: as
 /// Discord's web client caps the interval the server asks for.
@@ -37,6 +37,8 @@ pub struct Stats {
     /// The DAVE group's voice privacy code, 30 digits, while end-to-end
     /// encrypted.
     pub privacy_code: Option<String>,
+    /// This account's key in the call with each other person's, by user id.
+    pub keys: Arc<HashMap<u64, KeyPair>>,
 }
 
 impl CallStats {
@@ -65,13 +67,21 @@ impl CallStats {
             .push_back(round_trip.as_millis().min(u128::from(u16::MAX)) as u16);
     }
 
-    pub(crate) fn encryption(&self, end_to_end: bool, code: Option<&str>) {
+    pub(crate) fn keys(&self, keys: HashMap<u64, KeyPair>) {
+        lock(&self.0).keys = Arc::new(keys);
+    }
+
+    /// Notes whether the call is end-to-end encrypted and its code; whether
+    /// that's another code than before.
+    pub(crate) fn encryption(&self, end_to_end: bool, code: Option<&str>) -> bool {
         let mut stats = lock(&self.0);
         stats.end_to_end = end_to_end;
         let code = code.filter(|_| end_to_end);
-        if stats.privacy_code.as_deref() != code {
+        let changed = stats.privacy_code.as_deref() != code;
+        if changed {
             stats.privacy_code = code.map(str::to_owned);
         }
+        changed
     }
 
     fn loss(&self, loss: f32) {
@@ -153,9 +163,10 @@ mod tests {
     #[test]
     fn keeps_the_privacy_code_only_while_end_to_end() {
         let stats = CallStats::default();
-        stats.encryption(true, Some("123"));
+        assert!(stats.encryption(true, Some("123")));
+        assert!(!stats.encryption(true, Some("123")), "the same");
         assert_eq!(stats.read().privacy_code.as_deref(), Some("123"));
-        stats.encryption(false, Some("123"));
+        assert!(stats.encryption(false, Some("123")));
         assert_eq!(stats.read().privacy_code, None);
     }
 }

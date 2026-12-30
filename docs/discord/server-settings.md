@@ -531,15 +531,30 @@ channel's webhooks, `GET` and `POST /channels/{id}/webhooks`, renaming one
 with `PATCH /webhooks/{id}`, copying its URL and deleting it after a
 question). Both are pages drawn from a list of items, as the server's are.
 
-Overview also has, by the channel's kind: a voice channel's video quality
-(`video_quality_mode`); a text channel's Announcement Channel switch (its
-`type`, 0 or 5, which Discord takes only in a Community server) and Hide
-After Inactivity (`default_auto_archive_duration`); and a forum's default
-layout, sort order, posts slowmode, default reaction, Require Tags (bit 4
-of its `flags`) and its tags (`available_tags`, each with a name, an emoji
-and whether only moderators may give it). A save sends only the fields
-that changed; once it made new tags, the channel is asked for again for
-the ids Discord gave them.
+Overview has Discord's rows in its order, by the channel's kind. A forum's
+or media channel's topic is its post guidelines, up to 4,096 characters,
+then come its tags (`available_tags`, each with a name, an emoji and whether
+only moderators may give it), Require Tags (bit 4 of its `flags`), its
+default reaction, a slowmode for posts and one for the messages in new ones
+(`default_thread_rate_limit_per_user`), its default layout (a forum's
+alone), sort order and tag matching (`default_tag_setting`). Slowmode is one
+of Discord's or a number typed over them, taken as seconds, minutes and
+hours up to 6 hours; every kind has it but an announcement channel. Content
+Visibility is the `nsfw` field or bit 21 of the `flags`. The Announcement
+Channel switch (the `type`, 0 or 5) shows in a server with the `NEWS`
+feature, but not for its rules channel or the one Discord's updates go to.
+Hide After Inactivity is `default_auto_archive_duration`, and a media
+channel can leave out the options to save and copy its media (bit 15 of the
+`flags`). A voice channel's or stage's bitrate, video quality
+(`video_quality_mode`) and user limit come last: a stage goes up to 64 kbps
+and 10,000 people, a voice channel to 99 people and the bitrate of the
+server's boost level. A save sends only the fields that changed; once it
+made new tags, the channel is asked for again for the ids Discord gave them.
+
+Edit Thread, or Edit Post, opens the same settings with Overview alone: the
+name, slowmode for whoever manages threads, how long it stays in the channel
+list (`auto_archive_duration`), Anyone can invite in a private thread
+(`invitable`), and Spoiler Channel.
 
 A voice channel's Overview has a Region Override for members who can manage
 the channel; a stage channel's has none, as in Discord's client. It lists
@@ -560,10 +575,8 @@ menu's Delete channel does. Leaving a page or the settings with unsaved
 changes shakes the bar, and the settings close once this account may
 change neither, or the channel is gone.
 
-Overview is the name, and for a text channel its topic, slowmode, one of
-Discord's from 0 to 6 hours, and age restriction; a voice channel or a
-category has only its name. A text channel's are read with `GET
-/channels/{id}` as Overview opens, and saved with `PATCH /channels/{id}`.
+A category's Overview has only its name; any other channel's is read with
+`GET /channels/{id}` as it opens, and saved with `PATCH /channels/{id}`.
 Names are 1 to 100 characters, a text channel's lower case with dashes
 for spaces, and topics up to 1024, checked before asking.
 

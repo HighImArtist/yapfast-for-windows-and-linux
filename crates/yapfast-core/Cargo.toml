@@ -86,6 +86,8 @@ rand = { version = "0.10", optional = true }
 memmap2 = "0.9"
 # The system's language, to start in it.
 sys-locale = "0.3"
+# Checks spelling with Hunspell's dictionaries (`spell.rs`).
+spellbook = "=0.4.2"
 matrix-sdk = { workspace = true, optional = true }
 matrix-sdk-ui = { workspace = true, optional = true }
 matrix-sdk-crypto = { workspace = true, optional = true }

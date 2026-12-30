@@ -73,6 +73,8 @@ pub enum Event {
     /// A right click on a message's picture or video, in the timeline or
     /// here: its menu at the pointer.
     Menu(String, usize, bool),
+    /// A right click on a file's name: its address and its name to copy.
+    NameMenu(String, usize),
     /// Where Save's dialog said to put the attachment.
     Saved(String, usize, Option<std::path::PathBuf>),
     /// A message's GIF's star: adds it to the favourite GIFs or takes it
@@ -220,7 +222,7 @@ impl Viewed {
                 cx.dispatch(Action::FavoriteMessageGif { item, index });
             }
             Event::WantFavorites => cx.dispatch(Action::LoadFavoriteGifs),
-            Event::Save(..) | Event::Menu(..) => {}
+            Event::Save(..) | Event::Menu(..) | Event::NameMenu(..) => {}
         }
         Task::none()
     }
@@ -584,6 +586,25 @@ impl<'a> View<'a> {
         .align_y(Alignment::Center)
         .into()
     }
+}
+
+/// The menu on a file's name, as Discord's: its address and the name.
+pub(crate) fn name_menu(app: &mut App, item: &str, index: usize) -> Task<Message> {
+    let at = app.pressed.get();
+    let message = app.client.state().message(item);
+    let Some(file) = message.and_then(|message| message.attachments.get(index)) else {
+        return Task::none();
+    };
+    let copy =
+        |label, text: &str| MenuRow::plain(MenuAct::CopyTextLink, label).key(text.to_owned());
+    let link = file.url.as_deref().filter(|link| !link.is_empty());
+    let link = link.map(|link| copy(tr("Copy Media Link"), link));
+    let rows = link
+        .into_iter()
+        .chain([copy(tr("Copy Text"), &file.name)])
+        .collect();
+    app.win.menu = Some(crate::menus::Menu::new(at, rows));
+    Task::none()
 }
 
 /// A message's menu for one of its pictures or videos, at the pointer:

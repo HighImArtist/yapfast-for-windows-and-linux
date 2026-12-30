@@ -135,6 +135,10 @@ msgstr "یک روز"
 msgid "1 Event"
 msgstr "۱ رویداد"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "1 Hour"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs
 msgid "1 hour"
 msgstr "یک ساعت"
@@ -146,6 +150,10 @@ msgstr "یک ساعت"
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "1 minute"
 msgstr "یک دقیقه"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "1 Week"
+msgstr ""
 
 #: crates/yapfast-iced/src/switcher.rs
 msgid "1 week"
@@ -195,6 +203,10 @@ msgstr "دو ساعت"
 msgid "2 weeks"
 msgstr "دو هفته"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "24 Hours"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "24 hours"
 msgstr "۲۴ ساعت"
@@ -206,6 +218,10 @@ msgstr "۲۴ ساعته"
 #: crates/yapfast-iced/src/sidebar/boosts.rs
 msgid "256 Kbps audio quality"
 msgstr "کیفیت صدا 256 کیلوبیت در ثانیه"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "3 Days"
+msgstr ""
 
 #: crates/yapfast-iced/src/switcher.rs
 msgid "3 days"
@@ -347,9 +363,17 @@ msgstr ""
 msgid "A name, avatar, banner and bio for one server."
 msgstr "نام، آواتار، بانر و بیو برای یک سرور."
 
+#: crates/yapfast-iced/src/verification.rs
+msgid "A new code is generated when either of you join a call or change devices."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/details.rs
 msgid "A new code is generated when people join or leave this call. Compare it with the others in the call: everyone sees the same numbers."
 msgstr "کد جدیدی در زمان ورود یا خروج افراد ایجاد می‌شود. با کدهای دیگران در این ارتباط مقایسه کنید: همه اعداد را مشاهده می‌کنند."
+
+#: crates/yapfast-iced/src/verification.rs
+msgid "A new code is generated when people join or leave this stream."
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "A nickname can be up to {} characters."
@@ -443,6 +467,10 @@ msgstr "فعال در حال حاضر"
 msgid "Active Now"
 msgstr "فعال در حال حاضر"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Active Threads"
+msgstr ""
+
 #: crates/yapfast-core/src/emoji.rs
 msgid "Activities"
 msgstr "فعالیت‌ها"
@@ -470,6 +498,10 @@ msgstr "دوست جدید اضافه کنید"
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Add a Keybind"
 msgstr "یک کلید را اضافه کنید"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Add a location, link, or something."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Add a new connection"
@@ -551,12 +583,8 @@ msgstr "اضافه کردن نوت"
 msgid "Add pronouns"
 msgstr "اضافه کردن علائم معرفی"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Add Reaction"
-msgstr "واکنش اضافه کن"
-
-#: crates/yapfast-iced/src/message/hover_bar.rs
-msgid "Add reaction"
 msgstr "واکنش اضافه کن"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
@@ -582,6 +610,10 @@ msgstr ""
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Add to Channel List"
 msgstr "به فهرست کانال اضافه کنید"
+
+#: crates/yapfast-iced/src/spell.rs
+msgid "Add to Dictionary"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Add to Favorites"
@@ -651,6 +683,14 @@ msgstr "مدیر"
 msgid "ADMINS"
 msgstr "مدیران"
 
+#: crates/yapfast-iced/src/server_tag.rs
+msgid "Adopt Tag"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_tag.rs
+msgid "Adopt this server's tag"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Advanced"
 msgstr "پیشرفته"
@@ -667,9 +707,13 @@ msgstr "مجوزهای پیشرفته"
 msgid "After 10 minutes without using Yapfast, as in Discord."
 msgstr "پس از 10 دقیقه استفاده نکردن از Yapfast، مثل Discord"
 
-#: crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/gates.rs
 msgid "Age-Restricted Channel"
 msgstr "کانال محدودی شده بر اساس سن"
+
+#: crates/yapfast-iced/src/gates.rs
+msgid "Age-Restricted Server"
+msgstr ""
 
 #: crates/yapfast-iced/src/discover.rs crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/settings/appearance.rs
 msgid "All"
@@ -678,6 +722,10 @@ msgstr "همه"
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "All Actions"
 msgstr "همه اقدامات"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "All events in this series"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
@@ -698,6 +746,14 @@ msgstr "تمام شرکت‌کنندگان خارج شدند"
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "All servers"
 msgstr "تمام سرورها"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "All set. Now share your event!"
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "ALL THE BITS! Going above {} kbps may adversely affect people on poor connections."
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "All Users"
@@ -1051,6 +1107,10 @@ msgstr "امکان تغییر نام، حذف، بسته شدن و فعال کر
 msgid "Allows members to rename, delete, close, and turn on slow mode for threads in this channel. They can also view private threads."
 msgstr "امکان تغییر نام، حذف، بستن و فعالسازی حالت سریع در گفتگوهای این کانال را برای اعضا فراهم میکند. آنها همچنین میتوانند گفتگوهای خصوصی را مشاهده کنند."
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Allows members to save, copy, and share media attachments uploaded to this channel. However, files that cannot be embedded can still be downloaded."
+msgstr ""
+
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs
 msgid "Allows members to send messages in these channels without being affected by slowmode."
 msgstr "امکان ارسال پیام در این کانالها بدون تأثیر از حالت سریع را برای اعضا فراهم میکند."
@@ -1247,6 +1307,10 @@ msgstr "اجازه می‌دهد اعضا به این کانال به صورت �
 msgid "Allows members to view this channel by default. Disabling this for @everyone will make this channel private."
 msgstr "اجازه می‌دهد اعضا به این کانال به صورت پیش‌فرض دسترسی داشته باشند. غیرفعال کردن این گزینه برای @everyone، این کانال را خصوصی می‌کند."
 
+#: crates/yapfast-core/src/application/stream_requests.rs
+msgid "Already streaming"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Always"
 msgstr "همیشه"
@@ -1299,6 +1363,14 @@ msgstr "بانر سرور متحرک"
 msgid "Animated server icon"
 msgstr "آیکون سرور متحرک"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Announcement Channel"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Annually on {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Another post is pinned already. Pinning this one unpins it."
 msgstr ""
@@ -1311,8 +1383,12 @@ msgstr "جواب‌ها"
 msgid "Any changes you made will be lost if you exit now."
 msgstr "هر تغییری که انجام داده‌اید، اگر حالا خارج شوید، از بین می‌رود."
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Anyone can invite"
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Anyone in this channel will attempt to connect to the region you set, regardless of where they live. Regions affect voice and video quality. Leave it on Automatic and Discord will figure out what works best."
 msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
@@ -1322,6 +1398,10 @@ msgstr "هر کس توکن شما را داشته باشد می‌تواند ا�
 #: crates/yapfast-iced/src/looks.rs
 msgid "APP"
 msgstr "اپلیکیشن"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "App Directory"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "App language"
@@ -1399,6 +1479,10 @@ msgstr "آیا مطمئن هستید که می‌خواهید {} را حذف ک�
 msgid "Are you sure you want to delete {}? This cannot be undone."
 msgstr "اطمینان دارید می‌خواهید {} را حذف کنید؟ این عمل قابل بازگشت نیست."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Are you sure you want to edit this event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Are you sure you want to end the event?"
 msgstr ""
@@ -1435,6 +1519,14 @@ msgstr "مثل \"جستجو یا شروع گفتگو\" در دیسکورد"
 msgid "Ask for a new invite"
 msgstr "یک دعوت جدید درخواست کنید"
 
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/stream_request.rs
+msgid "Ask to Stream"
+msgstr ""
+
+#: crates/yapfast-iced/src/stream_request.rs
+msgid "Ask to Stream {}"
+msgstr ""
+
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Attach Files"
 msgstr "فایل‌ها را بارگذاری کنید"
@@ -1459,7 +1551,7 @@ msgstr "برنامه‌های مجاز"
 msgid "Authorized on {}"
 msgstr "مجوزدهی در {}"
 
-#: crates/yapfast-iced/src/settings/pages/language_time.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/settings/pages/language_time.rs
 msgid "Auto"
 msgstr "خودکار"
 
@@ -1503,7 +1595,7 @@ msgstr "آواتار و دکوراسیون"
 msgid "Average ping:"
 msgstr "پیگیری متوسط:"
 
-#: crates/yapfast-iced/src/onboarding.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/window_bar.rs
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/onboarding.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/window_bar.rs
 msgid "Back"
 msgstr "بازگشت"
 
@@ -1619,6 +1711,10 @@ msgstr "قبل از اینکه بتوانید در اینجا بگویید..."
 msgid "Bio"
 msgstr "بیو"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "BITRATE"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Bitrate"
 msgstr "داده‌دهی (بیت‌ریت)"
@@ -1728,6 +1824,14 @@ msgid "Bulk Delete Messages"
 msgstr "حذف گروهی پیام‌ها"
 
 #: crates/yapfast-iced/src/channel_settings.rs
+msgid "By creating an announcement channel, your server profile will be visible to others outside your server members. You can control Profile privacy in Server Settings > Profile."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "By default, searching in DMs..."
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
 msgid "By making a category private, only select members and roles will be able to view this category. Linked channels in this category will automatically match to this setting."
 msgstr "با ساختار دسترسی خصوصی برای یک دسته، فقط اعضای و نقش‌های انتخابشده می‌توانند این دسته را ببینند. کانال‌های مرتبط در این دسته به طور خودکار به این تنظیم می‌پیوندند."
 
@@ -1775,7 +1879,7 @@ msgstr "نمایش پیش‌نمایش دوربین"
 msgid "CAMERAS"
 msgstr "کامرایی‌ها"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs crates/yapfast-iced/src/verification.rs
 msgid "Cancel"
 msgstr "انصراف"
 
@@ -1785,6 +1889,10 @@ msgstr "انصراف"
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Cancel all Events"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Cancel all Events in this Series"
 msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -1806,6 +1914,14 @@ msgstr "لغو درخواست دوستی"
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cancel reply"
 msgstr "پاسخ را انصراف دهید"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Cancel this Event"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Canceled"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Canceling this event will also cancel all events in this series."
@@ -1855,6 +1971,10 @@ msgstr "تغییر سبک نام نمایش"
 msgid "Change Friend Nickname"
 msgstr "نام کاربری دوست را تغییر دهید"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Change Image"
+msgstr ""
+
 #: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Change local nickname"
 msgstr ""
@@ -1898,6 +2018,14 @@ msgstr "کانال"
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "channel"
 msgstr "کانال"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Channel content is always visible."
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Channel Locked"
+msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "CHANNEL NAME"
@@ -2063,6 +2191,10 @@ msgstr "پاک کنید"
 msgid "CLEAR AFTER"
 msgstr "پس از حذف"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Clear Channel Status"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Clear permissions"
 msgstr "اجازه‌های را پاک کنید"
@@ -2074,6 +2206,10 @@ msgstr "پاک کردن جستجو"
 #: crates/yapfast-iced/src/status.rs
 msgid "Clear status"
 msgstr "حذف وضعیت"
+
+#: crates/yapfast-iced/src/verification.rs
+msgid "Clear Verification"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Clear voice"
@@ -2107,7 +2243,7 @@ msgstr "کلیک کنید تا آخرین اخبار را ببینید"
 msgid "Clicks, hovers, menus and send. Only while Yapfast is in front, never in Do Not Disturb."
 msgstr "کلیک، میانگین، منو و ارسال. فقط در زمانی که Yapfast در بالا است، هرگز در حالت \"نیاز به اطلاعات ندارم\"."
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced/src/whats_new.rs crates/yapfast-iced-kit/src/dialog.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced/src/whats_new.rs crates/yapfast-iced-kit/src/dialog.rs
 msgid "Close"
 msgstr "بستن"
 
@@ -2203,6 +2339,14 @@ msgstr "کمیت"
 msgid "Compact puts each message on one line: the time, the name, then the text. A theme that lays messages out its own way keeps its layout."
 msgstr "ساختار کم‌مقدار: هر پیام را در یک خط نشان می‌دهد: زمان، نام، سپس متن. یک تیمی که به خودش روش نمایش دادن پیام‌ها را دارد، ساختار خود را حفظ می‌کند."
 
+#: crates/yapfast-iced/src/verification.rs
+msgid "Compare the numbers below with your friends. If they match, this stream is end-to-end encrypted."
+msgstr ""
+
+#: crates/yapfast-iced/src/verification.rs
+msgid "Compare the numbers below with {}. If they match, mark them as verified."
+msgstr ""
+
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Complete"
 msgstr "کامل شد"
@@ -2271,7 +2415,15 @@ msgstr "اتصالات"
 msgid "Constant bitrate"
 msgstr "سرعت ثابت"
 
-#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/about.rs
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "CONTENT VISIBILITY"
+msgstr ""
+
+#: crates/yapfast-iced/src/gates.rs
+msgid "Continue"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/about.rs
 msgid "Copied"
 msgstr "کپی شد"
 
@@ -2279,9 +2431,13 @@ msgstr "کپی شد"
 msgid "Copied the theme to the clipboard."
 msgstr "تیم به پیش‌بینی شده است."
 
-#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs crates/yapfast-iced/src/verification.rs
 msgid "Copy"
 msgstr "کپی کنید"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Copy App ID"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Copy Attachment ID"
@@ -2295,9 +2451,17 @@ msgstr ""
 msgid "Copy Channel ID"
 msgstr ""
 
+#: crates/yapfast-iced/src/commands.rs
+msgid "Copy Command ID"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Copy diagnostics"
 msgstr "دیاگنستیک کپی کنید"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Email Address"
+msgstr ""
 
 #: crates/yapfast-iced/src/picker/mod.rs
 msgid "Copy Emoji"
@@ -2323,25 +2487,41 @@ msgstr ""
 msgid "Copy Image"
 msgstr "کپی عکس"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Image Link"
 msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Link"
 msgstr "کپی لینک"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Link for all Events"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Link for Only this Event"
+msgstr ""
+
+#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
 msgid "Copy Media Link"
 msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Copy Message ID"
 msgstr "کپی شناسه پیام"
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "Copy Message Link"
 msgstr "کپی لینک پیام"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Phone Number"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Recurrence ID"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "Copy Role ID"
@@ -2375,9 +2555,17 @@ msgstr ""
 msgid "Copy Sticker Image Link"
 msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/forum.rs
+msgid "Copy Tag ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
 msgid "Copy Text"
 msgstr "کپی متن"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Copy the event link below to invite people to your event. This also acts as a server invite link."
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Thread ID"
@@ -2402,6 +2590,10 @@ msgstr "نمی‌توان log را خواند: {}"
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Could not start your camera."
 msgstr "دوربین شما نمی‌تواند شروع شود."
+
+#: crates/yapfast-iced/src/spell.rs
+msgid "Couldn't be downloaded"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Couldn't check for updates: {}"
@@ -2471,6 +2663,10 @@ msgstr "منابع صوتی دسترسی پیدا نشدند."
 msgid "Couldn’t load regions"
 msgstr "نمی‌تواند مناطق را بارگذاری کند"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Cover Image"
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "ایجاد"
@@ -2523,7 +2719,7 @@ msgstr "سوال شخصی سازی ایجاد کنید"
 msgid "Create Emoji"
 msgstr "ایموجی ایجاد کنید"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Create Event"
 msgstr "رویداد ایجاد کنید"
 
@@ -2538,6 +2734,10 @@ msgstr "عبارات خاص ایجاد کنید"
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Create Group DM"
 msgstr "گروه DM ایجاد کنید"
+
+#: crates/yapfast-iced/src/switcher.rs
+msgid "Create Group Message"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Create Integration"
@@ -2554,6 +2754,10 @@ msgstr "ایجاد دعوت"
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Create Invite Link"
 msgstr "ایجاد لینک دعوت"
+
+#: crates/yapfast-iced/src/switcher.rs
+msgid "Create Message"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Create Onboarding"
@@ -2591,6 +2795,10 @@ msgstr "صدا بلوک ایجاد کنید"
 msgid "Create Sticker"
 msgstr "سیستم یک سیمبل ایجاد کنید"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Create Tag"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Create Text Channel"
 msgstr "ایجاد کانال متنی"
@@ -2615,6 +2823,10 @@ msgstr "یک ویب هوک ایجاد کنید"
 msgid "Create {}"
 msgstr "ساخت {}"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Created by {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Creating server..."
 msgstr "در حال ساخت سرور..."
@@ -2622,6 +2834,10 @@ msgstr "در حال ساخت سرور..."
 #: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/thread.rs
 msgid "Creating..."
 msgstr "در حال ساخت..."
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Creation Time"
+msgstr ""
 
 #: crates/yapfast-core/src/session/store.rs
 msgid "Credentials are stored in the OS credential store."
@@ -2775,7 +2991,7 @@ msgstr "DeepFilterNet"
 msgid "DeepFilterNet also takes out typing and other sudden noise. RNNoise uses less processing. Off sends your microphone as it is, for a quiet room. A call going on switches straight away."
 msgstr "DeepFilterNet هم سایر نویسی و نویسی ناگهانی را حذف میکند. RNNoise کمتر از پردازش استفاده میکند. خام ارسال میکند، برای اتاقی خام. یک تماس در حال انجام، فوراً تغییر میکند."
 
-#: crates/yapfast-iced/src/profile/editor/colour.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/settings/pages/accessibility.rs crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/profile/editor/colour.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/settings/pages/accessibility.rs crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Default"
 msgstr "پیش فرض"
 
@@ -2787,6 +3003,10 @@ msgstr "پیش فرض ({})"
 msgid "Default keybinds"
 msgstr "کلیدهای پیش‌فرض"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "DEFAULT LAYOUT"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "DEFAULT NOTIFICATION SETTINGS"
 msgstr "تنظیمات اطلاعیه پیش‌فرض"
@@ -2794,6 +3014,10 @@ msgstr "تنظیمات اطلاعیه پیش‌فرض"
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "Default Permissions"
 msgstr "اجازه‌های پیش‌فرض"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "DEFAULT REACTION"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "Del"
@@ -2859,7 +3083,7 @@ msgstr "پیام‌ها را حذف کنید"
 msgid "Delete Permission Settings"
 msgstr "حذف تنظیمات دسترسی"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Post"
 msgstr "حذف پست"
 
@@ -2887,7 +3111,7 @@ msgstr "پیام‌های آنها را حذف کن"
 msgid "Delete theme"
 msgstr "حذف تیم"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Thread"
 msgstr "حذف گفتگو"
 
@@ -2910,6 +3134,10 @@ msgstr "حذف در حال انجام..."
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "DESCRIPTION"
 msgstr "توضیحات"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Description"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Description (Alt Text)"
@@ -3087,6 +3315,10 @@ msgstr "مزاحم نشوید"
 msgid "Do not filter"
 msgstr "فیلتر نشود"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Does not repeat"
+msgstr ""
+
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Don't ask again"
 msgstr "دوباره نپرسید"
@@ -3127,7 +3359,7 @@ msgstr "در حال دانلود"
 msgid "Downloading {}%"
 msgstr "در حال دانلود {}%"
 
-#: crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/settings/pages/sounds.rs crates/yapfast-iced/src/spell.rs
 msgid "Downloading..."
 msgstr ""
 
@@ -3215,9 +3447,13 @@ msgstr "پیام‌های قبلی"
 msgid "Echo cancellation"
 msgstr ""
 
-#: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/games.rs
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Edit"
 msgstr "ویرایش"
+
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Edit all Events in this Series"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Edit Category"
@@ -3226,6 +3462,10 @@ msgstr "ویرایش دسته‌بندی"
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Edit Channel"
 msgstr "ویرایش کانال"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit Group"
@@ -3255,7 +3495,7 @@ msgstr "ویرایش پروفایل سرور"
 msgid "Edit Post"
 msgstr "ویرایش پست"
 
-#: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/status.rs
+#: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_tag.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/status.rs
 msgid "Edit Profile"
 msgstr "ویرایش پروفایل"
 
@@ -3266,6 +3506,10 @@ msgstr "ویرایش پروفایل"
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Edit Role — {}"
 msgstr "ویرایش نقش — {}"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Security Actions"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "Edit Sound"
@@ -3283,13 +3527,17 @@ msgstr "ویرایش برچسب‌ها"
 msgid "Edit tags"
 msgstr "ویرایش برچسب‌ها"
 
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Edit this Event"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Edit Thread"
 msgstr "ویرایش گفتگو"
 
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Edit {}"
-msgstr "ویرایش {}"
+#: crates/yapfast-iced/src/events.rs
+msgid "Editing this event will also update all events in this series."
+msgstr ""
 
 #: crates/yapfast-iced/src/discover.rs
 msgid "Education"
@@ -3311,7 +3559,7 @@ msgstr "هر حال، تلفن شما در زمانی که از آن دور هس
 msgid "Embed Links"
 msgstr "ویرایش لینک‌ها"
 
-#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "ایموجی"
 
@@ -3331,7 +3579,15 @@ msgstr "فعالسازی حرکت کم‌گرایی"
 msgid "Encode streams with the GPU"
 msgstr "کدگذاری ریزهای با گرافیک"
 
-#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/events.rs
+msgid "End Date"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "End date and time are required."
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/place_menus.rs
 msgid "End Event"
 msgstr ""
 
@@ -3346,6 +3602,10 @@ msgstr "پایان مرحله"
 #: crates/yapfast-iced/src/polls.rs
 msgid "End the poll now? This will close it immediately and reveal the results."
 msgstr "این پول را به طور فوری ببند؟ نتایج فوراً نمایش داده می‌شود."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "End Time"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/details.rs
 msgid "End-to-end encrypted"
@@ -3366,6 +3626,10 @@ msgstr "کیفیت پیش‌نمایش زنده بهبودیافته"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Enjoy this moment. Then jump in when you're ready."
 msgstr "لحظه‌ای را لذت ببر، سپس وقتی آماده شدید، وارد شوید."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Enter a location"
+msgstr ""
 
 #: crates/yapfast-iced/src/thread.rs
 msgid "Enter a message to start the conversation!"
@@ -3451,13 +3715,33 @@ msgstr ""
 msgid "Even out your voice"
 msgstr "توازن صدا شما"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Event Frequency"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Event Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Event Topic"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Event volume"
 msgstr "حجم رویداد"
 
-#: crates/yapfast-iced/src/sidebar/top.rs
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/sidebar/top.rs
 msgid "Events"
 msgstr "رویدادها"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Events in private channels will only be visible to people who can access that channel."
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Events in series"
+msgstr ""
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Events Permissions"
@@ -3466,6 +3750,18 @@ msgstr "مجوزهای رویدادها"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "EVERY COLOUR"
 msgstr "همه رنگ‌ها"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Every day"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Every other {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Every weekday (Monday to Friday)"
+msgstr ""
 
 #: crates/yapfast-iced/src/suggest.rs
 msgid "Everyone in this channel"
@@ -3591,6 +3887,10 @@ msgstr "اضافه کردن به صفحه اصلی"
 msgid "Felt piano"
 msgstr "پیانو حس‌شده"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "fifth"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "FILE"
 msgstr "فایل"
@@ -3647,6 +3947,10 @@ msgstr "دوست پیدا کنید یا یک شناسه Matrix وارد کنید
 msgid "Find an emoji"
 msgstr "یافتن یک ایموجی"
 
+#: crates/yapfast-iced/src/search_popout.rs
+msgid "Find in {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Find Invite"
 msgstr "پیدا کردن دعوت"
@@ -3679,6 +3983,10 @@ msgstr "لینک‌بندی {} را در مرورگر خود به پایان ب�
 msgid "Finish this server's onboarding questions to customize your channels and roles."
 msgstr "این سوالات را به پایان برسانید تا کانال‌ها و نقش‌های شما شخصی‌سازی شوند."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "first"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "First in Category"
 msgstr ""
@@ -3689,6 +3997,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "First in List"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Fit stream to container"
 msgstr ""
 
 #: crates/yapfast-core/src/emoji.rs
@@ -3835,6 +4147,10 @@ msgstr "به چه کدام ارسال کنید"
 msgid "Forwarded"
 msgstr "انتقال شده"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "fourth"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "Frame rate"
 msgstr "فریم‌های در ثانیه"
@@ -3903,7 +4219,7 @@ msgstr "پیش‌نمایش کامل"
 msgid "Full takes out the most noise, but can cut off giggles and breathy laughs. Medium and Light leave a little of the room's sound in, which can sound more natural, and let a little more noise through."
 msgstr "کامل، حس بیشتری از نویز را حذف می‌کند، اما خنده‌های کوچک و خنده‌های نرم را می‌قطع کند. متوسط و کم، چند بخش از صداهای محیط را نگه می‌دارند که ممکن است طبیعی‌تر به نظر برسد و بیشتر نویز را می‌گذراند."
 
-#: crates/yapfast-iced/src/forum.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/forum.rs
 msgid "Gallery View"
 msgstr "نمایش گالری"
 
@@ -3975,6 +4291,10 @@ msgstr "ضلع‌های شیشه‌ای"
 msgid "Glow"
 msgstr "نور"
 
+#: crates/yapfast-iced/src/gates.rs
+msgid "Go Back"
+msgstr ""
+
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Go back"
 msgstr "بازگشت"
@@ -3986,6 +4306,10 @@ msgstr "به صفحه آرایش بازگردید"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "Go Live"
 msgstr "آغاز انتشار زنده"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Go To Channel"
+msgstr ""
 
 #: crates/yapfast-iced/src/tag_card.rs
 msgid "Go to Server"
@@ -4027,6 +4351,10 @@ msgstr "خاکستری"
 msgid "Grayscale smooths letter edges with shades of gray. Subpixel uses the display's color channels for sharper edges. None turns smoothing off."
 msgstr "غیرفعال کردن میانگین‌گیری. با استفاده از تیره‌های سیاه، کناره‌های حروف به صورت نرم‌تری نشان داده می‌شود. استفاده از سیم‌های زیرسیمی با استفاده از قنوات رنگی دستگاه، کناره‌های حروف به صورت واضح‌تری نشان داده می‌شود. بدون فعال‌سازی، میانگین‌گیری خاموش می‌شود."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Great for larger community audio events."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/mod.rs
 msgid "Grid View"
 msgstr "نمایش شبکه"
@@ -4035,13 +4363,21 @@ msgstr "نمایش شبکه"
 msgid "group"
 msgstr "گروه"
 
+#: crates/yapfast-iced/src/switcher.rs
+msgid "Group DMs can have up to {} members."
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/name_style.rs
 msgid "Gummy"
 msgstr "گومی"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Happening now"
-msgstr "در حال انجام"
+#: crates/yapfast-iced/src/events.rs
+msgid "Hang out with voice, video, screenshare, and Go Live."
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Happening Now"
+msgstr ""
 
 #: crates/yapfast-iced/src/looks.rs crates/yapfast-iced/src/profile/name_style.rs
 msgid "Headbang"
@@ -4055,9 +4391,17 @@ msgstr "متحرکات سنگین ثابت می‌مانند، بقیه با ت�
 msgid "Help"
 msgstr "کمک"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Help people organize their posts into subcategories by creating a tag."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "here's a link "
 msgstr "لینک در اینجا "
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Here's a preview of your event."
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Hey, just double checking that you want to pin this message to #{} for posterity and greatness?"
@@ -4074,6 +4418,10 @@ msgstr "توسط حالت استریم مخفی شده است"
 #: crates/yapfast-iced/src/members.rs
 msgid "Hide Activity Cards"
 msgstr "پنهان کردن کارت‌های فعالیت"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "HIDE AFTER INACTIVITY"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Hide cursor when sharing"
@@ -4200,12 +4548,24 @@ msgid "How much of your desktop shows through the window's background. Text, men
 msgstr "مقدار صفحه دسکتاپی که از پس‌زمینه پنجره نمایش داده می‌شود. متن، منو‌ها و پنجره‌های متنی به صورت صلب می‌مانند. 0% مربوط به پنجره صلب است."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "How much softer the stream gets."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "How much Yapfast writes to its log."
 msgstr "چه میزانی از داده‌ای به کتابچه لاگ Yapfast نوشته می‌شود."
 
 #: crates/yapfast-iced/src/server_settings/ownership.rs
 msgid "I acknowledge that by transferring ownership of this server to {}, it officially belongs to them."
 msgstr "می‌دانم که با انتقال مالکیت این سرور به {}، آن را رسمی به آنها تعلق می‌دهند."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "I am interested in..."
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "I am not interested in..."
+msgstr ""
 
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "I have read and agree to the rules"
@@ -4391,6 +4751,10 @@ msgstr "ادغام"
 msgid "Integrations"
 msgstr "ادغام‌ها"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Interested"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Interface sound volume"
 msgstr "حجم صدا در ارتباط"
@@ -4430,6 +4794,10 @@ msgstr "دعوت به کانال"
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Invite to Server"
 msgstr "دعوت به سرور"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Invite to Speak"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/mod.rs
 msgid "Invite to Voice"
@@ -4471,7 +4839,7 @@ msgstr "مطمئن هستید، کد پشتیبان را استفاده کنید
 msgid "Jellybean"
 msgstr "جلیبیان"
 
-#: crates/yapfast-iced/src/browse_channels.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/discover.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/activity.rs
+#: crates/yapfast-iced/src/browse_channels.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/discover.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/activity.rs
 msgid "Join"
 msgstr "ورود"
 
@@ -4542,6 +4910,10 @@ msgstr "ورود به صدا"
 #: crates/yapfast-iced/src/header.rs
 msgid "Join Voice Call"
 msgstr "شرکت در تماس صوتی"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Join Without Entrance Sound"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "Join {0} to watch {1}'s stream?"
@@ -4671,6 +5043,10 @@ msgstr "زبان"
 msgid "Language & Time"
 msgstr "زبان و زمان"
 
+#: crates/yapfast-iced/src/spell.rs
+msgid "Languages"
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Last active {}"
 msgstr "آخرین فعالیت در {}"
@@ -4714,6 +5090,10 @@ msgstr "خارج شدن از گروه"
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Leave Server"
 msgstr "خارج شدن از سرور"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Leave the Stage"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Leave this account on this device."
@@ -4763,6 +5143,10 @@ msgstr "کمتر از یک دقیقه"
 msgid "Let everyone know how to use this channel!"
 msgstr "به همه بگویید چگونه باید این کانال را استفاده کنند!"
 
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Let others know what you're up to in the voice channel!"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Let others see when you're typing"
 msgstr "اجازه دهید دیگران ببینند که چیزی در حال نوشتن هستند"
@@ -4803,6 +5187,14 @@ msgstr "سطح {}"
 msgid "Light"
 msgstr "روشن"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Limits the number of users that can connect to this Stage channel. Users with the Move Members permission ignore this limit and can move other users into the channel."
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Limits the number of users that can connect to this voice channel. Users with the Move Members permission ignore this limit and can move other users into the channel."
+msgstr ""
+
 #: crates/yapfast-iced/src/signin.rs
 msgid "Link"
 msgstr "اتصال"
@@ -4835,9 +5227,13 @@ msgstr "پیوند {}. برای اتمام، روی \"ورود\" در تلفن �
 msgid "Links"
 msgstr "لینک‌ها"
 
-#: crates/yapfast-iced/src/forum.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/forum.rs
 msgid "List View"
 msgstr "نمایش لیست"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Listen In"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Listening"
@@ -4858,6 +5254,10 @@ msgstr "آنلاین"
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Live"
 msgstr "آنلاین"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Live Now"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Load More"
@@ -4939,7 +5339,7 @@ msgstr "در حال بارگذاری پروفایل شما در این سرور.
 msgid "Loading your profile..."
 msgstr "در حال بارگذاری پروفایل شما..."
 
-#: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/discover.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/info_cards.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/playback.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/reactions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/moderation.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/discover.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/info_cards.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/playback.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/reactions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/moderation.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/sounds.rs crates/yapfast-iced/src/verification.rs
 msgid "Loading..."
 msgstr "در حال بارگذاری..."
 
@@ -4954,6 +5354,10 @@ msgstr "تنها در محل"
 #: crates/yapfast-iced/src/banners.rs
 msgid "Local preview: sample data. Nothing leaves this computer."
 msgstr "نمایش محلی: داده‌های نمونه. هیچ چیز از این دستگاه خارج نمی‌شود."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Location"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Lock Post"
@@ -4978,10 +5382,6 @@ msgstr "ورود"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Long messages and code show their first lines, with Show more to see the rest."
 msgstr "پیام‌های طولانی و کد، خطوط اولیه خود را نمایش می‌دهند، با \"بیشتر نمایش دادن\" بقیه را می‌بینید"
-
-#: crates/yapfast-iced/src/channel_settings.rs
-msgid "Longer slowmode"
-msgstr "سرعت کم‌تر طولانی‌تر"
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Look and feel"
@@ -5119,6 +5519,14 @@ msgstr "علامت‌گذاری همه به‌عنوان خوانده‌شده"
 msgid "Mark all as read?"
 msgstr "همه به‌عنوان خوانده‌شده علامت‌گذاری شوند؟"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mark as Interested"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mark as Not Interested"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Mark As Read"
 msgstr "علامت‌گذاری به‌عنوان خوانده‌شده"
@@ -5126,6 +5534,10 @@ msgstr "علامت‌گذاری به‌عنوان خوانده‌شده"
 #: crates/yapfast-iced/src/timeline/view.rs
 msgid "Mark as read"
 msgstr "علامت‌گذاری به‌عنوان خوانده‌شده"
+
+#: crates/yapfast-iced/src/verification.rs
+msgid "Mark as Verified"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mark Folder As Read"
@@ -5135,7 +5547,11 @@ msgstr "علامت‌گذاری پوشه به‌عنوان خوانده‌شده
 msgid "Mark messages read on Discord"
 msgstr "خواندن پیام‌ها در دیسکورد"
 
-#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Mark this channel as containing spoilers, so that plot twists, heavy topics, or other sensitive discussions are hidden until users choose to view."
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mark Unread"
 msgstr "علامت‌گذاری به‌عنوان خوانده‌نشده"
 
@@ -5147,11 +5563,11 @@ msgstr "{} را به عنوان یک نشانه اطلاعات مخفی نشان
 msgid "Marketplace"
 msgstr "بازار"
 
-#: crates/yapfast-iced/src/forum.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/forum.rs
 msgid "Match All"
 msgstr ""
 
-#: crates/yapfast-iced/src/forum.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/forum.rs
 msgid "Match Some"
 msgstr ""
 
@@ -5248,8 +5664,20 @@ msgid "Members use the color of the highest role they have on this list. Drag ro
 msgstr "اعضای سرور با رنگ نقش بالاترین را که در این فهرست دارند، استفاده می‌کنند. نقش‌ها را برای ترتیب دوباره بکشید."
 
 #: crates/yapfast-iced/src/channel_settings.rs
-msgid "Members will be restricted to sending one message and creating one thread per this interval, unless they have Bypass Slowmode, Manage Channel or Manage Messages permissions."
-msgstr "اعضا محدود خواهند شد تا در این بازه یک پیام و یک تالار ایجاد کنند، مگر اینکه دسترسی بی‌محدودی، مدیریت کانال یا مدیریت پیام داشته باشند."
+msgid "Members will be limited to one message per this interval for any new posts, unless they have the Bypass Slowmode permission."
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Members will be restricted to creating one post per this interval, unless they have the Bypass Slowmode permission."
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Members will be restricted to sending one message and creating one thread per this interval, unless they have the Bypass Slowmode permission."
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Members will be restricted to sending one message per this interval, unless they have the Bypass Slowmode permission."
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Members with this permission will have every permission and will also bypass all channel specific permissions or restrictions (for example, these members would get access to all private channels)."
@@ -5323,6 +5751,10 @@ msgstr "پیام‌ها"
 msgid "Messages from server members without a role will be filtered for sensitive image-based media."
 msgstr "پیام‌های ارسال شده توسط اعضا بدون نقش، برای محتوای تصویری حساس فیلتر خواهند شد."
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "MESSAGES SLOWMODE"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Messages will not be filtered for sensitive image-based media."
 msgstr "پیام‌ها برای محتوای تصویری حساس فیلتر نخواهند شد."
@@ -5375,6 +5807,10 @@ msgstr "مدیران"
 msgid "Moderators must have two-factor authentication enabled to ban, kick, or timeout members and delete messages."
 msgstr "مدیران باید دو عامله احراز هویت فعال باشند تا بتوانند اعضا را ببندند، از سرور خارج کنند یا پیام‌ها را حذف کنند."
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Moderators only"
+msgstr ""
+
 #: crates/yapfast-iced/src/looks.rs crates/yapfast-iced/src/profile/name_style.rs
 msgid "Modern"
 msgstr "مدرن"
@@ -5386,6 +5822,10 @@ msgstr "بارهای مونیکی"
 #: crates/yapfast-iced/src/settings/pages/language_time.rs
 msgid "Month/Day/Year"
 msgstr "ماه/روز/سال"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Monthly on the {0} {1}"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/profile/activity.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/thread.rs
 msgid "More"
@@ -5403,7 +5843,7 @@ msgstr "کانالهای بیشتر با ذکر"
 msgid "More Options"
 msgstr "گزینه‌های بیشتر"
 
-#: crates/yapfast-iced/src/composer.rs
+#: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/events.rs
 msgid "More options"
 msgstr "گزینه‌های بیشتر"
 
@@ -5438,6 +5878,10 @@ msgstr "جابجایی نقش"
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Move to"
 msgstr "منتقل کردن به"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Move to Audience"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Move to..."
@@ -5599,7 +6043,7 @@ msgstr "هرگز"
 msgid "never expires"
 msgstr "هرگز منقضی نمی‌شود"
 
-#: crates/yapfast-iced/src/dialogs.rs
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs
 msgid "Never Mind"
 msgstr ""
 
@@ -5615,7 +6059,7 @@ msgstr "هرگز به عنوان بازی نمایش داده نشود"
 msgid "NEW"
 msgstr "جدید"
 
-#: crates/yapfast-iced/src/friends/requests.rs
+#: crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/verification.rs
 msgid "New"
 msgstr "جدید"
 
@@ -5631,7 +6075,11 @@ msgstr "گفتگوی گروهی جدید"
 msgid "New Kalimba"
 msgstr "کالیمبا جدید"
 
-#: src/notify.rs crates/yapfast-iced/src/sidebar/channels.rs crates/yapfast-iced/src/switcher.rs
+#: crates/yapfast-iced/src/switcher.rs
+msgid "New Message"
+msgstr ""
+
+#: src/notify.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "New message"
 msgstr "پیام جدید"
 
@@ -5643,6 +6091,10 @@ msgstr "پست جدید"
 msgid "New Posts Created"
 msgstr ""
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "New posts will not show in the channel list after being inactive for the specified duration."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "New theme"
 msgstr "تیم جدید"
@@ -5651,11 +6103,15 @@ msgstr "تیم جدید"
 msgid "New Thread"
 msgstr "یک تالار جدید"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "New threads will not show in the channel list after being inactive for the specified duration."
+msgstr ""
+
 #: crates/yapfast-iced/src/timeline/view.rs
 msgid "Newer messages"
 msgstr "پیام‌های جدید"
 
-#: crates/yapfast-iced/src/onboarding.rs crates/yapfast-iced/src/server_settings/moderation.rs
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/onboarding.rs crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Next"
 msgstr "بعدی"
 
@@ -5794,6 +6250,10 @@ msgstr "کلیدریتی فعال نیست"
 #: crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/sidebar/boosts.rs
 msgid "No Level"
 msgstr "بدون سطح"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "No Limit"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "No limit"
@@ -5943,9 +6403,13 @@ msgstr "هیچ سیستم تراک کاری در حال اجرا نیست، بن
 msgid "No themes yet"
 msgstr "هنوز تیمی وجود ندارد"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "No upcoming events"
-msgstr "رویدادی در آینده وجود ندارد"
+#: crates/yapfast-iced/src/voice_pick.rs
+msgid "No voice channel selected"
+msgstr ""
+
+#: crates/yapfast-iced/src/voice_pick.rs
+msgid "No voice channels found, perhaps try another search"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Nobody else is in the call yet."
@@ -5990,6 +6454,14 @@ msgstr "همه اعضا نمایش داده نشده‌اند، از جستجو 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "در کانالهای مربوط به مرحله نیست. صدای خود سرور قبل از صدای مشترک تمام سرورها قرار میگیرد. انتخاب آن نیاز به Nitro دارد."
+
+#: crates/yapfast-core/src/application/stream_requests.rs
+msgid "Not in voice channel"
+msgstr ""
+
+#: crates/yapfast-core/src/application/stream_requests.rs
+msgid "Not running game"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Not sending"
@@ -6191,6 +6663,10 @@ msgstr "آفلاین، همگام‌سازی متوقف شده"
 msgid "Oh yeah. Pin it"
 msgstr ""
 
+#: crates/yapfast-iced/src/events.rs
+msgid "OK"
+msgstr ""
+
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Okay"
 msgstr "خیر"
@@ -6241,6 +6717,10 @@ msgstr "تنها افرادی که دعوت کرده‌اید و مدیران م
 
 #: crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs
 msgid "Only the first plugin ranks quick switcher results."
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Only this event"
 msgstr ""
 
 #: crates/yapfast-iced/src/person_menu.rs
@@ -6463,6 +6943,10 @@ msgstr "تعطیل کردن پیام‌های خصوصی"
 msgid "Pause Invites"
 msgstr "پاуз کردن دعوت‌ها"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Pause Preview When Yapfast Isn't Focused"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Peek at channels"
 msgstr "نگاه کوتاه به کانال‌ها"
@@ -6521,6 +7005,10 @@ msgstr[1] "مجوزهای فعال: {n}"
 msgid "Pick a colour or a picture and Yapfast works out the rest, keeping text readable. Then shape it: message style, corners, fonts, glass. It's saved with your themes, and Export makes it a package you can share."
 msgstr "رنگ یا عکسی را انتخاب کنید و Yapfast باقی مانده‌ها را محاسبه می‌کند و متن قابل خواندن می‌ماند. سپس شکل دهید: سبک پیام، کناره‌ها، فونت، گلاس. با تیم‌های شما ذخیره می‌شود و اکسپورت آن را به یک بسته قابل به اشتراک گذاشتن تبدیل می‌کند."
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Pick a default emoji that your members will use to react to a post from this channel."
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/emoji.rs
 msgid "Pick an emoji for your message."
 msgstr "یک ایموجی را برای پیام خود انتخاب کنید."
@@ -6537,11 +7025,11 @@ msgstr "یک ایموجی را برای واکنش انتخاب کنید."
 msgid "Picked in the system's dialog"
 msgstr "انتخاب در dialoگ سیستم"
 
-#: crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Pictures"
 msgstr "عکس‌ها"
 
-#: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/place_menus.rs
 msgid "Pin"
 msgstr "سنجاق کردن"
 
@@ -6553,7 +7041,7 @@ msgstr "سنجاق کردن کانال به بالا"
 msgid "Pin It. Pin It Good."
 msgstr ""
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Pin Message"
 msgstr "سنجاق کردن پیام"
 
@@ -6665,17 +7153,29 @@ msgstr "پست"
 msgid "post"
 msgstr "پست"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "POST GUIDELINES"
+msgstr ""
+
 #: crates/yapfast-iced/src/forum.rs
 msgid "Post Guidelines"
 msgstr "قوانین پست"
 
-#: crates/yapfast-iced/src/forum.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/forum.rs
 msgid "POST TITLE"
 msgstr "عنوان پست"
 
 #: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/switcher.rs
 msgid "Posting..."
 msgstr "در حال ارسال..."
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "POSTS SLOWMODE"
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Posts will not show in the channel list after being inactive for the specified duration."
+msgstr ""
 
 #: src/build_info.rs
 msgid "Pre-release"
@@ -6761,6 +7261,10 @@ msgstr "حریم شخصی"
 msgid "Privacy and sync"
 msgstr "حریم شخصی و هم‌زمانی"
 
+#: crates/yapfast-iced/src/verification.rs
+msgid "Privacy Code"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Privacy Policy"
 msgstr "سیاست حریم خصوصی"
@@ -6841,6 +7345,14 @@ msgstr "پروکسی"
 msgid "Prune Members"
 msgstr "حذف عضو‌ها"
 
+#: crates/yapfast-iced/src/message/hover_bar.rs
+msgid "Publish"
+msgstr ""
+
+#: crates/yapfast-iced/src/message/hover_bar.rs
+msgid "Published"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Push to talk"
 msgstr "فشار دهی برای صحبت"
@@ -6917,6 +7429,10 @@ msgstr ""
 msgid "Raw microphone"
 msgstr "میکروفون خام"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Re-hide Spoiler Channel"
+msgstr ""
+
 #: crates/yapfast-iced/src/forum.rs
 msgid "React to post"
 msgstr "واکنش به پست"
@@ -6961,6 +7477,10 @@ msgstr "آماده شدن برای شروع تماس؟"
 msgid "Reason (optional)"
 msgstr "دلیل (اختیاری)"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Recent Activity"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Recent activity"
 msgstr "فعالیت‌های اخیر"
@@ -6992,6 +7512,10 @@ msgstr "ثبت"
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Record keybind"
 msgstr "ثبت کلید"
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Record Voice Message"
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Record voice message"
@@ -7041,7 +7565,7 @@ msgstr "منطقه:"
 msgid "RELATED EMOJI"
 msgstr "ایموجی مرتبط"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Remove"
 msgstr "حذف"
 
@@ -7077,6 +7601,10 @@ msgstr "حذف دوست"
 msgid "Remove from Channel List"
 msgstr "حذف از لیست کانال"
 
+#: crates/yapfast-iced/src/spell.rs
+msgid "Remove from Dictionary"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Remove from Favorites"
 msgstr "حذف از علاقه‌مندی"
@@ -7096,6 +7624,10 @@ msgstr "از بالا حذف کنید"
 #: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Remove Icon"
 msgstr "حذف آیکون"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Remove Image"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Remove it please!"
@@ -7173,6 +7705,26 @@ msgstr ""
 msgid "Render with the GPU"
 msgstr "با گرافیک‌بندی گرافیکی (GPU)"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Repeats every day"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Repeats every other {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Repeats every weekday (Monday to Friday)"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Repeats every {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Repeats monthly on the {0} {1}"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/desktop_icons.rs
 msgid "Replace"
 msgstr "جایگزین کردن"
@@ -7189,6 +7741,18 @@ msgstr "پاسخ دادن"
 msgid "Replying to {0}: {1}"
 msgstr "پاسخ به {0}: {1}"
 
+#: crates/yapfast-iced/src/server_tag.rs
+msgid "Represent your favorite server, everywhere you go on Discord."
+msgstr ""
+
+#: crates/yapfast-core/src/application/stream_requests.rs
+msgid "Request expired"
+msgstr ""
+
+#: crates/yapfast-core/src/application/stream_requests.rs
+msgid "Request sent too recently"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Request to Speak"
 msgstr "درخواست گفتگو"
@@ -7204,6 +7768,10 @@ msgstr "درخواست‌ها — {}"
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Require 2FA for moderator actions"
 msgstr "نیاز به 2FA برای عملیات مدیران"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Require people to select tags when posting"
+msgstr ""
 
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Required. Choose at least one."
@@ -7257,6 +7825,10 @@ msgstr "در حال راه‌اندازی مجدد..."
 msgid "Restore"
 msgstr "بازسازی"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Restore Event"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/onboarding.rs
 msgid "Retry"
 msgstr "تلاش دوباره"
@@ -7273,6 +7845,10 @@ msgstr "به Yapfast بازگردد"
 msgid "Revert"
 msgstr "بازگشت"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Review"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Revoke Ban"
 msgstr "لغو ممنوعیت"
@@ -7280,6 +7856,10 @@ msgstr "لغو ممنوعیت"
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Revoking..."
 msgstr "لغو می‌شود..."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Ring to Call"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "RNNoise"
@@ -7365,6 +7945,10 @@ msgstr "ذخیره پیوست"
 msgid "Save Changes"
 msgstr "تغییرات را ذخیره کنید"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Save Event"
+msgstr ""
+
 #: crates/yapfast-iced/src/menus.rs
 msgid "Save File"
 msgstr ""
@@ -7404,6 +7988,10 @@ msgstr "با اپلیکیشن دیسکورد آن را سکن کنید"
 #: crates/yapfast-iced/src/signin.rs
 msgid "Scanned"
 msgstr "مسیریابی شد"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Schedule an event for any planned activity in your server."
+msgstr ""
 
 #: crates/yapfast-iced/src/discover.rs
 msgid "Science & Tech"
@@ -7453,9 +8041,17 @@ msgstr "جستجوی چت‌های شخصی با تب سریع"
 msgid "Search Favorites"
 msgstr "جستجو در علاقه‌مندی‌ها"
 
+#: crates/yapfast-iced/src/voice_pick.rs
+msgid "Search for a voice channel"
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Search for Thread Name"
 msgstr "جستجوی نام تالار"
+
+#: crates/yapfast-iced/src/header.rs
+msgid "Search in DMs"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Search installed apps"
@@ -7513,6 +8109,14 @@ msgstr ""
 msgid "Search {}"
 msgstr "جستجو در {}"
 
+#: crates/yapfast-iced/src/settings/pages/messages.rs
+msgid "Searches across all my DMs"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/pages/messages.rs
+msgid "Searches only in the selected DM"
+msgstr ""
+
 #: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs
 msgid "Searching..."
 msgstr "در حال جستجو..."
@@ -7520,6 +8124,10 @@ msgstr "در حال جستجو..."
 #: crates/yapfast-iced/src/search.rs crates/yapfast-iced/src/suggest.rs
 msgid "Searching…"
 msgstr "جستجو در حال انجام است…"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "second"
+msgstr ""
 
 #: crates/yapfast-core/src/session/store.rs
 msgid "Secret Service is unavailable. Credentials are in a private file readable by your Linux user."
@@ -7529,7 +8137,7 @@ msgstr "خدمت مخفی در دسترس نیست. ورودی‌ها در یک 
 msgid "Secure connection"
 msgstr "اتصال امن"
 
-#: crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "Security Actions"
 msgstr "اقدامات امنیتی"
 
@@ -7553,9 +8161,21 @@ msgstr "شفاف"
 msgid "See-through window"
 msgstr "پنجره شفاف"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Select a channel"
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Select a default or enter a custom duration!"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Select All"
 msgstr "تمام را انتخاب کن"
+
+#: crates/yapfast-iced/src/voice_pick.rs
+msgid "Select Channel"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Select Friends"
@@ -7568,6 +8188,10 @@ msgstr "یک پاسخ را انتخاب کنید"
 #: crates/yapfast-iced/src/polls.rs
 msgid "Select one or more answers"
 msgstr "یک یا چند پاسخ را انتخاب کنید"
+
+#: crates/yapfast-iced/src/voice_pick.rs
+msgid "Select the voice channel to join or switch to"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/roles/members.rs
 msgid "Select up to 30 members to add to role {}"
@@ -7609,6 +8233,14 @@ msgstr "ارسال درخواست دوستی"
 msgid "Send helpful tips for server setup."
 msgstr "نصیحت‌های مفیدی برای تنظیم سرور ارائه دهید."
 
+#: crates/yapfast-iced/src/composer.rs
+msgid "Send Message"
+msgstr ""
+
+#: crates/yapfast-iced/src/spell.rs
+msgid "Send Message Button"
+msgstr ""
+
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Send Messages"
 msgstr "ارسال پیام‌ها"
@@ -7641,6 +8273,10 @@ msgstr ""
 msgid "Send someone a friend request on Discord with their username."
 msgstr "ارسال درخواست دوستی به یک کاربر در Discord با نام کاربری آن شخص."
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Send Text Message"
+msgstr ""
+
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Send Text-to-Speech Messages"
 msgstr "پیام‌های تبدیل متن به صدا"
@@ -7666,12 +8302,24 @@ msgid "Sending..."
 msgstr "ارسال در حال انجام..."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Sends the message with a click, as Enter does."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Sends your microphone as it comes, for a mic you already process yourself."
 msgstr "میکروفون خود را به صورت مستقیم ارسال می‌کند، برای میکروفونی که قبلاً توسط شما پردازش می‌شود."
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "SENSITIVE CONTENT FILTERS"
 msgstr "فیلترهای محتوای حساس"
+
+#: crates/yapfast-core/src/application.rs
+msgid "Sent a message"
+msgstr ""
+
+#: crates/yapfast-core/src/application.rs
+msgid "Sent a message in a spoiler channel"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Sent excessive DMs to non-friend server members in last 24 hrs"
@@ -7745,6 +8393,10 @@ msgstr "کشف سرور"
 msgid "Server Folder"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Server Insights"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "SERVER INVITE BACKGROUND"
 msgstr "پس‌زمینه دعوت سرور"
@@ -7781,7 +8433,7 @@ msgstr "تنظیمات سرور"
 msgid "Server settings"
 msgstr "تنظیمات سرور"
 
-#: crates/yapfast-iced/src/profile/editor/menus.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/menus.rs
 msgid "Server Tag"
 msgstr "برچسب سرور"
 
@@ -7797,6 +8449,10 @@ msgstr "سرورها"
 msgid "Servers who reach Boosting Level 1 and above get unique invite embeds with custom Server Invite Backgrounds. The recommended minimum size is 1920x1080 and recommended aspect ratio is 16:9."
 msgstr "سرورهایی که سطح ارتقا 1 و بالاتر را می‌رسانند، دعوت‌های ویژه با پس‌زمینه‌های شخصی‌سازی شده دارند. میزان مطلوب حداقل 1920x1080 و نسبت ابعاد موصیه شده 16:9 است."
 
+#: crates/yapfast-iced/src/sidebar/channels.rs
+msgid "Set a channel status"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/status.rs
 msgid "Set a custom status"
 msgstr "وضعیت شخصی خود را تنظیم کنید"
@@ -7809,9 +8465,29 @@ msgstr ""
 msgid "Set as Server Entrance Sound"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Set Channel Status"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Set how loud each one is, as a share of the event volume. 0% turns a sound off."
 msgstr "مقدار صدای هر یک را به صورت درصدی از حجم رویداد تنظیم کنید. 0% صدایی را خاموش می‌کند."
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Set Status"
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Set the default layout view to a media-focused gallery or a text-focused list. Members will still be able to toggle between these options."
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Set the default sort order for new posts. Members will still be able to toggle between these options."
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Set the default tag matching behaviour. Members will still be able to toggle between these options."
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Set up a keyring"
@@ -7821,7 +8497,11 @@ msgstr "یک کلیدریت تنظیم کنید"
 msgid "Set Voice Channel Status"
 msgstr "تنظیم وضعیت کانال صوتی"
 
-#: crates/yapfast-iced/src/account.rs
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Sets camera video quality for all channel participants. Choose Auto for optimal performance."
+msgstr ""
+
+#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/search.rs
 msgid "Settings"
 msgstr "تنظیمات"
 
@@ -7848,10 +8528,6 @@ msgstr "واضح‌تر، با نیمی از مصرف CPU"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Shortcuts"
 msgstr "سرعت‌های سریع"
-
-#: crates/yapfast-iced/src/channel_settings.rs
-msgid "Shorter slowmode"
-msgstr "سرعت کمتر"
 
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "Show"
@@ -7965,6 +8641,10 @@ msgstr "نمایش نمایشگر نام"
 msgid "Show Non-Video Participants"
 msgstr "نمایش شرکت‌کنندگان بدون ویدیو"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Show Option to Save and Copy Embedded Media"
+msgstr ""
+
 #: crates/yapfast-iced/src/forum.rs
 msgid "Show post guidelines"
 msgstr "نمایش راهنمای ارسال پست"
@@ -7988,6 +8668,10 @@ msgstr "نتایج را نمایش دهید"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Show seconds"
 msgstr "نمایش ثانیه"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Show Send Message Button"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Show server tags"
@@ -8085,6 +8769,10 @@ msgstr "صفحه بعد"
 msgid "Skip this version"
 msgstr "این نسخه را صبر کنید"
 
+#: crates/yapfast-iced/src/spell.rs
+msgid "Slash Commands"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Slide submenus open"
 msgstr "باز کردن منوی پیش‌رو"
@@ -8169,6 +8857,10 @@ msgstr "کسی انتشار را متوقف می‌کند"
 msgid "Someone stops watching a stream"
 msgstr "کسی مشاهده انتشار را متوقف می‌کند"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Somewhere Else"
+msgstr ""
+
 #: crates/yapfast-iced/src/forum.rs
 msgid "Sort"
 msgstr "مرتب‌سازی"
@@ -8180,6 +8872,10 @@ msgstr "مرتب‌سازی و نمایش"
 #: crates/yapfast-iced/src/forum.rs
 msgid "SORT BY"
 msgstr "بر اساس چه مرتب‌سازی؟"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "SORT ORDER"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "SOUND NAME"
@@ -8237,6 +8933,10 @@ msgstr "گفتگو"
 msgid "Speak Message"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Speak on Stage"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Speaker volume"
 msgstr "حجم صدا"
@@ -8257,6 +8957,10 @@ msgstr "گفتگو در این کانال محدود شده است"
 msgid "Speaking restricted"
 msgstr "محدودیت گفتار"
 
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/spell.rs
+msgid "Spellcheck"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Spends the whole bitrate on every moment, quiet ones too, rather than on average."
 msgstr "تمام بیت‌ریت را در هر لحظه، حتی لحظات خاموش، مصرف می‌کند، نه میانگین."
@@ -8273,15 +8977,27 @@ msgstr "سریع (سیم)"
 msgid "Spoiler"
 msgstr ""
 
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/gates.rs
+msgid "Spoiler Channel"
+msgstr ""
+
 #: src/build_info.rs
 msgid "Stable"
 msgstr "پایدار"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Stage Channel"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Stage channel"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Stage Channel Permissions"
 msgstr "دسترسی‌های کانال مراحل"
 
-#: crates/yapfast-iced/src/onboarding.rs
+#: crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/onboarding.rs
 msgid "Start"
 msgstr "شروع"
 
@@ -8297,6 +9013,10 @@ msgstr "جستجو را با @ برای افراد، # برای کانال‌ه�
 msgid "Start Call"
 msgstr "شروع تماس"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Start Date"
+msgstr ""
+
 #: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Start Event"
 msgstr ""
@@ -8308,6 +9028,10 @@ msgstr "از اینجا شروع کنید"
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Start Stage"
 msgstr "شروع مراحل"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Start Time"
+msgstr ""
 
 #: crates/yapfast-iced/src/header.rs
 msgid "Start Video Call"
@@ -8341,6 +9065,14 @@ msgstr "شروع و بستن"
 msgid "Starting camera..."
 msgstr "در حال فعال سازی دوربین..."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Starting in {}m"
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Starting soon"
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Starting the conversation..."
 msgstr "در حال شروع مکالمه..."
@@ -8356,6 +9088,10 @@ msgstr "آماده‌سازی دوربین..."
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Starting your stream..."
 msgstr "ارسال ریلیم..."
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Status"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Stay focused on a conversation with a thread - a temporary text channel."
@@ -8409,6 +9145,10 @@ msgstr "پوشش {} را متوقف کنید"
 msgid "Stop recording"
 msgstr "متوقف کردن ثبت"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Stop Ringing"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/dock.rs
 msgid "Stop sharing"
 msgstr "متوقف کردن به اشتراک گذاری"
@@ -8437,12 +9177,28 @@ msgstr ""
 msgid "Stop watching"
 msgstr "متوقف کردن مشاهده"
 
-#: crates/yapfast-iced/src/call/details.rs
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/stream_request.rs
 msgid "Stream"
 msgstr "روند"
 
+#: crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stream Attenuation"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
+msgid "Stream Attenuation Strength"
+msgstr ""
+
+#: crates/yapfast-iced/src/verification.rs
+msgid "Stream Privacy Code"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/person.rs
 msgid "Stream Quality"
+msgstr ""
+
+#: crates/yapfast-iced/src/stream_request.rs
+msgid "Stream Request"
 msgstr ""
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
@@ -8451,6 +9207,10 @@ msgstr "تنظیمات استریم"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
 msgid "Stream Volume"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stream Zoom"
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
@@ -8496,6 +9256,10 @@ msgstr "مانند آواتارها و بانر پروفایل."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Such as their own noise suppression. Off, Yapfast skips them, as they can muffle your voice on top of Yapfast's. Turn it on if your microphone sounds worse without them, as some laptop microphones can."
 msgstr "مانند فیلترهای خودشان. خاموش، Yapfast آنها را نادیده میگیرد، زیرا میتوانند صدای شما را در بالای فیلترهای Yapfast مuffled کنند. اگر صدای میکروفون شما بدون آنها بدتر میشود، آنها را فعال کنید، زیرا برخی میکروفونهای لپتاپ ممکن است به این صورت عمل کنند."
+
+#: crates/yapfast-iced/src/spell.rs
+msgid "Suggestions"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Suppress @everyone and @here"
@@ -8573,11 +9337,15 @@ msgstr "زبان سیستم"
 msgid "SYSTEM MESSAGES CHANNEL"
 msgstr "کانال پیام‌های سیستم"
 
-#: crates/yapfast-iced/src/forum.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/forum.rs
 msgid "TAG MATCHING"
 msgstr ""
 
-#: crates/yapfast-iced/src/forum.rs
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Tag Name"
+msgstr ""
+
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/forum.rs
 msgid "TAGS"
 msgstr "برچسب‌ها"
 
@@ -8604,6 +9372,10 @@ msgstr ""
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Tell everyone a bit about yourself"
 msgstr "درباره خودتان یک چیز کوتاه بگویید"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Tell people a little more about your event. Markdown, new lines, and links are supported."
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Tell people what your server is about."
@@ -8644,6 +9416,10 @@ msgstr "متن پس از «بازی می‌شود» (تا 128 کاراکتر)"
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Text Channel Permissions"
 msgstr "دسترسی به کانال متنی"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Text channel, external link, or in-person location."
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/rows.rs crates/yapfast-iced/src/sidebar/tree.rs
 msgid "TEXT CHANNELS"
@@ -8724,6 +9500,14 @@ msgstr ""
 #: src/update/install.rs
 msgid "The download of {} couldn't be verified, so it wasn't installed."
 msgstr "دانلود {} تأیید نشد، بنابراین نصب نشد."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "The end time must be after the start time."
+msgstr ""
+
+#: crates/yapfast-iced/src/events.rs
+msgid "The end time must be in the future."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The fonts and colours people give their display names."
@@ -8865,6 +9649,10 @@ msgstr "کناره نرمی که یک تیم به متن می‌دهد."
 msgid "The start of a sentence plays a little faster for a moment, to catch up. It takes about 65 MB more memory in a call. Turn it off if voices stutter."
 msgstr ""
 
+#: crates/yapfast-iced/src/events.rs
+msgid "The start time must be in the future."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The tag and its badge beside people's names."
 msgstr "برچسب و بادی برچسبی کنار نام افراد."
@@ -8933,6 +9721,10 @@ msgstr "تیم‌هایی که باز نمی‌شوند"
 msgid "Themes' animations stay still, and animated images stop playing."
 msgstr "مویدهای تیم ها متوقف می‌شوند و عکس‌های متحرک متوقف می‌شوند."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "There are no available channels."
+msgstr ""
+
 #: crates/yapfast-iced/src/browse_channels.rs
 msgid "There are no channels to browse."
 msgstr "هیچ کانالی برای مشاهده وجود ندارد."
@@ -8952,6 +9744,10 @@ msgstr "هیچ پیامی در این گفتگوی مکرر در اخیر وجو
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "There are no threads."
 msgstr "هیچ تالاری وجود ندارد."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "There are no upcoming events."
+msgstr ""
 
 #: src/update/install.rs
 msgid "There's no AppImage for this version yet."
@@ -9005,9 +9801,17 @@ msgstr "در {} قرار خواهند گرفت."
 msgid "Thinking co-op after nine, if people are up for it."
 msgstr "در ساعت نه، اگر کسی آماده باشد."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "third"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "This action will remove the link between your Discord account and {}"
 msgstr "این عملیات ارتباط بین حساب دیسکورد شما و {} را حذف خواهد کرد"
+
+#: crates/yapfast-iced/src/gates.rs
+msgid "This channel contains adult content marked as age-restricted. Do you wish to proceed?"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "This channel doesn't have any pinned messages yet."
@@ -9016,6 +9820,14 @@ msgstr "این کانال هنوز پیامی پیوندی ندارد."
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "This channel is unencrypted. Yapfast only joins encrypted voice channels."
 msgstr "این کانال غیرمی‌بندی است. Yapfast فقط در کانال‌های صوتی می‌بندی وارد می‌شود."
+
+#: crates/yapfast-iced/src/gates.rs
+msgid "This channel may contain spoilers. Do you wish to join this voice channel?"
+msgstr ""
+
+#: crates/yapfast-iced/src/gates.rs
+msgid "This channel may contain spoilers. Do you wish to see the contents of this channel?"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "This conversation doesn't have any pinned messages yet."
@@ -9028,6 +9840,10 @@ msgstr "این نسخه نمی‌تواند خود را به‌روز کند. ن
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "This device"
 msgstr "این دستگاه"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "This event will auto start when it's time."
+msgstr ""
 
 #: crates/yapfast-iced/src/bot_modal.rs
 msgid "This form has a part Yapfast can't fill yet. Use it in Discord."
@@ -9121,6 +9937,10 @@ msgstr "این نقش توسط یک ادغام به صورت خودکار مدی
 msgid "This role is automatically managed by Discord for Server Boosting. It cannot be manually assigned to members or deleted."
 msgstr "این نقش توسط دیسکورد به صورت خودکار برای افزایش سرور مدیریت می‌شود. نمی‌توان آن را به اعضای دیگر اختصاص داد یا حذف کرد."
 
+#: crates/yapfast-iced/src/gates.rs
+msgid "This server contains sensitive content marked as age-restricted. Do you wish to proceed?"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/expressions.rs
 msgid "This server does not have any open emoji slots!"
 msgstr "این سرور هیچ مکانی برای ایموجی باز ندارد!"
@@ -9173,7 +9993,7 @@ msgstr "این لیست علاقه‌مندی‌ها خصوصی است."
 msgid "thread"
 msgstr "گفتگوی گروه"
 
-#: crates/yapfast-iced/src/thread.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/thread.rs
 msgid "THREAD NAME"
 msgstr "نام تالار"
 
@@ -9184,6 +10004,10 @@ msgstr "نام تالار (اختیاری)"
 #: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/header_popovers.rs
 msgid "Threads"
 msgstr "رشته‌گفتگوها"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Threads will not show in the channel list after being inactive for the specified duration."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Time format"
@@ -9209,11 +10033,7 @@ msgstr "محدود کردن عضو‌ها"
 msgid "Timeout {}"
 msgstr "انصراف زمانی {}"
 
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "TITLE"
-msgstr "عنوان"
-
-#: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/forum.rs
 msgid "Title"
 msgstr "عنوان"
 
@@ -9272,6 +10092,10 @@ msgstr "انتقال مالکیت"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Transfer ownership of this group to {}?"
 msgstr "مالکیت این گروه را به {} منتقل کنید؟"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Transfer Voice to This Device"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/ownership.rs
 msgid "Transferring..."
@@ -9369,6 +10193,10 @@ msgstr ""
 msgid "Turning your camera on"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turns a stream you watch down while people talk."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Twitch (Integration)"
 msgstr "تیوتو (یکپارچه‌سازی)"
@@ -9397,6 +10225,10 @@ msgstr "پاسخ خود را وارد کنید"
 msgid "Unable to add filter"
 msgstr "نمی توان فیلتر اضافه کرد"
 
+#: crates/yapfast-core/src/application/verification.rs
+msgid "Unable to display verification code"
+msgstr ""
+
 #: crates/yapfast-iced/src/tag_card.rs
 msgid "Unable to load server profile"
 msgstr "عدم امکان دریافت پروفایل سرور"
@@ -9420,6 +10252,10 @@ msgstr "وصل صدا"
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Undeafening"
 msgstr "فعال کردن صدا"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Underlines misspelt words as you type. Right-click one for corrections, and to choose the languages."
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Unencrypted room. Reading only in this build."
@@ -9452,6 +10288,10 @@ msgstr "لغو نادیده گرفتن"
 #: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "Unknown"
 msgstr "ناشناخته"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Unknown channel"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Unknown key"
@@ -9537,7 +10377,7 @@ msgstr ""
 msgid "Unmuting"
 msgstr "فعال کردن گفتگو"
 
-#: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/place_menus.rs
 msgid "Unpin"
 msgstr "برداشتن سنجاق"
 
@@ -9545,7 +10385,7 @@ msgstr "برداشتن سنجاق"
 msgid "Unpin Channel"
 msgstr "برداشتن سنجاق کانال"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/found.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/found.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Unpin Message"
 msgstr "برداشتن سنجاق پیام"
 
@@ -9576,6 +10416,10 @@ msgstr "تا زمانی که دوباره فعال کنم"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Until it ends, {} can read the server but can't send messages, react, or join voice. The reason goes in the server's audit log."
 msgstr "تا پایان، {} می‌تواند سرور را ببیند اما نمی‌تواند پیام بدهد، واکنش دهد یا در گفتگو شرکت کند. دلیل در جزئیات مراقبت سرور قرار می‌گیرد."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unverify Member"
+msgstr ""
 
 #: crates/yapfast-iced/src/bot_modal.rs
 msgid "Up to {}"
@@ -9709,6 +10553,10 @@ msgstr "تصویری کمتر از 256 کیلوبایت آپلود کنید یا
 msgid "Upload Background"
 msgstr "آپلود پس‌زمینه"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Upload Cover Image"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Upload Emoji"
 msgstr "آپلود ایموجی"
@@ -9740,6 +10588,10 @@ msgstr "آپلود استیکر"
 #: crates/yapfast-iced/src/uploads.rs
 msgid "Upload to "
 msgstr "بارگذاری در "
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Upload your message as a file"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "UPLOADED BY"
@@ -9780,6 +10632,10 @@ msgstr "استفاده از فعالیت‌ها"
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Use Application Commands"
 msgstr "استفاده از دستورات برنامه"
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Use Apps"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Use Category Default"
@@ -9873,6 +10729,10 @@ msgstr "استفاده شده"
 msgid "User can't talk in server until they change their member name"
 msgstr "کاربر باید نام اعضا خود را تغییر دهد تا بتواند در سرور صحبت کند"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "USER LIMIT"
+msgstr ""
+
 #: crates/yapfast-iced/src/status.rs
 msgid "User Settings"
 msgstr "تنظیمات کاربر"
@@ -9888,6 +10748,10 @@ msgstr "نام کاربری"
 #: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Username"
 msgstr "نام کاربری"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "Users can Follow this channel in their own servers. Posts you \"Publish\" from this channel will appear in those servers."
+msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Users will need to confirm they are of over legal age to view the content in this channel. Age-restricted channels are exempt from the explicit content filter."
@@ -9921,6 +10785,10 @@ msgstr "وامپایر"
 msgid "VERIFICATION CODE"
 msgstr "کد تأیید"
 
+#: crates/yapfast-iced/src/verification.rs
+msgid "Verification Code"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/ownership.rs
 msgid "Verification code sent."
 msgstr "کد تأیید ارسال شد."
@@ -9928,6 +10796,14 @@ msgstr "کد تأیید ارسال شد."
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "VERIFICATION LEVEL"
 msgstr "سطح تأیید"
+
+#: crates/yapfast-iced/src/verification.rs
+msgid "Verified"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Verify Member"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Verify this device to send messages"
@@ -9944,6 +10820,10 @@ msgstr "ویدیو"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Video and streams"
 msgstr "ویدیو و سیم‌های آنلاین"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "VIDEO QUALITY"
+msgstr ""
 
 #: crates/yapfast-iced/src/browse_channels.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "View"
@@ -9989,6 +10869,10 @@ msgstr "مشاهده بیو کامل"
 msgid "View Full Profile"
 msgstr "مشخصات کامل را مشاهده کنید"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "View future events"
+msgstr ""
+
 #: crates/yapfast-iced/src/menus.rs
 msgid "View Interaction Info"
 msgstr ""
@@ -10029,9 +10913,17 @@ msgstr "مشاهده داده‌های سرور"
 msgid "View Server Subscription Insights"
 msgstr "مشاهده نظرات اشتراک سرور"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "View Stream Privacy Code"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
 msgid "View Thread"
 msgstr "مشاهده گفتگوی مربوطه"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "View Verification Code"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Visit site"
@@ -10060,6 +10952,10 @@ msgstr "فعالیت صدا"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Voice activity sends when you speak. Push to talk sends while you hold a key."
 msgstr "فعالیت صوتی در زمان صحبت شما ارسال می‌شود. در حالت فشار دکمه، در زمان نگه داشتن کلید ارسال می‌شود."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Voice Channel"
+msgstr ""
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs
 msgid "Voice Channel Chat Permissions"
@@ -10129,7 +11025,7 @@ msgstr ""
 msgid "Watch"
 msgstr "مشاهده"
 
-#: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/popups/person.rs
+#: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Watch Stream"
 msgstr "از روند ببین"
 
@@ -10165,6 +11061,10 @@ msgstr "چیزی رخ داده است. دوباره بازیابی کنید."
 msgid "We recommend an image of at least 512x512."
 msgstr "ما توصیه می‌کنیم یک عکس حداقل 512x512 باشد."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "We recommend an image that's at least 800px wide and 320px tall."
+msgstr ""
+
 #: crates/yapfast-iced/src/forward.rs
 msgid "We searched far and wide. Unfortunately, no results were found."
 msgstr "ما به طور گسترده جستجو کردیم. نتیجه‌ای یافت نشد."
@@ -10176,6 +11076,10 @@ msgstr "از گوشکش استفاده کنید، یا صدای شما تکرا�
 #: crates/yapfast-iced/src/settings/pages/about.rs
 msgid "Website"
 msgstr "سایت"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "Weekly on {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/timeline/view.rs
 msgid "Welcome to"
@@ -10192,6 +11096,10 @@ msgstr "خوش آمدید به #{}!"
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "We’ve paused this preview to save your resources."
 msgstr "این پیش‌نمایش قطع شده است تا منابع شما محفوظ شود."
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "What are we chatting about?"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "what happened to all the beans"
@@ -10221,13 +11129,25 @@ msgstr "چیه‌ی جدید در {}"
 msgid "What's new in {}"
 msgstr ""
 
+#: crates/yapfast-iced/src/events.rs
+msgid "What's your event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/active_now.rs
 msgid "When a friend starts an activity — like playing a game or hanging out on voice — we'll show it here!"
 msgstr "وقتی دوست شما فعالیتی شروع می‌کند — مثلاً بازی یا گفتگوی صوتی — این اطلاعات را در اینجا نمایش می‌دهیم!"
 
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "When disabled, only moderators and the thread creator can add new members to this thread."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "When GIFs, stickers, emoji and other moving pictures play."
 msgstr "وقتی گیف، استیکر، ایموجی و تصاویر متحرک دیگری اجرا می‌شوند."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "When it's time, visit {} to start the event!"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs
 msgid "When opening a link"
@@ -10445,6 +11365,10 @@ msgstr "دیروز ساعت {time}"
 msgid "You are about to start this event"
 msgstr ""
 
+#: crates/yapfast-iced/src/stream_request.rs
+msgid "You asked someone to stream"
+msgstr ""
+
 #: crates/yapfast-iced/src/uploads.rs
 msgid "You can add comments before uploading."
 msgstr "می‌توانید قبل از بارگذاری نظراتی اضافه کنید."
@@ -10458,6 +11382,10 @@ msgid "You can add {n} more friend."
 msgid_plural "You can add {n} more friends."
 msgstr[0] "می‌توانید {n} دوست دیگر اضافه کنید."
 msgstr[1] "می‌توانید {n} دوست دیگر اضافه کنید."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "You can give other people permission to create events in Server Settings > Roles."
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "You can hold down shift when clicking "
@@ -10479,6 +11407,10 @@ msgstr "نمی‌توانید دسترسی‌ها را پاک کنید چون ی
 msgid "You cannot deny this permission to {} because it will deny it to you as well. Allow another role or yourself before trying again."
 msgstr "شما نمی‌توانید این دسترسی را به {} ممنوع کنید چون به خودتان نیز آن را ممنوع خواهد کرد. یک نقش دیگر یا خودتان را انتخاب کنید و دوباره تلاش کنید."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "You cannot edit the location type of an event after it starts."
+msgstr ""
+
 #: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "You cannot modify this permission because none of your roles have it."
 msgstr "شما نمی‌توانید این دسترسی را ویرایش کنید چون هیچ یک از نقش‌های شما آن را ندارد."
@@ -10494,6 +11426,10 @@ msgstr "نام سرور را به درستی وارد نکرده‌اید"
 #: crates/yapfast-iced/src/composer.rs
 msgid "You do not have permission to send messages in this channel."
 msgstr "دسترسی به ارسال پیام در این کانال را ندارید."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "You do not have the required server or channel permission."
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "You don't have any activity here"
@@ -10558,6 +11494,10 @@ msgstr "باید چند مرحله بیشتر را تمام کنید تا بتو
 #: crates/yapfast-iced/src/browse_channels.rs
 msgid "You must unfollow this category to add or remove specific channels."
 msgstr "باید این دسته را غیرفعال کنید تا کانال‌های خاصی را اضافه یا حذف کنید."
+
+#: crates/yapfast-iced/src/gates.rs
+msgid "You need to be 18 or older to see age-restricted channels. If Discord hasn't confirmed your age yet, do that in Discord's own app."
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/requests.rs
 msgid "You sent a friend request"
@@ -10643,6 +11583,10 @@ msgstr "شما به‌روز است."
 msgid "You're viewing older messages"
 msgstr "شما در پیام‌های قدیمی مشاهده می‌کنید"
 
+#: crates/yapfast-iced/src/server_tag.rs
+msgid "You've already adopted this server's tag"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "YOU'VE BEEN INVITED TO JOIN A SERVER"
 msgstr "شما به یک سرور دعوت شدیدید"
@@ -10675,9 +11619,17 @@ msgstr "سبک نام دیدنی، برچسب سرور، تاثیرگذاری پ
 msgid "Your display name, pronouns, avatar, banner and bio."
 msgstr "نام دستگاه، اصطلاحات، آواتار، بانر و بیو شما."
 
+#: crates/yapfast-iced/src/events.rs
+msgid "Your invite link expires in 7 days."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/notifications.rs
 msgid "Your Matrix notification rules decide"
 msgstr "قوانین اطلاعیه‌های شما در Matrix به طور جداگانه تعیین می‌کند"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Your messages are checked on this computer. A language it doesn't have is downloaded once."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Your microphone's volume still applies after. A boost goes past what the microphone can reach, so loud sounds clip."
@@ -10791,6 +11743,10 @@ msgstr "{0} از {1}"
 msgid "{0} since {1} on {2}"
 msgstr "{0} از {1} در {2}"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "{0} — Ends {1}"
+msgstr ""
+
 #: crates/yapfast-iced/src/active_now.rs crates/yapfast-iced/src/call/mod.rs crates/yapfast-iced/src/message/reaction_chips.rs
 msgid "{0}, {1}, and {2}"
 msgstr "{0}, {1} و {2}"
@@ -10841,7 +11797,13 @@ msgid_plural "{n} days ago"
 msgstr[0] "{n} روز پیش"
 msgstr[1] "{n} روز پیش"
 
-#: crates/yapfast-iced/src/person_menu.rs
+#: crates/yapfast-iced/src/events.rs
+msgid "{n} Event"
+msgid_plural "{n} Events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/person_menu.rs
 msgid "{n} hour"
 msgid_plural "{n} hours"
 msgstr[0] "{n} ساعت"
@@ -10889,7 +11851,7 @@ msgid_plural "{n} mins ago"
 msgstr[0] "{n} دقیقه پیش"
 msgstr[1] "{n} دقیقه پیش"
 
-#: crates/yapfast-iced/src/person_menu.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/person_menu.rs
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} دقیقه"
@@ -10906,6 +11868,12 @@ msgid "{n} more Boost to reach {0}."
 msgid_plural "{n} more Boosts to reach {0}."
 msgstr[0] "برای رسیدن به {0} به {n} تقویت دیگر نیاز است."
 msgstr[1] "برای رسیدن به {0} به {n} تقویت دیگر نیاز است."
+
+#: crates/yapfast-iced/src/events.rs
+msgid "{n} more person is interested."
+msgid_plural "{n} more people are interested."
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/yapfast-iced/src/profile/look.rs
 msgid "{n} Mutual Friend"
@@ -10931,13 +11899,19 @@ msgid_plural "{n} other active threads"
 msgstr[0] "{n} رشته‌گفتگوی فعال دیگر"
 msgstr[1] "{n} رشته‌گفتگوی فعال دیگر"
 
+#: crates/yapfast-iced/src/events.rs
+msgid "{n} person is interested"
+msgid_plural "{n} people are interested"
+msgstr[0] ""
+msgstr[1] ""
+
 #: crates/yapfast-iced/src/search.rs
 msgid "{n} Result"
 msgid_plural "{n} Results"
 msgstr[0] "{n} نتیجه"
 msgstr[1] "{n} نتیجه"
 
-#: crates/yapfast-iced/src/person_menu.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/person_menu.rs
 msgid "{n} second"
 msgid_plural "{n} seconds"
 msgstr[0] "{n} ثانیه"
@@ -10954,6 +11928,12 @@ msgid "{n} slot available"
 msgid_plural "{n} slots available"
 msgstr[0] "{n} جایگاه خالی"
 msgstr[1] "{n} جایگاه خالی"
+
+#: crates/yapfast-iced/src/channel_settings.rs
+msgid "{n} user"
+msgid_plural "{n} users"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/yapfast-iced/src/polls.rs
 msgid "{n} vote"
@@ -11005,6 +11985,10 @@ msgstr "{} اینجا هستند."
 msgid "{} are in the call."
 msgstr "{} در تماس هستند."
 
+#: crates/yapfast-iced/src/stream_request.rs
+msgid "{} asked you to stream"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "{} Boosts"
 msgstr "{} افزایش"
@@ -11044,6 +12028,10 @@ msgstr "{} فریم در ثانیه"
 #: crates/yapfast-iced/src/status.rs
 msgid "{} hr"
 msgstr "{} ساعت"
+
+#: crates/yapfast-iced/src/events.rs
+msgid "{} Interested"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "{} is calling"

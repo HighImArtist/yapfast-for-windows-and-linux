@@ -38,6 +38,8 @@ pub enum Layer {
     NewDm,
     Poll,
     LinkDialog,
+    /// A server's events, and the dialogs that make and change them.
+    Events,
     /// A server's Server Boosts dialog.
     Boosts,
     /// What this version brought, over Settings when About opened it.
@@ -84,7 +86,7 @@ pub enum Layer {
 }
 
 /// Every layer, in the order they take keys and Escape.
-const LAYERS: [Layer; 48] = [
+const LAYERS: [Layer; 49] = [
     Layer::Inbox,
     Layer::Mfa,
     Layer::ManageAccounts,
@@ -117,6 +119,8 @@ const LAYERS: [Layer; 48] = [
     Layer::Suppress,
     Layer::PluginDialog,
     Layer::Menu,
+    // Its events' menus and questions open over it.
+    Layer::Events,
     Layer::CallPopup,
     Layer::ClipFull,
     Layer::FullCall,
@@ -189,6 +193,7 @@ impl Layer {
                 | Layer::NewDm
                 | Layer::Poll
                 | Layer::LinkDialog
+                | Layer::Events
                 | Layer::Boosts
                 | Layer::WhatsNew
                 | Layer::ServerDialog
@@ -275,6 +280,7 @@ impl Layer {
                 | Layer::Switcher
                 | Layer::ServerDialog
                 | Layer::LinkDialog
+                | Layer::Events
                 | Layer::SearchFilters
                 | Layer::HeaderPopover
                 | Layer::Search
@@ -301,10 +307,11 @@ impl App {
             Layer::NewDm => state.new_dm.is_some(),
             Layer::Poll => state.poll_draft.is_some(),
             Layer::LinkDialog => crate::link_dialogs::is_open(state),
+            Layer::Events => crate::events::is_open(state),
             Layer::Boosts => self.sidebar.boosts_open,
             Layer::WhatsNew => self.whats_new.is_some(),
             Layer::SearchFilters => crate::search_filters::is_open(self),
-            Layer::ServerDialog => crate::server_dialogs::is_open(state),
+            Layer::ServerDialog => crate::server_dialogs::is_open(&self.server_dialogs, state),
             Layer::StatusEditor => state.status_editor.is_some(),
             Layer::AccountPopover => self.status.popover.is_some(),
             Layer::HeaderPopover => crate::header_popovers::popover_open(self),
@@ -524,8 +531,17 @@ impl App {
             && !modifiers.alt()
             && key.as_ref() == keyboard::Key::Character("t")
         {
-            self.turn_package_off();
-            return Task::none();
+            // With no package to turn off it's Discord's key for a group.
+            if self.turn_package_off() {
+                return Task::none();
+            }
+            return crate::shortcuts::update(self, crate::shortcuts::Shortcut::NewGroup);
+        }
+        if named == Some(key::Named::Escape)
+            && modifiers.is_empty()
+            && let Some(declined) = self.decline_call()
+        {
+            return declined;
         }
         // The inbox's Unreads tab's list keys, while it shows; its other
         // keys go on to the composer as before.
@@ -563,6 +579,10 @@ impl App {
             return iced::clipboard::write(copied);
         }
         if named == Some(key::Named::Escape) {
+            // With Shift it marks the server read: a shortcut's.
+            if modifiers.shift() {
+                return Task::none();
+            }
             return self.escape();
         }
         crate::composer::type_anywhere(self, &key, modifiers, typed)
@@ -591,6 +611,10 @@ impl App {
             (Layer::LinkDialog, _) => {
                 let mut cx = crate::ctx::cx!(self);
                 self.link_dialogs.key(named, &mut cx)
+            }
+            (Layer::Events, _) => {
+                let mut cx = crate::ctx::cx!(self);
+                self.events.key(named, &mut cx)
             }
             (Layer::ServerDialog, _) => {
                 let mut cx = crate::ctx::cx!(self);
@@ -629,8 +653,21 @@ impl App {
         }
     }
 
+    /// Escape declines a call that rings before it closes anything, as in
+    /// Discord.
+    fn decline_call(&mut self) -> Option<Task<Message>> {
+        let ringing = crate::call::ringing(self.client.state()).next()?.id.clone();
+        Some(crate::call::update(
+            self,
+            crate::call::Event::Answer(ringing, false),
+        ))
+    }
+
     /// Escape where nothing else took it: the first open thing it closes.
     pub fn escape(&mut self) -> Task<Message> {
+        if let Some(declined) = self.decline_call() {
+            return declined;
+        }
         let first = self.layers().find(|layer| layer.closes_on_escape());
         match first {
             Some(layer) => self.shut(layer),
@@ -789,6 +826,7 @@ impl App {
             | Layer::Viewer
             | Layer::Switcher
             | Layer::LinkDialog
+            | Layer::Events
             | Layer::ServerDialog
             | Layer::PersonDialog => Task::none(),
             #[cfg(not(feature = "plugins"))]

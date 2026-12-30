@@ -401,6 +401,85 @@ fn a_deadline_is_fired_again_while_the_call_is_still_out() {
     harness.finish();
 }
 
+/// The watchdog drops an idle instance outside its lock. A shutdown that comes
+/// during the drop has to be noticed when it is over, or the helper never ends.
+#[test]
+fn a_shutdown_during_an_idle_eviction_is_noticed() {
+    let harness = Harness::new(Config {
+        workers: 1,
+        idle_after: Duration::from_millis(40),
+        budget_bytes: BUDGET,
+    });
+    let a = plugin("a");
+    harness.hold_drop(&a);
+    harness.live(&a, 1, 256);
+    harness.wait_log("evict:com.example.a");
+
+    let fake = Arc::clone(&harness.fake);
+    let (done, finished) = std::sync::mpsc::channel();
+    let closing = thread::spawn(move || {
+        harness.finish();
+        let _ = done.send(());
+    });
+    // Long enough for the shutdown to have told a watchdog that isn't waiting.
+    thread::sleep(Duration::from_millis(150));
+    *lock(&fake.holding_drop) = None;
+    fake.dropped.notify_all();
+    finished
+        .recv_timeout(PATIENCE)
+        .expect("the shutdown ends once the drop is over");
+    closing.join().expect("the helper finishes");
+}
+
+/// The same for a call that starts during the drop: its deadline is held to,
+/// where a watchdog that missed it would let the guest run on.
+#[test]
+fn a_call_that_starts_during_an_idle_eviction_keeps_its_deadline() {
+    let harness = Harness::new(Config {
+        workers: 1,
+        idle_after: Duration::from_millis(40),
+        budget_bytes: BUDGET,
+    });
+    let a = plugin("a");
+    let b = plugin("b");
+    harness.hold_drop(&a);
+    harness.live(&a, 1, 256);
+    harness.wait_log("evict:com.example.a");
+    harness.live(&b, 2, 256);
+
+    // Far past the 25 ms a typing hook has.
+    harness.sleep(Duration::from_millis(500));
+    harness.send(Message::Hook {
+        blockers: vec![],
+        id: 3,
+        chain: vec![b],
+        request: HookRequest {
+            hook: HookKind::TypingPreSend,
+            subject: HookSubject::Draft(Draft {
+                room: "room-1".into(),
+                body: "hi".into(),
+                reply_to: None,
+                attachments: Vec::new(),
+                reply_ping: None,
+                ..Default::default()
+            }),
+        },
+    });
+    harness.wait_log("hook:com.example.b");
+    harness.release_drop();
+    harness.wait_until(|reports| {
+        reports
+            .iter()
+            .any(|report| matches!(report, FromHelper::HookDone { .. }))
+    });
+    assert!(
+        harness.saw_log("cancel:com.example.b"),
+        "the late call is cancelled: {:?}",
+        harness.log()
+    );
+    harness.finish();
+}
+
 #[test]
 fn three_traps_in_a_window_suspend_a_plugin() {
     let harness = Harness::new(config(1));

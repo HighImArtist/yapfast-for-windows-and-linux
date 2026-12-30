@@ -780,6 +780,7 @@ pub(crate) fn turns(
     stop: &AtomicBool,
 ) {
     let mut logged = Instant::now();
+    let mut gain = volume.get();
     while !stop.load(Ordering::Relaxed) {
         // What came since the last turn, without waiting for more.
         for frame in sounds.try_iter() {
@@ -799,9 +800,11 @@ pub(crate) fn turns(
             Turn::Play { at, samples, of } => {
                 // `turn` keeps the range inside `pcm`.
                 let out = &mut playout.pcm[at..at + samples * CHANNELS];
+                let to = towards(gain, volume.get(), samples);
                 if of != Played::Silence {
-                    scale(out, volume.get());
+                    glide(out, gain, to);
                 }
+                gain = to;
                 // The device paces the turn: this waits out the sound it
                 // queued, or, with no device, as long as that sound would
                 // have played.

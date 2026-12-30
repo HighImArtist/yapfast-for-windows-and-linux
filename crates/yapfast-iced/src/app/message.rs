@@ -123,6 +123,8 @@ pub enum Message {
     Day,
     /// The composer's and the inline edit's fields, bars and buttons.
     Write(crate::composer::Event),
+    /// A dictionary for the message fields, or a word's corrections.
+    Spelling(crate::spell::Event),
     /// The expression picker: opened for the composer, the edit or a
     /// reaction on a tab, and what's done in it.
     OpenPicker(Target, crate::picker::Tab),
@@ -234,6 +236,8 @@ pub enum Message {
     /// (`server_dialogs.rs`).
     ServerDialog(crate::server_dialogs::Event),
     LinkDialog(crate::link_dialogs::Event),
+    /// A server's events, and the dialogs that make and change them.
+    ServerEvents(crate::events::Event),
     ChannelSettings(crate::channel_settings::Event),
     Status(crate::status::Event),
     Switcher(crate::switcher::Event),
@@ -252,6 +256,9 @@ pub enum Message {
     Fold(crate::pane_fold::Event),
     Modal(crate::bot_modal::Event),
     Forum(crate::forum::Event),
+    /// The page in place of a channel with spoilers, or an age-restricted
+    /// one.
+    Gate(crate::gates::Event),
     BrowseChannels(crate::browse_channels::Event),
     Onboarding(crate::onboarding::Event),
     Search(crate::search::Event),

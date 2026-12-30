@@ -12,6 +12,33 @@ pub enum MenuChoice {
     JoinVoice,
     /// A voice channel's chat, without joining it.
     OpenChat,
+    /// Words under the voice channel this account is in, and taking them
+    /// off another.
+    SetVoiceStatus,
+    ClearVoiceStatus,
+    /// Rings a friend for the DM or group call this account is in, or stops
+    /// ringing them.
+    Ring,
+    StopRinging,
+    /// In a stage channel: this account speaks or goes back to the
+    /// audience, someone is invited to speak or moved to the audience.
+    SpeakOnStage,
+    LeaveStage,
+    InviteToSpeak,
+    MoveToAudience,
+    /// The server's threads and posts that aren't closed; Discord's
+    /// directory of apps.
+    ActiveThreads,
+    AppDirectory,
+    /// The call this account is in on another device goes on here.
+    TransferVoice,
+    /// Someone is let past the server's verification, or no longer.
+    Verify,
+    Unverify,
+    /// Opens their Twitch or YouTube stream in the browser.
+    WatchStream,
+    /// Joins a voice channel without this account's entrance sound.
+    JoinQuietly,
     /// The other person's profile, in a one-to-one DM.
     Profile,
     /// Open the DM with someone, starting it if need be.
@@ -91,6 +118,10 @@ pub enum MenuChoice {
     /// Disable receiving someone's camera video for this account alone,
     /// as a box to tick.
     DisableVideo,
+    /// The code to compare with someone in an end-to-end encrypted call.
+    VerificationCode,
+    /// Ask someone in a voice channel to stream the game they play.
+    AskToStream,
     /// This account's own mute and deafen in the call it's in here.
     SelfMute,
     SelfDeafen,
@@ -138,6 +169,8 @@ pub enum MenuChoice {
     AddToChannelList,
     RemoveFromChannelList,
     UnfollowCategory,
+    /// Ask again before a Discord channel with spoilers shows.
+    RehideSpoilers,
     /// Show every channel of a Discord server, or only those this account
     /// follows; a checkbox.
     ShowAllChannels,
@@ -145,6 +178,14 @@ pub enum MenuChoice {
     /// category; make a category.
     CreateChannel,
     CreateCategory,
+    /// Make a scheduled event in a Discord server.
+    CreateEvent,
+    /// A Discord server's numbers, on Discord's site.
+    ServerInsights,
+    /// Pause a Discord server's invites and DMs for a while; the second
+    /// while they are.
+    SecurityActions,
+    EditSecurityActions,
     /// Change a Discord channel or category, copy a channel, or delete one.
     EditChannel,
     DuplicateChannel,
@@ -195,6 +236,8 @@ pub enum MenuChoice {
     /// Show a Discord server's boosts, as its Server Boosts row does; first
     /// in its header's dropdown, as in Discord's client.
     ServerBoost,
+    /// Wear the tag the server offers.
+    ServerTag,
 }
 
 /// How long [`MenuChoice::Mute`] mutes for, as Discord's client offers.
@@ -279,6 +322,10 @@ impl AppState {
         if !me && self.can_message(user) {
             choices.push(MenuChoice::Message);
         }
+        choices.extend(self.ring_choice(user));
+        if !me && self.stream_of(user).is_some() {
+            choices.push(MenuChoice::WatchStream);
+        }
         // Matrix IDs start with `@`; Discord user ids are numbers.
         if !me && !self.preview && !user.starts_with('@') && self.discord_user.is_some() {
             let blocked = self.is_blocked(user);
@@ -300,6 +347,40 @@ impl AppState {
             choices.push(MenuChoice::CopyId);
         }
         choices
+    }
+
+    /// The page of the stream someone's activity tells of.
+    #[cfg(feature = "discord")]
+    pub(super) fn stream_of(&self, user: &str) -> Option<String> {
+        self.doing(user)
+            .find_map(|activity| activity.stream().map(str::to_owned))
+    }
+
+    #[cfg(not(feature = "discord"))]
+    pub(super) fn stream_of(&self, _: &str) -> Option<String> {
+        None
+    }
+
+    /// Ringing a friend for the DM or group call this account is in, as
+    /// Discord's menus offer it: while they aren't in it, or to stop it.
+    pub(super) fn ring_choice(&self, user: &str) -> Option<MenuChoice> {
+        let here = self.voice.room.as_deref().filter(|_| self.voice.active())?;
+        let call = self
+            .rooms
+            .iter()
+            .find(|room| room.direct && room.id == here)?;
+        let invited = call.person.as_deref() == Some(user)
+            || call.recipients.iter().any(|recipient| recipient == user);
+        let friend = self.friends.iter().any(|friend| friend.id == user);
+        if !friend || !invited || !self.discord_online {
+            return None;
+        }
+        let among = |people: &[chat::VoicePerson]| people.iter().any(|person| person.id == user);
+        if among(&call.ringing) {
+            Some(MenuChoice::StopRinging)
+        } else {
+            (!among(&call.people)).then_some(MenuChoice::Ring)
+        }
     }
 
     /// Whether Yapfast can open a DM with someone: one that's listed, or a new
@@ -377,6 +458,10 @@ impl AppState {
             && !self.preview
             && self.discord_user.is_some();
         if discord && let Some(person) = &room.person {
+            choices.extend(self.ring_choice(person));
+            if self.stream_of(person).is_some() {
+                choices.push(MenuChoice::WatchStream);
+            }
             choices.push(MenuChoice::AddNote);
             let friend = self.friends.iter().find(|friend| &friend.id == person);
             match friend.map(|friend| friend.nickname.is_some()) {
@@ -560,6 +645,7 @@ impl Application {
         {
             return vec![];
         }
+        self.note_server(&navigation);
         self.state.navigation = navigation;
         // A room restored records the screen it replaces in the history, so
         // they go once it has.
@@ -593,9 +679,16 @@ impl Application {
         // channel: the conversation last open there doesn't show on the
         // way, so a forum there isn't read. Showing it notes the history.
         if let Some(navigation) = navigation {
+            self.note_server(&navigation);
             self.state.navigation = navigation;
         }
         self.select_showing(id, chat)
+    }
+
+    fn note_server(&mut self, navigation: &Navigation) {
+        if let Navigation::Server(id) = navigation {
+            self.state.last_server = Some(id.clone());
+        }
     }
 
     /// Opens the quick switcher with nothing searched for, unless a dialog
@@ -930,6 +1023,57 @@ impl Application {
         })]
     }
 
+    /// Chooses someone, whose name typed to find them then goes, as in
+    /// Discord's New Message.
+    pub(super) fn choose_new_dm(&mut self, contact: Contact) -> Vec<Effect> {
+        let Some(new_dm) = self
+            .state
+            .new_dm
+            .as_mut()
+            .filter(|new_dm| !new_dm.starting && contact.discord)
+        else {
+            return vec![];
+        };
+        new_dm.error = None;
+        if let Some(at) = new_dm
+            .chosen
+            .iter()
+            .position(|person| person.id == contact.id)
+        {
+            new_dm.chosen.remove(at);
+            return vec![];
+        }
+        if new_dm.full() {
+            return vec![];
+        }
+        new_dm.chosen.push(contact);
+        if new_dm.query.is_empty() {
+            return vec![];
+        }
+        self.dispatch(Action::NewDmQuery(String::new()))
+    }
+
+    pub(super) fn create_new_dm(&mut self) -> Vec<Effect> {
+        let Some(new_dm) = self.state.new_dm.as_mut().filter(|new_dm| !new_dm.starting) else {
+            return vec![];
+        };
+        match new_dm.chosen.as_slice() {
+            [] => vec![],
+            [person] => {
+                let person = person.clone();
+                self.start_dm(person)
+            }
+            people => {
+                let users = people.iter().map(|person| person.id.clone()).collect();
+                new_dm.starting = true;
+                new_dm.error = None;
+                vec![Effect::Backend(Command::Discord(
+                    DiscordCommand::AddToGroup { room: None, users },
+                ))]
+            }
+        }
+    }
+
     pub(super) fn load_pictures(&mut self, urls: Vec<String>) -> Vec<Effect> {
         // A marketplace row's icon is in the catalog's own bytes, not on a
         // server: it is decoded here, and only the rows on screen ask for it.
@@ -1019,7 +1163,7 @@ impl Application {
 
     /// Selects a room; with `chat`, a voice channel shows its chat rather
     /// than its call.
-    fn select_showing(&mut self, id: String, chat: bool) -> Vec<Effect> {
+    pub(super) fn select_showing(&mut self, id: String, chat: bool) -> Vec<Effect> {
         // A thread beside the channel goes when another room shows. A room a
         // plugin shows beside stays, unless it's the one that shows.
         let changes = self.state.selected.as_ref() != Some(&id)
@@ -1061,6 +1205,8 @@ impl Application {
         let chat = chat && room.voice_chat();
         let voice_room = room.voice && !chat;
         let locked = room.locked;
+        // Behind a gate it loads nothing, and nothing of it is read.
+        let gated = !voice_room && !locked && self.gate(&id).is_some();
         let forum = room.forum;
         // Where the "New" divider goes, from before showing the room reads it.
         let read_marker = (room.unread > 0 || room.mentions > 0)
@@ -1130,6 +1276,7 @@ impl Application {
         // A voice channel's call leaves its chat's messages for later.
         if !self.state.preview
             && !voice_room
+            && !gated
             && let Some(index) = self.shown.iter().position(|shown| shown.room == id)
         {
             let shown = self.shown.remove(index);
@@ -1170,6 +1317,9 @@ impl Application {
                 self.state.members = Some(Ok(Arc::new(preview_members(&id))));
             }
         } else if voice_room {
+            effects.push(Effect::Backend(Command::CloseRoom));
+        } else if gated {
+            self.state.room_ready = true;
             effects.push(Effect::Backend(Command::CloseRoom));
         } else if forum && !locked {
             // Its posts show in place of messages, which it has none of.

@@ -305,8 +305,9 @@ pub fn refocus(app: &App) -> Task<Message> {
     // A screen or dialog over the window keeps the keys itself.
     if app.server_screen.is_open()
         || app.channel_screen.is_open()
-        || crate::server_dialogs::is_open(app.client.state())
+        || crate::server_dialogs::is_open(&app.server_dialogs, app.client.state())
         || crate::link_dialogs::is_open(app.client.state())
+        || crate::events::is_open(app.client.state())
     {
         return Task::none();
     }
@@ -434,10 +435,12 @@ fn field_event(app: &mut App, which: Writing, event: field::Event) -> Task<Messa
     }
     match event {
         field::Event::Edited(text, caret) => {
+            app.spelling.typing = Some((which, caret));
             edited(app, which, text, caret);
-            Task::none()
+            crate::spell::wake(app)
         }
         field::Event::Moved(caret) => {
+            app.spelling.typing = None;
             let text = writing(app.ctx(), which).text();
             crate::suggest::caret_moved(app, which, &text, caret);
             Task::none()
@@ -474,6 +477,10 @@ fn field_event(app: &mut App, which: Writing, event: field::Event) -> Task<Messa
             if app.server_screen.is_open() || app.channel_screen.is_open() {
                 return Task::none();
             }
+            // With Shift it marks the server read: a shortcut's.
+            if app.modifiers.shift() {
+                return Task::none();
+            }
             // Escape in the thread's composer cancels its reply first.
             if which == Writing::Aside && app.client.state().aside_compose().is_some() {
                 return crate::thread::update(app, crate::thread::Event::CancelReply);
@@ -501,50 +508,7 @@ fn field_event(app: &mut App, which: Writing, event: field::Event) -> Task<Messa
             crate::picker::open_picker(app, Target::Composer, Tab::Gifs)
         }
         field::Event::Gifs => Task::none(),
-        field::Event::Menu(at) => {
-            let row = MenuRow::new;
-            let mut rows = Vec::new();
-            if writing(app.ctx(), which).selection().is_some() {
-                rows.push(row(
-                    MenuAct::Field(which, MenuEdit::Cut),
-                    tr("Cut"),
-                    Icon::Scissors,
-                ));
-                rows.push(row(
-                    MenuAct::Field(which, MenuEdit::Copy),
-                    tr("Copy"),
-                    Icon::Copy,
-                ));
-            }
-            rows.push(row(
-                MenuAct::Field(which, MenuEdit::Paste),
-                tr("Paste"),
-                Icon::Paste,
-            ));
-            rows.push(row(
-                MenuAct::Field(which, MenuEdit::PastePlain),
-                tr("Paste as Plain Text"),
-                Icon::Paste,
-            ));
-            rows.push(row(
-                MenuAct::Field(which, MenuEdit::SelectAll),
-                tr("Select All"),
-                Icon::TextSelect,
-            ));
-            // What plugins add to the composer's menu.
-            #[cfg(feature = "plugins")]
-            if which == Writing::Draft
-                && let Some(room) = app.client.state().selected.clone()
-            {
-                rows.extend(crate::plugins_ui::rows_here(
-                    app,
-                    yapfast_core::plugins::ui::Target::Composer,
-                    &room,
-                ));
-            }
-            app.win.menu = Some(Menu::new(at, rows).width(crate::menus::FIELD_WIDTH));
-            operation::focus(NOBODY)
-        }
+        field::Event::Menu(at) => crate::spell::menu(app, which, at),
         // Up in an empty composer edits the last message of one's own: the
         // core's rule, which leaves Up to a command being written.
         field::Event::UpFromEmpty => {
@@ -573,6 +537,46 @@ fn field_event(app: &mut App, which: Writing, event: field::Event) -> Task<Messa
             Task::none()
         }
     }
+}
+
+/// A field's right-click menu at `at`, with `corrections` for the misspelt
+/// word clicked.
+pub fn open_menu(
+    app: &mut App,
+    which: Writing,
+    at: iced::Point,
+    corrections: Vec<String>,
+) -> Task<Message> {
+    let row = |edit, label, icon| MenuRow::new(MenuAct::Field(which, edit), label, icon);
+    let mut rows = crate::spell::rows(app, which, corrections);
+    let first = rows.len();
+    if writing(app.ctx(), which).selection().is_some() {
+        rows.push(row(MenuEdit::Cut, tr("Cut"), Icon::Scissors).hint("Ctrl+X"));
+        rows.push(row(MenuEdit::Copy, tr("Copy"), Icon::Copy).hint("Ctrl+C"));
+    }
+    rows.push(row(MenuEdit::Paste, tr("Paste"), Icon::Paste).hint("Ctrl+V"));
+    rows.push(row(
+        MenuEdit::PastePlain,
+        tr("Paste as Plain Text"),
+        Icon::Paste,
+    ));
+    rows.push(row(MenuEdit::SelectAll, tr("Select All"), Icon::TextSelect));
+    if first > 0 {
+        rows[first].separated = true;
+    }
+    // What plugins add to the composer's menu.
+    #[cfg(feature = "plugins")]
+    if which == Writing::Draft
+        && let Some(room) = app.client.state().selected.clone()
+    {
+        rows.extend(crate::plugins_ui::rows_here(
+            app,
+            yapfast_core::plugins::ui::Target::Composer,
+            &room,
+        ));
+    }
+    app.win.menu = Some(Menu::new(at, rows).width(crate::menus::FIELD_WIDTH));
+    operation::focus(NOBODY)
 }
 
 /// Ctrl+V and the menu's Paste: in the channel's composer, the thread
@@ -649,6 +653,13 @@ fn plus(app: &mut App) -> Task<Message> {
             check: crate::controls::Check::None,
             ..MenuRow::new(MenuAct::Upload, tr("Upload a File"), Icon::File)
         });
+        if look.attach && !app.composer.draft.is_empty() && state.command_draft().is_none() {
+            rows.push(MenuRow::new(
+                MenuAct::Write(Writing::Draft, crate::spell::Act::AsFile),
+                tr("Upload your message as a file"),
+                Icon::File,
+            ));
+        }
     }
     if app.client.app.can_start_threads() {
         rows.push(MenuRow {
@@ -665,6 +676,20 @@ fn plus(app: &mut App) -> Task<Message> {
             check: crate::controls::Check::None,
             ..MenuRow::new(MenuAct::NewPoll, tr("Create Poll"), Icon::ChartBar)
         });
+    }
+    if look.enabled && app.client.app.can_use_apps() {
+        rows.push(MenuRow::new(
+            MenuAct::Write(Writing::Draft, crate::spell::Act::UseApps),
+            tr("Use Apps"),
+            Icon::Slash,
+        ));
+    }
+    if look.enabled && app.client.app.can_record_voice_messages() {
+        rows.push(MenuRow::new(
+            MenuAct::Write(Writing::Draft, crate::spell::Act::RecordVoice),
+            tr("Record Voice Message"),
+            Icon::Mic,
+        ));
     }
     // What plugins add to the attach menu.
     #[cfg(feature = "plugins")]
@@ -1034,7 +1059,10 @@ pub fn composer_look(ctx: crate::ctx::Ctx<'_>) -> Look {
         hint,
         request,
         attach: state.can_attach(),
-        plus: ctx.app.can_start_threads() || ctx.app.can_create_polls(),
+        plus: ctx.app.can_start_threads()
+            || ctx.app.can_create_polls()
+            || ctx.app.can_use_apps()
+            || ctx.app.can_record_voice_messages(),
     }
 }
 
@@ -1380,7 +1408,8 @@ fn composer_box<'a>(ctx: crate::ctx::Ctx<'a>, look: &Look) -> Element<'a, Messag
     .focus_messages()
     .tabs(commanding)
     .empty_edges(!commanding)
-    .suggesting(crate::suggest::suggesting(ctx, Writing::Draft));
+    .suggesting(crate::suggest::suggesting(ctx, Writing::Draft))
+    .misspelt(crate::spell::marked(ctx, Writing::Draft), theme.danger);
     // Always in a column after the same kind of widget, so the field
     // keeps its state (the keys) as the pills come and go.
     let pills = crate::commands::command_pills(ctx);
@@ -1489,6 +1518,20 @@ fn composer_box<'a>(ctx: crate::ctx::Ctx<'a>, look: &Look) -> Element<'a, Messag
             COMPOSER_GLYPH,
             tint(Tab::Emoji),
             opens(Tab::Emoji),
+        )));
+    }
+    if ctx.layout.prefs.send_button {
+        let sends = look.enabled && (state.can_send() || commanding);
+        buttons = buttons.push(lift(composer_button(
+            ctx,
+            Icon::Send,
+            tr("Send Message"),
+            20,
+            if sends { theme.accent } else { theme.secondary },
+            sends.then_some(Message::Write(Event::Field(
+                Writing::Draft,
+                field::Event::Send,
+            ))),
         )));
     }
     let recording = state

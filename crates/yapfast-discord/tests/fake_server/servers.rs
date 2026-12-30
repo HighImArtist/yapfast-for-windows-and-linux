@@ -947,11 +947,11 @@ async fn changes_channel_permissions_as_discords_client_does() {
     .await;
 
     // Only what she holds herself, as Discord checks.
-    let webhooks = Overwrite {
-        allow: permission::MANAGE_WEBHOOKS,
+    let admin = Overwrite {
+        allow: permission::ADMINISTRATOR,
         ..allowed.clone()
     };
-    assert!(discord.put_overwrites(general, &[webhooks]).await.is_err());
+    assert!(discord.put_overwrites(general, &[admin]).await.is_err());
 
     discord.delete_overwrite(general, crew).await.unwrap();
     snapshot_where(discord, |known| overwrites(known) == Some(vec![])).await;

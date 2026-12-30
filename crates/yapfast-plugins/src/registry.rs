@@ -15,6 +15,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
+use std::time::Instant;
 
 use yapfast_plugin_api::capability::{Capability, Permissions};
 use yapfast_plugin_api::event::{EventEnvelope, EventKind, SubscriptionFilter};
@@ -96,6 +97,8 @@ pub struct Entry {
     /// failed to verify is not running.
     pub enabled: bool,
     pub status: PluginStatus,
+    /// Set while it stays down after failing again and again: see [`Down`].
+    pub down: Option<Down>,
     pub subscriptions: Subscriptions,
     /// Its verified module, or nothing when it has no `.js` or the file didn't
     /// check out. An entry without one contributes no events and no hooks: there
@@ -108,7 +111,33 @@ pub struct Entry {
     pub log: VecDeque<LogRecord>,
 }
 
+/// How long a plugin that kept failing stays down, whatever would wake it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Down {
+    /// Until the person turns it on again, or another version comes: its own
+    /// code failed.
+    UntilTurnedOn,
+    /// Until this moment: it was too slow, which a busy computer alone can make
+    /// of a healthy plugin.
+    Until(Instant),
+}
+
+impl Down {
+    fn holds(self) -> bool {
+        match self {
+            Down::UntilTurnedOn => true,
+            Down::Until(end) => Instant::now() < end,
+        }
+    }
+}
+
 impl Entry {
+    /// Whether something that would wake it may: it is on, and not down after
+    /// failing again and again.
+    pub fn wakes(&self) -> bool {
+        self.enabled && !self.down.is_some_and(Down::holds)
+    }
+
     /// Whether this plugin can be woken at all.
     pub fn runs(&self) -> bool {
         self.enabled && self.module.is_some()
@@ -320,6 +349,7 @@ impl Registry {
                     subscriptions: Subscriptions::of(&manifest),
                     enabled,
                     status,
+                    down: None,
                     module,
                     manifest,
                     topics: BTreeSet::new(),
@@ -371,6 +401,7 @@ impl Registry {
         for id in &turning {
             if let Some(entry) = self.entries.get_mut(id) {
                 entry.enabled = on;
+                entry.down = None;
                 entry.status = if !on {
                     PluginStatus::Installed
                 } else if entry.module.is_some() {
@@ -571,6 +602,13 @@ impl Registry {
     pub fn set_status(&mut self, plugin: &PluginId, status: PluginStatus) {
         if let Some(entry) = self.entries.get_mut(plugin) {
             entry.status = status;
+        }
+    }
+
+    /// Keeps a plugin that failed again and again down.
+    pub fn keep_down(&mut self, plugin: &PluginId, down: Down) {
+        if let Some(entry) = self.entries.get_mut(plugin) {
+            entry.down = Some(down);
         }
     }
 
@@ -810,6 +848,7 @@ mod tests {
             subscriptions: Subscriptions::of(&manifest),
             enabled: true,
             status: PluginStatus::Enabled,
+            down: None,
             module: Some(Module::stub()),
             manifest,
             topics: BTreeSet::new(),

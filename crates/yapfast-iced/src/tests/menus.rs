@@ -5,6 +5,8 @@
 //! invite someone to, the choices that ask first, and a server's events
 //! menu.
 
+use std::sync::Arc;
+
 use iced::{
     Point, Rectangle, Settings,
     keyboard::{self, key},
@@ -15,8 +17,8 @@ use yapfast_core::{
         Action, MUTE_TIMES, Navigation, member_server, member_server_owned, with_clubs, with_vanity,
     },
     chat::{
-        Command, DiscordCommand, Event, MemberChange, Muting, NotificationChange, NotifyLevel,
-        ProfileRole,
+        ChatMessage, Command, DiscordCommand, Event, MemberChange, Muting, NotificationChange,
+        NotifyLevel, ProfileRole,
     },
     yapfast_discord::ready,
 };
@@ -208,6 +210,7 @@ fn a_servers_menu_shows_and_changes_its_notifications() {
         labels(&app),
         [
             "Server Boost",
+            "App Directory",
             "Notification Settings",
             "Privacy Settings",
             "Edit Per-server Profile",
@@ -523,6 +526,141 @@ fn a_members_roles_tick_in_place_and_invite_to_server_lists_the_servers() {
     );
 }
 
+/// Roles is on the menu a right click opens on someone, wherever they
+/// show: in the member list, on their name and their picture in the chat,
+/// in a voice channel's list and on a call's tile, the last two also while
+/// a DM or another server is open.
+#[test]
+fn a_right_click_on_someone_offers_their_roles_wherever_they_show() {
+    use crate::call::stage::Focus;
+    let lounge = "discord:10:12";
+    let start = |roles: &[&str]| {
+        let (mut app, folder) = preview();
+        let mut core = member_server(roles);
+        with_clubs(&mut core);
+        app.client.app = core;
+        // Signed in, so the window shows the workspace.
+        app.client.app.state.account = Some("1".into());
+        super::change(&mut app, |state| {
+            state.room_ready = true;
+            state.messages = Arc::new(vec![Arc::new(ChatMessage {
+                item: "d:50".into(),
+                id: "d:50".into(),
+                sender: "discord:4".into(),
+                author: "Dave".into(),
+                body: "Hello from Dave".into(),
+                ..Default::default()
+            })]);
+        });
+        (app, folder)
+    };
+    // Every "Dave" in the window, from left to right: in the voice
+    // channel's list, over his message and in the member list.
+    let daves = |app: &App| -> Vec<Point> {
+        let mut ui = Simulator::with_size(Settings::default(), app.shell.frame, app.view());
+        let mut found = Vec::new();
+        let _ = ui.find(|candidate: Candidate<'_>| {
+            if let Candidate::Text {
+                content: "Dave",
+                visible_bounds: Some(bounds),
+                ..
+            } = candidate
+            {
+                found.push(bounds.center());
+            }
+            None::<()>
+        });
+        found.sort_by(|a, b| a.x.total_cmp(&b.x));
+        found
+    };
+    let right_click = |app: &mut App, at: Point| {
+        use iced::mouse::{Button, Event as Mouse};
+        app.win.menu = None;
+        interact(app, |ui| {
+            ui.point_at(at);
+            ui.simulate([
+                iced::Event::Mouse(Mouse::CursorMoved { position: at }),
+                iced::Event::Mouse(Mouse::ButtonPressed(Button::Right)),
+                iced::Event::Mouse(Mouse::ButtonReleased(Button::Right)),
+            ]);
+        });
+    };
+    let offered = |app: &App| {
+        [
+            ("Crew".to_owned(), Check::Box(true)),
+            ("Wardens".to_owned(), Check::Box(false)),
+        ] == submenu(app, "Roles")[..]
+    };
+    // Wardens given from the open menu goes to the server they're in.
+    let give = |app: &mut App| {
+        app.client.sent.clear();
+        let roles = index(app, "Roles");
+        let _ = app.update(Message::Menu(crate::menus::Event::Choose(roles)));
+        let _ = app.update(Message::Menu(crate::menus::Event::SubChoose(1)));
+        assert_eq!(role_changes(app), [("4".into(), "60".into(), true)]);
+    };
+
+    let (mut app, _folder) = start(&["30"]);
+    let places = daves(&app);
+    let [listed, wrote, member] = places[..] else {
+        panic!("Dave in the voice list, the chat and the member list: {places:?}");
+    };
+    let picture = wrote - iced::Vector::new(50.0, -8.0);
+    for (place, at) in [
+        ("the voice channel's list", listed),
+        ("his name in the chat", wrote),
+        ("his picture in the chat", picture),
+        ("the member list", member),
+    ] {
+        right_click(&mut app, at);
+        assert!(app.win.menu.is_some(), "{place}");
+        assert!(offered(&app), "{place}");
+    }
+
+    // In a call, whatever is open: his tile and his row.
+    type Open = (&'static str, fn(&mut App));
+    let open: [Open; 3] = [
+        ("the call's own server", |_| {}),
+        ("another server", |app| {
+            app.client
+                .dispatch(Action::Navigate(Navigation::Server("discord:50".into())));
+            app.client
+                .dispatch(Action::SelectRoom("discord:50:52".into()));
+        }),
+        ("the DMs", |app| {
+            app.client
+                .dispatch(Action::Navigate(Navigation::DirectMessages));
+        }),
+    ];
+    for (place, go) in open {
+        for tile in [false, true] {
+            let (mut app, _folder) = start(&["30"]);
+            super::change(&mut app, |state| {
+                state.voice.phase = yapfast_core::voice::Phase::Connected;
+                state.voice.room = Some(lounge.into());
+            });
+            go(&mut app);
+            let _ = app.sync();
+            let at = Point::new(400.0, 300.0);
+            let (room, user) = (lounge.to_owned(), "4".to_owned());
+            let _ = app.update(Message::Call(if tile {
+                crate::call::Event::TileMenu(room, user, Focus::Person("4".into()), at)
+            } else {
+                crate::call::Event::Person(room, user, at)
+            }));
+            assert!(offered(&app), "tile: {tile}, with {place} open");
+            give(&mut app);
+        }
+    }
+
+    // Without Manage Roles there's no such row anywhere.
+    let (mut app, _folder) = start(&[]);
+    for at in daves(&app) {
+        right_click(&mut app, at);
+        assert!(!labels(&app).iter().any(|label| label == "Roles"));
+    }
+}
+
 /// Dave's card in [`member_server`], with the roles Discord says he has.
 pub(super) fn daves_card(core: yapfast_core::application::Application, roles: &[(&str, &str)]) -> App {
     let (mut app, _folder) = preview();
@@ -739,24 +877,18 @@ fn a_servers_top_shows_its_boost_goal_and_events_as_discords_does() {
     interact(&mut app, |ui| {
         ui.click("1 Event").expect("the events row");
     });
-    assert_eq!(
-        rows(&app),
-        [(
-            "Movie night".to_owned(),
-            "Happening now · Lounge".to_owned(),
-            Check::None
-        )]
-    );
-    // The menu opens under the Events row, over Server Boosts, inside
-    // the sidebar.
-    let menu = app.win.menu.as_ref().expect("the events menu");
-    let top = app.sidebar.top_height();
-    assert!(
-        menu.at.y > top - 60.0 && menu.at.y < top - 32.0,
-        "{:?}",
-        menu.at
-    );
-    let _ = app.update(Message::Menu(crate::menus::Event::Close));
+    // Their own window, which Escape closes.
+    let window = app.client.state().events.as_ref().expect("the events");
+    assert_eq!(window.server, SERVER);
+    for words in ["1 Event", "Create Event", "Movie night", "Lounge"] {
+        assert!(shows(&app, words), "{words}");
+    }
+    assert!(!shows(&app, "Over"), "one that ended isn't there");
+    let _ = app.update(Message::Key(
+        iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+        Default::default(),
+    ));
+    assert!(app.client.state().events.is_none());
     // Server Boosts opens the server's level, its boosts and the perks;
     // Escape closes it.
     interact(&mut app, |ui| {
@@ -823,9 +955,9 @@ fn a_community_without_events_says_so_and_a_server_without_a_bar_shows_none() {
     interact(&mut app, |ui| {
         ui.click("Events").expect("the events row");
     });
-    let menu = app.win.menu.as_ref().expect("the events menu");
-    assert!(menu.rows[0].disabled);
-    assert_eq!(labels(&app), ["No upcoming events"]);
+    for words in ["There are no upcoming events.", "Create Event"] {
+        assert!(shows(&app, words), "{words}");
+    }
 }
 
 #[test]

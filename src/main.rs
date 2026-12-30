@@ -52,6 +52,8 @@ mod tray;
 mod update;
 #[cfg(all(windows, feature = "desktop"))]
 mod window_place;
+#[cfg(all(windows, feature = "desktop"))]
+mod window_scale;
 
 use anyhow::{Context, Result, bail};
 use yapfast_core::{cli, logging, runtime::BackgroundRuntime};

@@ -27,7 +27,7 @@
 use crate::bridge::messages::{AppCall, Notice, PreSend};
 use crate::bridge::tasks::{Spawn, Task};
 use crate::bridge::world::World;
-use crate::registry::{Registry, Subscriptions};
+use crate::registry::{Down, Entry, Registry, Subscriptions};
 use crate::settings;
 use crate::slots::{self, Slot};
 use crate::spawn::{self, Helper, Restarts};

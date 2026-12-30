@@ -160,6 +160,31 @@ fn clicking_someone_sharing_from_outside_a_call_asks_then_watches_once_connected
     assert!(watches(&app.apply(call(Phase::Connected, "lounge", vec![me(), bob]))).is_empty());
 }
 
+/// Discord's keybind for a voice channel joins it, and leaves another call
+/// for it without asking.
+#[test]
+fn a_keybinds_voice_channel_is_joined_without_asking() {
+    let mut app = bob_live_in_lounge();
+    let switch = |app: &mut Application| app.dispatch(Action::SwitchVoiceTo("lounge".into()));
+    assert!(matches!(
+        switch(&mut app).as_slice(),
+        [Effect::Backend(Command::Voice(voice::Command::Join(room)))] if room == "lounge"
+    ));
+    let me = || in_call("@alice:test", true, false);
+    app.apply(call(Phase::Connected, "party-voice", vec![me()]));
+    assert!(matches!(
+        switch(&mut app).as_slice(),
+        [
+            Effect::Backend(Command::Voice(voice::Command::Leave)),
+            Effect::Backend(Command::Voice(voice::Command::Join(room))),
+        ] if room == "lounge"
+    ));
+    assert!(app.state.switch_voice.is_none());
+    // There already, it does nothing.
+    app.apply(call(Phase::Connected, "lounge", vec![me()]));
+    assert!(switch(&mut app).is_empty());
+}
+
 #[test]
 fn clicking_someone_sharing_from_another_call_switches_and_forgets_a_failed_join() {
     let mut app = bob_live_in_lounge();

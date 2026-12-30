@@ -289,10 +289,10 @@ fn factorio_with_buttons() -> yapfast_core::chat::Activity {
     };
     Activity {
         application_id: Some("1400000000000000900".into()),
+        session_id: Some("s1".into()),
         buttons: Some(Box::new(RichButtons {
             list: [button("Join the factory"), button("Mod list")].into(),
             metadata: false,
-            session_id: Some("s1".into()),
         })),
         ..Activity::new(ActivityKind::Playing, "Factorio")
     }

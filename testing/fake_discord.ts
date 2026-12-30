@@ -7588,6 +7588,36 @@ async function api(req: Request, path: string, origin: string): Promise<Response
     return searchPage(url, list.filter(searchFilter(url)).reverse(), (message) => wireMessage(message, origin));
   }
 
+  // Every DM's and group's messages at once, or those of the `channel_ids`
+  // asked for: the tab of messages Discord's desktop client asks for, with
+  // what a search's query string holds in its body. The first answers 202.
+  if (method === "POST" && path === "/users/@me/messages/search/tabs") {
+    const body: any = await req.json().catch(() => ({}));
+    const tab = body.tabs?.messages;
+    if (!tab || Object.keys(body.tabs).length !== 1 || tab.limit !== 25) {
+      return json({ message: "Invalid Form Body", code: 50035 }, 400);
+    }
+    const asked = new URL(url);
+    asked.search = "";
+    for (const [name, value] of Object.entries<any>(tab)) {
+      for (const one of Array.isArray(value) ? value : [value]) asked.searchParams.append(name, String(one));
+    }
+    const open = [...privates.keys()].filter((id) => !privates.get(id)!.request);
+    if (body.channel_ids?.some((id: string) => !open.includes(id))) return notFound("Unknown Channel", 10003);
+    searches.push(`${JSON.stringify(body.channel_ids ?? "all DMs")} ${asked.search.slice(1)}`);
+    if (!indexed.has("@me")) {
+      indexed.add("@me");
+      return stillIndexing();
+    }
+    const found = (body.channel_ids ?? open)
+      .flatMap((id: string) => messages.get(id) ?? [])
+      .filter(searchFilter(asked))
+      .sort((a: Message, b: Message) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
+    const page: any = await searchPage(asked, found, (message) => wireMessage(message, origin)).json();
+    const { analytics_id, doing_deep_historical_index, ...messagesTab } = page;
+    return json({ analytics_id, doing_deep_historical_index, tabs: { messages: messagesTab } });
+  }
+
   // Starting a thread from a message: a public one, or an announcement
   // thread in an announcement channel, with the message's id. Its first
   // message points back at the message, which gains it, and its channel
@@ -8279,6 +8309,10 @@ async function api(req: Request, path: string, origin: string): Promise<Response
       if (before.type === 0) {
         for (const key of ["topic", "nsfw", "rate_limit_per_user"] as const) if (key in body) (edit as any)[key] = body[key];
       }
+      // A voice channel's chat has them too.
+      if (before.type === 2) {
+        for (const key of ["nsfw", "rate_limit_per_user"] as const) if (key in body) (edit as any)[key] = body[key];
+      }
       // A voice channel's user limit (0 for none, to 99) and bitrate (8 to
       // 96 kbps on a server without boosts), as Discord checks them.
       if ("user_limit" in body || "bitrate" in body) {
@@ -8324,6 +8358,10 @@ async function api(req: Request, path: string, origin: string): Promise<Response
         if ("default_forum_layout" in body) {
           if (![0, 1, 2].includes(body.default_forum_layout)) return bad();
           (edit as any).default_forum_layout = body.default_forum_layout;
+        }
+        if ("default_tag_setting" in body) {
+          if (!["match_some", "match_all"].includes(body.default_tag_setting)) return bad();
+          (edit as any).default_tag_setting = body.default_tag_setting;
         }
         if ("default_thread_rate_limit_per_user" in body) (edit as any).default_thread_rate_limit_per_user = body.default_thread_rate_limit_per_user;
         if ("flags" in body) {
@@ -10358,14 +10396,17 @@ const server = Bun.serve<SocketData>({
       // names the new one, and the old one closes with 4014 once she's there.
       // Someone moving her to ?channel=ID on another voice server goes as on
       // Discord: her voice state says where, the old server closes her call
-      // with 4014, and the new one is named 40 ms later.
+      // with 4014, and the new one is named 40 ms later. ?code=4022 closes it
+      // as Discord does where the move leaves the old call empty, and
+      // ?named=first names the new server before the old one closes, and
+      // ?named=same names the one she's on, with the token she has.
       const state = voice.get(ALICE);
       if (!state?.guild) return new Response("Alice isn't in a server's voice channel\n", { status: 409 });
       const name = () => {
-        voiceToken = MOVED_VOICE_TOKEN;
+        if (url.searchParams.get("named") !== "same") voiceToken = MOVED_VOICE_TOKEN;
         for (const ws of sockets) {
           if (ws.data.session !== state.session) continue;
-          send(ws, 0, { guild_id: state.guild, token: MOVED_VOICE_TOKEN, endpoint: voiceEndpoint(ws) }, "VOICE_SERVER_UPDATE");
+          send(ws, 0, { guild_id: state.guild, token: voiceToken, endpoint: voiceEndpoint(ws) }, "VOICE_SERVER_UPDATE");
         }
       };
       const to = url.searchParams.get("channel");
@@ -10377,8 +10418,11 @@ const server = Bun.serve<SocketData>({
       state.suppress = to === STAGE;
       delete state.request_to_speak_timestamp;
       announce(ALICE);
-      for (const ws of voiceSockets) if (!ws.data.stream && ws.data.callKey) ws.close(4014, "Disconnected.");
-      setTimeout(name, 40);
+      const code = Number(url.searchParams.get("code") ?? 4014);
+      const calls = [...voiceSockets].filter((ws) => !ws.data.stream && ws.data.callKey);
+      if (url.searchParams.get("named") === "first") name();
+      for (const ws of calls) ws.close(code, "Disconnected.");
+      if (url.searchParams.get("named") !== "first") setTimeout(name, 40);
       return new Response(`moved Alice to ${to}\n`);
     }
     if (req.method === "POST" && path === "/_control/voice-activity") {
@@ -10402,12 +10446,14 @@ const server = Bun.serve<SocketData>({
     }
     if (req.method === "POST" && path === "/_control/voice-kick") {
       // Someone disconnects Alice from voice: her voice state has no
-      // channel, and the voice server closes her call with 4014.
+      // channel, and the voice server closes her call with 4014, or with
+      // ?code=4022, as when her channel is deleted.
       const before = voice.get(ALICE);
       if (!before?.guild) return new Response("Alice isn't in a server's voice channel\n", { status: 409 });
       voice.delete(ALICE);
       moved(ALICE, before, origin);
-      for (const ws of voiceSockets) if (!ws.data.stream && ws.data.callKey) ws.close(4014, "Disconnected.");
+      const code = Number(url.searchParams.get("code") ?? 4014);
+      for (const ws of voiceSockets) if (!ws.data.stream && ws.data.callKey) ws.close(code, "Disconnected.");
       return new Response("disconnected Alice from voice\n");
     }
     if (req.method === "POST" && path === "/_control/elsewhere") {

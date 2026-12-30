@@ -459,6 +459,77 @@ async fn a_voice_call_moved_shows_the_people_there_at_once() {
     call.await.unwrap();
 }
 
+/// A bot that makes rooms moves someone out of the channel they joined, which
+/// ends the call there for everyone (4022), as it did in a user's log. The
+/// call carries on in the new room, whether its voice server is named after
+/// that, before it or is the same one, and never goes back.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs testing/fake_discord.ts and YAPFAST_DISCORD_TEST_SERVER"]
+async fn a_bots_move_ends_the_old_call_and_not_this_one() {
+    let _alone = CALLS.lock().await;
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    let discord = Discord::start(yapfast_discord::token::load().unwrap()).unwrap();
+    let mut online = discord.snapshots();
+    let wait = Duration::from_secs(20);
+    tokio::time::timeout(
+        wait,
+        online.wait_for(|snapshot| snapshot.status == Status::Online),
+    )
+    .await
+    .expect("the fake Discord answers")
+    .unwrap();
+    const GUILD: &str = "1400000000000000100";
+    const LOUNGE: &str = "1400000000000000103";
+    const NEW_ROOM: &str = "1400000000000000104";
+    let me = online.borrow().user_id.clone().unwrap();
+    for named in ["after", "first", "same"] {
+        let (commands, mut received) = mpsc::unbounded_channel();
+        let (snapshots, mut states) = watch::channel(State::default());
+        let mut state = State::default();
+        let call = call(
+            &discord,
+            GUILD,
+            LOUNGE,
+            &mut state,
+            &mut received,
+            &snapshots,
+            None,
+        );
+        let steps = async {
+            let connected = states.wait_for(|state| state.phase == Phase::Connected);
+            tokio::time::timeout(wait, connected)
+                .await
+                .expect("the call connects")
+                .unwrap();
+            control(&format!(
+                "/_control/voice-move?channel={NEW_ROOM}&code=4022&named={named}"
+            ))
+            .await;
+            // Past the wait for a move, the call is still up in the new room.
+            let grace = yapfast_discord::voice::MOVE_GRACE;
+            tokio::time::sleep(grace + Duration::from_secs(1)).await;
+            let shown = states.borrow().clone();
+            let room = crate::discord::room_id(GUILD, NEW_ROOM);
+            assert_eq!(shown.room, Some(room), "named {named}");
+            assert_eq!(shown.phase, Phase::Connected, "named {named}");
+            assert_eq!(shown.error, None, "named {named}");
+            let voice = discord.snapshots().borrow().voice.clone();
+            let there = |channel: &str| {
+                let mut members = voice.get(channel).into_iter().flatten();
+                members.any(|member| member.user_id == me)
+            };
+            assert!(there(NEW_ROOM) && !there(LOUNGE), "named {named}");
+            commands.send(Command::Leave).unwrap();
+        };
+        tokio::pin!(call);
+        tokio::select! {
+            ended = &mut call => panic!("named {named}: the call ended: {ended:?}"),
+            () = steps => {}
+        }
+        call.await.unwrap();
+    }
+}
+
 /// One call in `guild`'s `channel` until it connects, then left; the next
 /// call starts straight after, as switching calls leaves one and joins the
 /// next.

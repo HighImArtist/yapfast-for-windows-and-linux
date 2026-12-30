@@ -55,6 +55,7 @@ fn bits(permission: Permission) -> u64 {
         Permission::SendVoiceMessages => permission::SEND_VOICE_MESSAGES,
         Permission::ManageThreads => permission::MANAGE_THREADS,
         Permission::Connect => permission::CONNECT,
+        Permission::SetVoiceStatus => permission::SET_VOICE_CHANNEL_STATUS,
         Permission::Settings => permission::SETTINGS,
         Permission::MuteMembers => permission::MUTE_MEMBERS,
         Permission::DeafenMembers => permission::DEAFEN_MEMBERS,
@@ -67,6 +68,8 @@ fn bits(permission: Permission) -> u64 {
         Permission::EmbedLinks => permission::EMBED_LINKS,
         Permission::AttachFiles => permission::ATTACH_FILES,
         Permission::CreateEvents => permission::CREATE_EVENTS,
+        Permission::ViewInsights => permission::VIEW_GUILD_ANALYTICS,
+        Permission::ManageEvents => permission::MANAGE_EVENTS,
         Permission::Administrator => permission::ADMINISTRATOR,
         Permission::ManageWebhooks => permission::MANAGE_WEBHOOKS,
     }

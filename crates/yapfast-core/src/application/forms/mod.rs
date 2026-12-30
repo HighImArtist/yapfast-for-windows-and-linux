@@ -56,6 +56,9 @@ pub enum FormItem {
         title: String,
         detail: String,
         buttons: Vec<FormButton>,
+        /// What a right click on it offers: each does as a button of the
+        /// form would, and one that copies an id shows in Developer Mode.
+        menu: Vec<FormButton>,
     },
 }
 

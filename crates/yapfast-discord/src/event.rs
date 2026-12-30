@@ -99,6 +99,9 @@ events! {
     GuildScheduledEventCreate = "GUILD_SCHEDULED_EVENT_CREATE",
     GuildScheduledEventUpdate = "GUILD_SCHEDULED_EVENT_UPDATE",
     GuildScheduledEventDelete = "GUILD_SCHEDULED_EVENT_DELETE",
+    GuildScheduledEventExceptionCreate = "GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE",
+    GuildScheduledEventExceptionUpdate = "GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE",
+    GuildScheduledEventExceptionDelete = "GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE",
     GuildStickersUpdate = "GUILD_STICKERS_UPDATE",
     ChannelCreate = "CHANNEL_CREATE",
     ChannelUpdate = "CHANNEL_UPDATE",
@@ -133,6 +136,8 @@ events! {
     /// A voice channel's session started, as its first person joined, or
     /// ended, as its last left.
     VoiceChannelStartTimeUpdate = "VOICE_CHANNEL_START_TIME_UPDATE",
+    /// The words under a voice channel changed.
+    VoiceChannelStatusUpdate = "VOICE_CHANNEL_STATUS_UPDATE",
     /// A server's channels' extra fields, asked for with op 43.
     ChannelInfo = "CHANNEL_INFO",
     /// A server's soundboard sounds, asked for with op 31.
@@ -228,6 +233,18 @@ mod tests {
             (
                 "GUILD_SCHEDULED_EVENT_DELETE",
                 Event::GuildScheduledEventDelete,
+            ),
+            (
+                "GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE",
+                Event::GuildScheduledEventExceptionCreate,
+            ),
+            (
+                "GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE",
+                Event::GuildScheduledEventExceptionUpdate,
+            ),
+            (
+                "GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE",
+                Event::GuildScheduledEventExceptionDelete,
             ),
             ("GUILD_STICKERS_UPDATE", Event::GuildStickersUpdate),
             ("CHANNEL_CREATE", Event::ChannelCreate),

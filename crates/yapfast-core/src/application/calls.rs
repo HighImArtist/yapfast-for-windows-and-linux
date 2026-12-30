@@ -145,7 +145,19 @@ impl Application {
             return vec![];
         }
         self.state.pending_camera = None;
+        if self.gates_call(&id) {
+            return vec![];
+        }
         self.join_or_switch(id)
+    }
+
+    /// Joins `id`'s call, leaving the one this account is in without asking.
+    pub(super) fn switch_voice_to(&mut self, id: String) -> Vec<Effect> {
+        let effects = self.request_join_voice(id.clone());
+        if self.state.switch_voice.as_ref() == Some(&id) {
+            return self.confirm_voice_switch();
+        }
+        effects
     }
 
     fn join_or_switch(&mut self, id: String) -> Vec<Effect> {
@@ -173,6 +185,9 @@ impl Application {
             return vec![];
         }
         self.state.pending_camera = Some(id.clone());
+        if self.gates_call(&id) {
+            return vec![];
+        }
         self.join_or_switch(id)
     }
 
@@ -350,7 +365,16 @@ impl Application {
             self.state.pending_camera = None;
         }
         if !self.state.preview {
-            return vec![Effect::Backend(Command::Voice(command))];
+            let quiet = match &command {
+                voice::Command::Join(id) => self.state.quiet_join.take().filter(|room| room == id),
+                _ => None,
+            };
+            let quiet = quiet.map(voice::Command::NoEntrance);
+            return quiet
+                .into_iter()
+                .chain([command])
+                .map(|command| Effect::Backend(Command::Voice(command)))
+                .collect();
         }
         let before = self.state.voice.clone();
         match command {

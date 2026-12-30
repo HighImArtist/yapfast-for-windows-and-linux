@@ -80,6 +80,11 @@ pub struct Room {
     /// Who is in a voice channel, and since when (Unix seconds).
     pub people: Vec<VoicePerson>,
     pub started: Option<u64>,
+    /// The words under a voice channel, and whether a click on them, or on
+    /// the line that offers to put some there, changes them: for one who is
+    /// in it and may.
+    pub words: Option<Arc<str>>,
+    pub sets_words: bool,
     /// A voice channel with a chat of its own, which a button opens.
     pub chat: bool,
     /// A Discord DM's close button on its row, by its label: Close DM, or
@@ -87,7 +92,19 @@ pub struct Room {
     pub close: Option<&'static str>,
 }
 
+/// The height of the line under a voice channel's name.
+pub(super) const WORDS: f32 = 18.0;
+
 impl Room {
+    /// The height of the line under a voice channel's name, if it has one.
+    pub(super) fn words_height(&self) -> f32 {
+        if self.words.is_some() || self.sets_words {
+            WORDS
+        } else {
+            0.0
+        }
+    }
+
     /// The row's own height, without the people under it.
     pub(super) fn row_height(&self, theme: &crate::theme::Theme) -> f32 {
         // A theme's channel rows size channels; a DM keeps its own row.
@@ -190,6 +207,7 @@ impl SideRow {
             SideRow::Heading { .. } => theme.spacing().channel_heading_height.unwrap_or(HEADING),
             SideRow::Room(room) => {
                 room.row_height(theme)
+                    + room.words_height()
                     + if room.people.is_empty() {
                         0.0
                     } else {
@@ -263,7 +281,7 @@ pub fn side_header(app: &Application) -> SideHeader {
                 banner: server.banner.clone(),
                 invite: app.header_choices(id).contains(&MenuChoice::Invite),
                 boosts: server.boosts,
-                events: (!server.events.is_empty() || app.may(id, Permission::CreateEvents))
+                events: (!server.events.is_empty() || app.may_create_events(id))
                     .then_some(server.events.len()),
                 boosts_row: server.discord && app.may(id, Permission::Administrator),
                 boost_level: server.premium_tier.unwrap_or(0),
@@ -292,6 +310,17 @@ pub fn room_icon(room: &ChatRoom) -> Icon {
     }
     if room.parent.is_some() {
         return Icon::Thread;
+    }
+    if room.mark.spoiler && !room.mark.age_restricted {
+        return match room.mark.kind {
+            MarkKind::Rules => Icon::Rules,
+            MarkKind::Stage => Icon::Stage,
+            _ if room.voice => Icon::VoiceSpoiler,
+            MarkKind::Media => Icon::MediaSpoiler,
+            _ if room.forum => Icon::ForumSpoiler,
+            MarkKind::Announcement => Icon::AnnouncementSpoiler,
+            MarkKind::Plain => Icon::HashSpoiler,
+        };
     }
     let (plain, private, warning) = match room.mark.kind {
         MarkKind::Rules => return Icon::Rules,
@@ -706,6 +735,23 @@ pub fn sidebar_in(
     rows
 }
 
+/// Lets the row of the voice channel this account is in change its words, or
+/// offer to put some there, where it may.
+pub fn offer_words(app: &Application, rows: &mut [SideRow]) {
+    let voice = &app.state.voice;
+    let Some(room) = voice.room.as_deref().filter(|_| voice.active()) else {
+        return;
+    };
+    for row in rows {
+        if let SideRow::Room(row) = row
+            && row.id == room
+        {
+            let choice = app.voice_status_choice(room);
+            row.sets_words = choice == Some(MenuChoice::SetVoiceStatus);
+        }
+    }
+}
+
 fn room_row(
     state: &AppState,
     room: &ChatRoom,
@@ -861,6 +907,8 @@ fn room_row(
             Vec::new()
         },
         started: room.voice_started.filter(|_| room.voice && !room.direct),
+        words: room.voice_status.clone().filter(|_| room.voice),
+        sets_words: false,
         chat: !room.direct && room.voice_chat(),
         close: (room.direct && room.network == Network::Discord).then_some(
             if room.person.is_some() {

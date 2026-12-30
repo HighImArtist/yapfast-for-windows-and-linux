@@ -46,6 +46,11 @@ const MICROPHONE: u8 = 1;
 /// The speaking flag of someone talking as a priority speaker: while they
 /// talk, everyone else in the call plays quieter.
 const PRIORITY: u64 = 4;
+
+/// What op 5 says of who speaks by voice, with priority or without.
+fn speaking_flags(priority: bool) -> u64 {
+    u64::from(MICROPHONE) | if priority { PRIORITY } else { 0 }
+}
 /// How loud everyone else plays under a priority speaker, 20 dB down, as
 /// Discord's web client plays them.
 const DUCKED: f32 = 0.1;
@@ -241,7 +246,7 @@ async fn run(
         // channel on another voice server, which Discord names just after.
         // The call waits a while for the move before it ends.
         if let Ended::Dropped(error) = &ended
-            && closed(error) == Some(4014)
+            && may_be_moved(error)
         {
             ended = tokio::select! {
                 biased;
@@ -347,7 +352,7 @@ async fn run(
                         listener.invalidated();
                         return;
                     }
-                    Err(again) if closed(&again) == Some(4014) => {
+                    Err(again) if may_be_moved(&again) => {
                         interrupted = Some(Ended::Dropped(again));
                     }
                     Err(again) => {
@@ -459,6 +464,13 @@ pub(crate) fn closed(error: &anyhow::Error) -> Option<u16> {
         .and_then(|closed| closed.code)
 }
 
+/// Whether Discord may be moving the call rather than ending it: someone
+/// disconnected or moved this account (4014), or the call ended for everyone
+/// in it (4022), as it does in a channel a bot moves them all out of.
+fn may_be_moved(error: &anyhow::Error) -> bool {
+    matches!(closed(error), Some(4014 | 4022))
+}
+
 /// A kick, a terminal close or a rate limit ends recovery on this assignment.
 pub(crate) fn stops_recovery(error: &anyhow::Error) -> bool {
     matches!(
@@ -547,9 +559,9 @@ struct Media {
     stamps: Stamps,
     /// When the call started, and the timestamp it started at.
     started: (std::time::Instant, u32),
-    /// Whether op 5 says this account is speaking, and the silent frames
-    /// still to send since it stopped.
-    speaking: bool,
+    /// The flags op 5 says this account speaks with, 0 while it doesn't,
+    /// and the silent frames still to send since it stopped.
+    speaking: u64,
     silent: u8,
     /// When the microphone's last frame went out, and when to see whether it
     /// paused, for the silent frames after.
@@ -711,7 +723,7 @@ impl Media {
             sequence: rand::random(),
             stamps: Stamps::new(timestamp),
             started: (std::time::Instant::now(), timestamp),
-            speaking: false,
+            speaking: 0,
             silent: 0,
             sent: None,
             look: Instant::now(),
@@ -739,7 +751,7 @@ impl Media {
         self.dropped.clear();
         self.encrypting = None;
         self.camera_stopped = false;
-        self.speaking = false;
+        self.speaking = 0;
         self.silent = 0;
         self.watching.reset();
         self.reported.reset();
@@ -904,11 +916,17 @@ impl Media {
         }
     }
 
-    /// Notes whether frames leave end-to-end encrypted, and the group's
-    /// privacy code.
+    /// Notes whether frames leave end-to-end encrypted, the group's privacy
+    /// code, and the keys of who is in it.
     fn secure(&self, connection: &Connection) {
-        self.stats
-            .encryption(connection.dave.encrypting(), connection.dave.privacy_code());
+        let dave = &connection.dave;
+        // Someone who comes or goes makes a new group, with a new code.
+        if self
+            .stats
+            .encryption(dave.encrypting(), dave.privacy_code())
+        {
+            self.stats.keys(dave.key_pairs());
+        }
     }
 
     /// Learns whose audio each SSRC carries from their speaking messages
@@ -941,7 +959,7 @@ impl Media {
         if let (5, Some(user)) = (op, user) {
             // Discord's web client counts a priority speaker only while
             // their flags say they speak by voice too.
-            let flags = u64::from(MICROPHONE) | PRIORITY;
+            let flags = speaking_flags(true);
             if data["speaking"].as_u64().unwrap_or(0) & flags == flags {
                 self.priority.insert(user);
             } else {
@@ -1066,15 +1084,17 @@ impl Media {
 
     /// Encodes and sends the frame of the microphone in `pcm`.
     async fn send(&mut self, connection: &mut Connection) -> Result<()> {
-        let marker = !self.speaking;
-        if marker {
+        let marker = self.speaking == 0;
+        // Said again when a priority speaker's key goes down or up.
+        let flags = speaking_flags(crate::voice::priority());
+        if self.speaking != flags {
             send_json(
                 &mut connection.ws,
                 5,
-                json!({"speaking": MICROPHONE, "delay": 0, "ssrc": connection.ssrc}),
+                json!({"speaking": flags, "delay": 0, "ssrc": connection.ssrc}),
             )
             .await?;
-            self.speaking = true;
+            self.speaking = flags;
         }
         if self.encrypting != Some(connection.dave.encrypting()) {
             self.encrypting = Some(connection.dave.encrypting());
@@ -1142,7 +1162,7 @@ impl Media {
         self.stamps.pass();
         self.silent -= 1;
         if self.silent == 0 {
-            self.speaking = false;
+            self.speaking = 0;
             send_json(
                 &mut connection.ws,
                 5,

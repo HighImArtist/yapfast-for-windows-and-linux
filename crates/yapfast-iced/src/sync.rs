@@ -212,6 +212,8 @@ impl App {
             &self.sidebar.filter,
             self.theme.dark,
         );
+        let mut side = side;
+        crate::sidebar::offer_words(&self.client.app, &mut side);
         if self.sidebar.rows != side {
             self.sidebar.rows = side;
         }
@@ -297,6 +299,7 @@ impl App {
         // Streamer mode follows what turns it on by itself (a share ended
         // lets go of a hand's off) and tells plugins of a change.
         crate::privacy::settle(self);
+        crate::gates::keep(self);
         // Discord's Mentions inbox fills the inbox's tab as it first shows
         // (`window_bar.rs`), again after Discord went away and came back,
         // and while only one server's list, once another room opened, as
@@ -535,6 +538,8 @@ impl App {
         self.person.sync(self.client.state());
         tasks.push(self.server_settings_sync());
         tasks.push(self.server_dialogs.sync(&self.client.app));
+        let mention = crate::theme::rgb(self.theme.mention);
+        tasks.push(self.events.sync(&self.client.app, mention));
         tasks.push(self.channel_settings_sync());
         tasks.push(self.ask());
         tasks.push(self.sign_in.sync(self.client.state(), self.client.root()));
@@ -1360,6 +1365,9 @@ impl App {
             if let Some(used) = &message.used {
                 want(used.avatar.as_deref());
             }
+            if let Some(game) = &message.stream_request {
+                want(game.icon.as_deref());
+            }
             // The servers' icons on the row's invite cards.
             for code in look.iter().flat_map(|look| &look.body.invites) {
                 if let Some(yapfast_core::application::InlineInvite::Valid(preview)) =
@@ -1502,6 +1510,7 @@ impl App {
         for url in crate::server_dialogs::pictures(self.client.state())
             .into_iter()
             .chain(crate::link_dialogs::pictures(self.client.state()))
+            .chain(crate::events::pictures(self.client.state()))
         {
             want(Some(&url));
         }

@@ -331,6 +331,9 @@ const STREAM_NOTCH: f32 = 1.1;
 pub struct StreamZoom {
     scale: f32,
     offset: Vector,
+    /// The picture fills its tile, cut off at two sides, rather than fit in
+    /// it.
+    pub fill: bool,
 }
 
 impl Default for StreamZoom {
@@ -338,6 +341,7 @@ impl Default for StreamZoom {
         Self {
             scale: 1.0,
             offset: Vector::ZERO,
+            fill: false,
         }
     }
 }

@@ -92,7 +92,8 @@ pub const SPAM: &str = "Spam";
 /// Icons and avatars are small; anything larger isn't one.
 #[cfg(feature = "discord")]
 const MAX_PICTURE_BYTES: usize = 4 * 1024 * 1024;
-/// Profile banners, at the full profile's width; Discord's are 5:2.
+/// Profile banners and events' covers, at the full profile's width; Discord's
+/// are 5:2.
 #[cfg(feature = "discord")]
 const BANNER_SIZE: (u32, u32) = (600, 240);
 /// Decorations and nameplates. A decoration is 288 pixels square, shrunk to
@@ -200,6 +201,10 @@ const FOLDER_PREFIX: &str = "discord-folder:";
 pub fn parse_folder(id: &str) -> Option<&str> {
     id.strip_prefix(FOLDER_PREFIX)
 }
+
+/// Where a search through every Discord DM and group looks, in place of a
+/// server's id.
+pub const EVERY_DM: &str = "discord:@me";
 
 pub fn server_id(guild: &str) -> String {
     format!("{PREFIX}{guild}")
@@ -572,6 +577,8 @@ struct Indexed {
         Vec<yapfast_discord::service::VoiceMember>,
         Option<u64>,
     )>,
+    /// The words under everyone's voice channels, compared by address.
+    statuses: Arc<HashMap<String, String>>,
     /// The member count of its channel whose list was on screen.
     listed: Option<(String, u64)>,
     /// Its threads on screen, which list while they show.
@@ -632,6 +639,7 @@ impl Indexed {
             && Arc::ptr_eq(&self.source.marks, &server.marks)
             && self.show_hidden == show_hidden
             && self.premium == premium
+            && Arc::ptr_eq(&self.statuses, &snapshot.voice_statuses)
             && self.listed.as_ref() == Self::listed(snapshot, server)
             && self.viewing == Self::viewing(snapshot, server)
             && Self::voice(snapshot, server)
@@ -706,6 +714,7 @@ impl Index {
                         voice: Indexed::voice(snapshot, server)
                             .map(|(id, members, started)| (id.clone(), members.clone(), started))
                             .collect(),
+                        statuses: snapshot.voice_statuses.clone(),
                         listed: Indexed::listed(snapshot, server).cloned(),
                         viewing: Indexed::viewing(snapshot, server),
                         rooms,
@@ -990,6 +999,7 @@ fn dm_room(snapshot: &Snapshot, dm: &Conversation, premium: u8, me: &str) -> Cha
         category_id: None,
         request: dm.request,
         person: dm.person.clone(),
+        username: dm.username.clone(),
         people: in_voice(snapshot, &dm.id),
         call_region: dm.call_region.clone(),
         ringing: dm
@@ -1035,6 +1045,7 @@ fn dm_room(snapshot: &Snapshot, dm: &Conversation, premium: u8, me: &str) -> Cha
             })
         }),
         voice_started: None,
+        voice_status: None,
     }
 }
 
@@ -1183,8 +1194,13 @@ fn server_rooms(
                 category_id,
                 request: false,
                 person: None,
+                username: None,
                 people: in_voice(snapshot, &channel.id),
                 voice_started: voice_started(snapshot, &channel.id),
+                voice_status: snapshot
+                    .voice_statuses
+                    .get(&channel.id)
+                    .map(|status| status.as_str().into()),
                 ringing: vec![],
                 recipients: Vec::new(),
                 call_region: None,
@@ -1246,6 +1262,7 @@ fn server_rooms(
                 category_id,
                 request: false,
                 person: None,
+                username: None,
                 people: vec![],
                 ringing: vec![],
                 recipients: Vec::new(),
@@ -1273,6 +1290,7 @@ fn server_rooms(
                 empty: false,
                 preview: None,
                 voice_started: None,
+                voice_status: None,
             }
         });
         channels.push(id);
@@ -1297,6 +1315,7 @@ fn server_rooms(
         folder: None,
         hide_muted: server.marks.notifications.hide_muted_channels,
         community: server.community,
+        age_restricted: server.age_restricted,
         onboarding: server.onboarding,
         onboarding_needed: server.marks.onboarding_needed,
         pending_verification: server.marks.pending,
@@ -1342,8 +1361,15 @@ fn server_rooms(
                     .as_ref()
                     .map(|channel| room_id(&server.id, channel)),
                 stage: event.stage,
-                rule: event.rule.clone(),
+                rule: event.repeats.as_ref().map(chat::Recurrence::text),
                 manages: manages_event(server, event, me),
+                repeats: event.repeats.clone(),
+                exceptions: event.exceptions.clone(),
+                cover: event
+                    .image
+                    .as_ref()
+                    .map(|image| yapfast_discord::ready::event_cover(&event.id, image)),
+                creator: event.creator.clone(),
             })
             .collect(),
     };
@@ -1403,6 +1429,7 @@ fn mark(server: &MarkedServer, channel: &yapfast_discord::ready::Channel) -> cha
         },
         private: server.private(channel),
         age_restricted: channel.nsfw,
+        spoiler: channel.spoiler,
     }
 }
 
@@ -1444,6 +1471,7 @@ fn thread_room(
         category_id: parent.category_id.clone(),
         request: false,
         person: None,
+        username: None,
         people: vec![],
         ringing: vec![],
         recipients: Vec::new(),
@@ -1461,13 +1489,17 @@ fn thread_room(
         upload_limit: yapfast_discord::api::upload_limit(premium, Some(server.premium_tier)),
         parent: Some(parent.id.clone()),
         forum: false,
-        mark: Default::default(),
+        mark: chat::ChannelMark {
+            spoiler: thread.spoiler,
+            ..Default::default()
+        },
         unlisted: parent.unlisted,
         tag: None,
         official: false,
         empty: false,
         preview: None,
         voice_started: None,
+        voice_status: None,
     }
 }
 
@@ -1898,7 +1930,10 @@ impl PictureLoads {
         };
         let (width, height) = if pending.url.ends_with(chat::VIEW_AVATAR) {
             (chat::VIEW_AVATAR_SIDE, chat::VIEW_AVATAR_SIDE)
-        } else if pending.url.contains("/banners/") {
+        } else if ["/banners/", "/guild-events/"]
+            .iter()
+            .any(|part| pending.url.contains(part))
+        {
             BANNER_SIZE
         } else if pending.url.ends_with(chat::EFFECT_PICTURE) {
             EFFECT_SIZE

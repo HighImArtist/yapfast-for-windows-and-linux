@@ -11,7 +11,7 @@ use std::{
     collections::{HashMap, HashSet},
     sync::{
         LazyLock, RwLock,
-        atomic::{AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
 };
 
@@ -79,6 +79,16 @@ static CHANGED: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0
 /// The microphone's and the speakers' gains in every call, as f32 bits.
 static MICROPHONE: AtomicU32 = AtomicU32::new(1f32.to_bits());
 static SPEAKERS: AtomicU32 = AtomicU32::new(1f32.to_bits());
+
+/// How much softer a watched stream plays while people talk, in percent, as
+/// Discord's Stream Attenuation; 0 while it's off.
+static ATTENUATION: AtomicU32 = AtomicU32::new(ATTENUATION_STRENGTH as u32);
+/// Whether someone in the call besides this account is talking.
+static TALKING: AtomicBool = AtomicBool::new(false);
+
+/// The strength a stream's sound goes down by unless another is chosen, as
+/// Discord's.
+pub const ATTENUATION_STRENGTH: u8 = 50;
 
 fn volumes(kind: Kind) -> &'static RwLock<HashMap<String, f32>> {
     &VOLUMES[kind as usize]
@@ -149,9 +159,42 @@ pub fn soundboard_muted(person: &str) -> bool {
 /// silent while muted here.
 pub fn heard(kind: Kind, person: &str) -> f32 {
     if muted(kind, person) {
-        0.0
+        return 0.0;
+    }
+    let share = match kind {
+        Kind::Voice => 1.0,
+        Kind::Stream => attenuated(
+            TALKING.load(Ordering::Relaxed),
+            ATTENUATION.load(Ordering::Relaxed),
+        ),
+    };
+    get(kind, person) * speakers() * share
+}
+
+/// The share of its volume a stream keeps while someone is talking.
+fn attenuated(talking: bool, percent: u32) -> f32 {
+    if talking {
+        1.0 - percent.min(100) as f32 / 100.0
     } else {
-        get(kind, person) * speakers()
+        1.0
+    }
+}
+
+/// Sets how much softer streams play while people talk, in percent; 0 turns
+/// it off.
+pub fn set_attenuation(percent: u8) {
+    let percent = u32::from(percent.min(100));
+    if ATTENUATION.swap(percent, Ordering::Relaxed) != percent {
+        CHANGED.send_modify(|changes| *changes += 1);
+    }
+}
+
+/// The call tells whether someone else in it is talking.
+pub(crate) fn set_talking(talking: bool) {
+    if TALKING.swap(talking, Ordering::Relaxed) != talking
+        && ATTENUATION.load(Ordering::Relaxed) > 0
+    {
+        CHANGED.send_modify(|changes| *changes += 1);
     }
 }
 
@@ -300,5 +343,13 @@ mod tests {
         // A stream's default shows at about 54, as on Discord.
         assert_eq!(to_slider(Kind::Stream.default_gain()).round(), 54.0);
         assert_eq!(get(Kind::Stream, "volume-test-4"), 0.18);
+    }
+
+    #[test]
+    fn a_stream_plays_softer_only_while_someone_talks() {
+        assert_eq!(attenuated(false, 50), 1.0);
+        assert_eq!(attenuated(true, 0), 1.0, "turned off");
+        assert_eq!(attenuated(true, 50), 0.5);
+        assert_eq!(attenuated(true, 100), 0.0);
     }
 }

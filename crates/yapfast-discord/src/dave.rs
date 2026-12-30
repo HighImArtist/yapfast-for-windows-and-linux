@@ -30,6 +30,16 @@ pub enum Out {
     Binary(Event),
 }
 
+/// Two people's keys in a call, each with whose it is.
+pub type KeyPair = [Vec<u8>; 2];
+
+/// The 45 digits two people in a call compare to know nobody sits between
+/// them: the same for both. Slow on purpose, about a tenth of a second.
+pub fn verification_code(keys: KeyPair) -> Option<String> {
+    let print = davey::pairwise_fingerprints_internal(keys).ok()?;
+    davey::generate_displayable_code(&print, 45, 5).ok()
+}
+
 pub struct Dave {
     user_id: u64,
     /// The MLS group's id: a guess until the voice server's messages name it.
@@ -188,6 +198,20 @@ impl Dave {
             .as_ref()
             .filter(|_| self.encrypting())
             .and_then(DaveSession::voice_privacy_code)
+    }
+
+    /// This account's key in the call beside each other person's, while
+    /// frames leave end-to-end encrypted: what the code the two of them
+    /// compare is made of ([`verification_code`]).
+    pub fn key_pairs(&self) -> HashMap<u64, KeyPair> {
+        let Some(session) = self.session.as_ref().filter(|_| self.encrypting()) else {
+            return HashMap::new();
+        };
+        self.users
+            .iter()
+            .filter(|user| **user != self.user_id)
+            .filter_map(|user| Some((*user, session.get_key_fingerprint_pair(0, *user).ok()?)))
+            .collect()
     }
 
     /// Where the MLS handshake is, for the log: with the group's epoch and
@@ -800,6 +824,13 @@ mod tests {
             other.decrypt(me, MediaType::AUDIO, &sealed).unwrap(),
             b"my voice"
         );
+
+        // The two of them compare the same code.
+        let keys = dave.key_pairs();
+        assert_eq!(keys.keys().collect::<Vec<_>>(), [&friend]);
+        let code = verification_code(keys[&friend].clone()).expect("a code");
+        assert_eq!(code.len(), 45);
+        assert_eq!(other.get_verification_code(me).unwrap(), code);
     }
 
     #[test]

@@ -31,6 +31,7 @@ main window, including Settings and sign-in.
 | Toggle members or a voice channel's chat | Ctrl+U |
 | Toggle emoji / stickers | Ctrl+E / Ctrl+S |
 | Upload a file | Ctrl+Shift+U |
+| Record a voice message | Alt+R |
 | Copy channel link | Ctrl+Shift+L |
 | Previous / next server (including DM home) | Ctrl+Alt+Up / Down |
 | Previous / next conversation in the sidebar | Alt+Up / Down |
@@ -61,10 +62,21 @@ title, adds an enabled row doing nothing (Unassigned) with no keys, as
 Discord's does. Disabling a row preserves its action and keys,
 but stops watching it; `enabled` is kept with the binding in `layout.json`,
 and older bindings without the field remain enabled.
-The actions offered are Discord's Push to Talk
-(Normal), Push to Mute, Toggle Mute, Toggle Deafen and Toggle VAD (push to
-talk or voice activity). Push to Talk does something only in push to talk,
-as in Discord, and is watched only then.
+The actions offered are Discord's, in its order (`Action::OFFERED`).
+Push to Talk, with priority or without, does something only in push to
+talk, and Voice Activity Priority only outside it, as in Discord; each is
+watched only then.
+
+The two with priority send the microphone as a priority speaker's: the
+call says so with who speaks (the flag 4 beside the microphone's 1), and
+says it again as the key comes up. Discord's clients, and Yapfast, then
+play everyone else quieter. Whether this account may is for Discord to say.
+
+Switch To Voice Channel shows its channel under its keys, and a dialog
+(`voice_pick.rs`) to choose one: the open server's voice channels, or a
+search over every server's. Its keys join it, and leave another call for it
+without asking. Open Soundboard (Hold) shows the soundboard in the window
+while its keys are down.
 
 Settings → Voice & video records the push-to-talk keybind, as Discord's page
 does: it's watched beside the page's (see

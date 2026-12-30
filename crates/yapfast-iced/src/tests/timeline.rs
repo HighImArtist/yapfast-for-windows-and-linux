@@ -1431,6 +1431,37 @@ fn a_right_click_on_a_link_adds_its_address_to_the_messages_menu() {
         right_click(ui, "Nice, let's get a game going.");
     });
     assert_eq!(link_rows(&app), []);
+    // A mail address and a phone number are copied without their scheme too.
+    let row = |label: &str, key: &str| (label.to_owned(), key.to_owned());
+    for (link, rows) in [
+        (
+            "sam@example.org",
+            vec![
+                row("Copy Link", "mailto:sam@example.org"),
+                row("Copy Email Address", "sam@example.org"),
+                row("Open Link", "mailto:sam@example.org"),
+            ],
+        ),
+        (
+            "tel:+31612345678",
+            vec![
+                row("Copy Link", "tel:+31612345678"),
+                row("Copy Phone Number", "+31612345678"),
+                row("Send Text Message", "sms:+31612345678"),
+                row("Open Link", "tel:+31612345678"),
+            ],
+        ),
+    ] {
+        crate::menus::add_link_rows(&mut app, link);
+        assert_eq!(link_rows(&app), rows);
+        let menu = app.win.menu.as_mut().expect("the message's menu");
+        menu.rows.retain(|row| {
+            !matches!(
+                row.act,
+                crate::menus::MenuAct::CopyTextLink | crate::menus::MenuAct::OpenTextLink
+            )
+        });
+    }
 }
 
 #[test]
@@ -1679,7 +1710,7 @@ fn hover_bar_acts(app: &crate::app::App, item: &str) -> Vec<Message> {
         .expect("the row");
     let mut acts = Vec::new();
     // Buttons 32 across in the bar's 3 px padding.
-    for at in 0..8 {
+    for at in 0..11 {
         let mut ui = iced_test::Simulator::with_size(
             iced::Settings::default(),
             iced::Size::new(400.0, 40.0),
@@ -1721,6 +1752,9 @@ fn shift_on_the_hover_bar_offers_create_thread_where_one_may_start() {
             body: "Let's talk about it".into(),
             timestamp: 1,
             can_reply: true,
+            can_forward: true,
+            can_pin: true,
+            can_delete: true,
             thread,
             ..Default::default()
         })
@@ -1728,7 +1762,27 @@ fn shift_on_the_hover_bar_offers_create_thread_where_one_may_start() {
     change(&mut app, |state| {
         state.messages = Arc::new(vec![message(None)]);
     });
+    app.layout.developer_mode = true;
     let _ = app.update(Message::Modifiers(keyboard::Modifiers::SHIFT));
+    let acts: Vec<MenuAct> = hover_bar_acts(&app, "d:50")
+        .into_iter()
+        .filter_map(|message| match message {
+            Message::Menu(Event::Act(act, ..)) => Some(*act),
+            _ => None,
+        })
+        .collect();
+    // Discord's order; nobody may write here, so there's no Reply or Delete.
+    assert_eq!(
+        acts,
+        [
+            MenuAct::CopyId,
+            MenuAct::CopyLink,
+            MenuAct::MarkUnread,
+            MenuAct::Pin,
+            MenuAct::NewThread,
+            MenuAct::Forward,
+        ]
+    );
     let starts = |app: &crate::app::App| {
         hover_bar_acts(app, "d:50").iter().any(|message| {
             matches!(message, Message::Menu(Event::Act(act, item, _)) if matches!(**act, MenuAct::NewThread) && item == "d:50")

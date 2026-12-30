@@ -206,12 +206,24 @@ struct Shared {
     video_packets: AtomicU64,
     /// Receiving: what came in so far, as of the last second.
     received: Mutex<ReceivedSoFar>,
+    /// The stream's privacy code, while it's end-to-end encrypted.
+    privacy_code: Mutex<Option<String>>,
     /// Receiving, in tests: no transport-wide feedback, as before it was sent.
     #[cfg(test)]
     no_feedback: AtomicBool,
 }
 
 impl Shared {
+    /// Notes the privacy code of who is in the stream now, which a gateway
+    /// event can change.
+    fn secure(&self, connection: &Connection) {
+        let code = connection.dave.privacy_code();
+        let mut noted = lock(&self.privacy_code);
+        if noted.as_deref() != code {
+            *noted = code.map(str::to_owned);
+        }
+    }
+
     fn new(size: (u32, u32)) -> Arc<Self> {
         Arc::new(Self {
             link: Mutex::new(Link::Connecting),
@@ -226,6 +238,7 @@ impl Shared {
             resent: AtomicU64::new(0),
             video_packets: AtomicU64::new(0),
             received: Mutex::default(),
+            privacy_code: Mutex::default(),
             #[cfg(test)]
             no_feedback: AtomicBool::new(false),
         })
@@ -359,6 +372,12 @@ impl StreamSender {
             .then_some(chosen)
     }
 
+    /// The code those who send and watch the stream can compare, 30
+    /// digits, while it's end-to-end encrypted.
+    pub fn privacy_code(&self) -> Option<String> {
+        lock(&self.shared.privacy_code).clone()
+    }
+
     /// What the stream sent so far, and what viewers asked of it.
     pub fn sent(&self) -> SentSoFar {
         let load = |count: &AtomicU64| count.load(Ordering::Relaxed);
@@ -458,6 +477,12 @@ impl StreamReceiver {
     /// The next whole frame, waiting at most `wait`.
     pub fn next(&self, wait: Duration) -> Option<ReceivedFrame> {
         self.frames.recv_timeout(wait).ok()
+    }
+
+    /// The code those who send and watch the stream can compare, 30
+    /// digits, while it's end-to-end encrypted.
+    pub fn privacy_code(&self) -> Option<String> {
+        lock(&self.shared.privacy_code).clone()
     }
 
     /// The stream's sound, decrypted Opus frames, for a player of its own.
@@ -854,7 +879,9 @@ async fn send(
                             }
                         }
                         message = receive(&mut connection.ws, &mut connection.seq) => {
-                            if let Some((op, data)) = connection.handle(message?).await?
+                            let handled = connection.handle(message?).await?;
+                            shared.secure(&connection);
+                            if let Some((op, data)) = handled
                                 && !matches!(op, 2 | 4 | 6)
                             {
                                 tracing::trace!(op, "share gateway event");
@@ -1380,6 +1407,7 @@ async fn receive_stream(
                                 }
                                 streamer.learn(op, &data);
                             }
+                            shared.secure(&connection);
                         }
                         _ = keyframes.tick() => {}
                         _ = repairs.tick() => {}

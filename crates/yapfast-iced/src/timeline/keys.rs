@@ -171,6 +171,14 @@ pub fn browse_key(
         {
             act(app, MenuAct::MarkUnread)
         }
+        (_, "s")
+            if !modifiers.command()
+                && !modifiers.alt()
+                && !message.body.is_empty()
+                && crate::speak::has_voice() =>
+        {
+            act(app, MenuAct::Speak)
+        }
         // Copying leaves the keys where they are.
         (_, "c") if !message.body.is_empty() => Some(iced::clipboard::write(message.body.clone())),
         (_, "l") if !modifiers.command() && !modifiers.alt() => {

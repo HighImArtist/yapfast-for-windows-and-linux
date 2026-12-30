@@ -21,13 +21,14 @@ pub use permissions::{channel_groups, channel_permission};
 /// Discord's Manage Roles.
 const MANAGE_ROLES: u32 = 28;
 
-/// The most people a voice channel's user limit holds; 0 is no limit.
-pub const USER_LIMIT_MOST: u32 = 99;
-/// The bitrates Overview steps through, in bits a second.
-pub const BITRATES: [u32; 14] = [
-    8_000, 16_000, 24_000, 32_000, 48_000, 64_000, 80_000, 96_000, 128_000, 160_000, 192_000,
-    256_000, 320_000, 384_000,
-];
+/// The most people a voice channel's user limit holds, and a stage's; 0 is
+/// no limit.
+const USER_LIMIT_MOST: u32 = 99;
+const STAGE_LIMIT_MOST: u32 = 10_000;
+/// The lowest bitrate of a voice channel, in bits a second, and the only
+/// highest a stage has.
+pub const BITRATE_LEAST: u32 = 8_000;
+const STAGE_BITRATE_MOST: u32 = 64_000;
 
 /// The highest bitrate a server's boost level gives its voice channels, as
 /// Discord's: 96 kbps, then 128, 256 and 384.
@@ -61,6 +62,7 @@ pub const FORUM_TAGS_MOST: usize = 20;
 pub const FORUM_TAG_NAME_LIMIT: usize = 20;
 /// A forum's Require Tags flag.
 const REQUIRE_TAG: u64 = 1 << 4;
+use yapfast_discord::ready::{HIDES_MEDIA_OPTIONS, SPOILER_CHANNEL};
 
 /// A Discord channel's or category's settings, while they're open.
 #[derive(Clone, Debug)]
@@ -78,8 +80,16 @@ pub struct ChannelSettingsScreen {
     /// as Discord's client has it.
     pub region_override: bool,
     pub region_picker: bool,
-    /// The highest bitrate the server's boost level allows.
+    /// The highest bitrate the server's boost level allows, and the most
+    /// people a user limit holds.
     pub bitrate_most: u32,
+    pub limit_most: u32,
+    /// Overview offers to make it an announcement channel: a Community
+    /// server's, but not the one of its rules or of Discord's updates.
+    pub announces: bool,
+    /// Its slowmode stays as it is: a thread's, for someone who started it
+    /// but doesn't manage threads.
+    pub slowmode_kept: bool,
     pub permissions: Overwrites,
     /// Invites' or Integrations' page, while one is open.
     pub form: Option<Form>,
@@ -90,16 +100,26 @@ pub struct ChannelSettingsScreen {
     pub nudge: u32,
 }
 
+/// When a channel's content shows, as its settings say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChannelShows {
+    Always,
+    /// Once someone agrees to see its spoilers.
+    Spoilers,
+    /// To adults who agree to it.
+    Adults,
+}
+
 /// What a channel's settings were given.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChannelInput {
     Section(ChannelSection),
-    /// Overview's fields: the name, topic, slowmode in seconds, and age
-    /// restriction.
+    /// Overview's fields: the name, topic, slowmode in seconds, and when
+    /// its content shows.
     Name(String),
     Topic(String),
     Slowmode(u32),
-    Nsfw(bool),
+    Shows(ChannelShows),
     ToggleRegionPicker,
     Region(Option<String>),
     /// A voice channel's user limit, 0 for none, and its bitrate in bits a
@@ -112,11 +132,19 @@ pub enum ChannelInput {
     Archive(u32),
     /// Makes a text channel an announcement channel, or back.
     Announcement(bool),
+    /// A thread's minutes of quiet that hide it, and whether anyone in a
+    /// private one may add people.
+    HideAfter(u32),
+    Invitable(bool),
+    /// Whether a media channel offers to save and copy its media.
+    MediaOptions(bool),
     /// A forum's options: its layout (1 list, 2 gallery), sort order (0
     /// latest activity, 1 creation date), whether a post needs a tag, a new
     /// post's slowmode, and the emoji a post shows to react with.
     ForumLayout(u8),
     ForumSort(u8),
+    /// Whether picking several tags finds the posts with all of them.
+    MatchAll(bool),
     RequireTag(bool),
     PostSlowmode(u32),
     Reaction(String),
@@ -183,7 +211,14 @@ impl ChannelSettingsScreen {
                 places::CHANNEL_NAME_LIMIT
             ));
         }
-        if draft.topic.chars().count() > places::CHANNEL_TOPIC_LIMIT {
+        let topic = draft.topic.chars().count();
+        if draft.extras.forum.is_some() && topic > places::FORUM_TOPIC_LIMIT {
+            return Some(format!(
+                "Post guidelines can be up to {} characters.",
+                places::FORUM_TOPIC_LIMIT
+            ));
+        }
+        if draft.extras.forum.is_none() && topic > places::CHANNEL_TOPIC_LIMIT {
             return Some(format!(
                 "Topics can be up to {} characters.",
                 places::CHANNEL_TOPIC_LIMIT
@@ -227,6 +262,13 @@ impl Application {
         if !self.state.discord_online {
             return sections;
         }
+        // A thread has the one page, for whoever may edit it.
+        if self.channel_kind(room) == ChannelKind::Thread {
+            if self.menu_choices(room).contains(&MenuChoice::EditThread) {
+                sections.push(ChannelSection::Overview);
+            }
+            return sections;
+        }
         if self.may(room, Permission::ManageChannels) {
             sections.push(ChannelSection::Overview);
         }
@@ -246,7 +288,10 @@ impl Application {
     /// Opens a Discord channel's or category's settings from its menu, at
     /// their first page.
     pub(super) fn open_channel_settings(&mut self, room: String) -> Vec<Effect> {
-        if !self.menu_choices(&room).contains(&MenuChoice::EditChannel) {
+        let edits = |choice: &MenuChoice| {
+            matches!(choice, MenuChoice::EditChannel | MenuChoice::EditThread)
+        };
+        if !self.menu_choices(&room).iter().any(edits) {
             return vec![];
         }
         let Some(&section) = self.channel_sections(&room).first() else {
@@ -261,19 +306,26 @@ impl Application {
             .channel_sections(&room)
             .contains(&ChannelSection::Overview);
         let original = self.snapshot_overwrites(&room).unwrap_or_default();
-        let region_override = kind == ChannelKind::Voice
-            && !self
-                .state
-                .rooms
-                .iter()
-                .any(|known| known.id == room && known.mark.kind == MarkKind::Stage);
-        let bitrate_most = bitrate_most(
-            self.state
-                .servers
-                .iter()
-                .find(|known| known.id == server)
-                .and_then(|known| known.premium_tier),
-        );
+        let stage = self
+            .state
+            .rooms
+            .iter()
+            .any(|known| known.id == room && known.mark.kind == MarkKind::Stage);
+        let region_override = kind == ChannelKind::Voice && !stage;
+        let (announces, vip_voice) = self.announces(&room);
+        let bitrate_most = if stage {
+            STAGE_BITRATE_MOST
+        } else {
+            bitrate_most(if vip_voice {
+                Some(3)
+            } else {
+                self.state
+                    .servers
+                    .iter()
+                    .find(|known| known.id == server)
+                    .and_then(|known| known.premium_tier)
+            })
+        };
         let mut screen = ChannelSettingsScreen {
             room: room.clone(),
             server,
@@ -283,6 +335,14 @@ impl Application {
             region_override,
             region_picker: false,
             bitrate_most,
+            limit_most: if stage {
+                STAGE_LIMIT_MOST
+            } else {
+                USER_LIMIT_MOST
+            },
+            announces,
+            slowmode_kept: kind == ChannelKind::Thread
+                && !self.may(&room, Permission::ManageThreads),
             permissions: Overwrites::new(original, self.everyone_of(&room)),
             form: None,
             saving: false,
@@ -319,10 +379,29 @@ impl Application {
         effects
     }
 
-    /// What a room is: a text or voice channel, or a category.
+    /// Whether the channel can be an announcement channel, and whether its
+    /// server has the bitrates of a fully boosted one.
+    fn announces(&self, room: &str) -> (bool, bool) {
+        #[cfg(feature = "discord")]
+        if let Some((server, id, _)) = self.discord_place(room) {
+            let kept = [&server.rules_channel, &server.updates_channel];
+            let kept = kept
+                .into_iter()
+                .flatten()
+                .any(|kept| Some(kept.as_str()) == id);
+            return (server.announces && !kept, server.vip_voice);
+        }
+        let _ = room;
+        (false, false)
+    }
+
+    /// What a room is: a text or voice channel, a category, or a thread.
     pub(super) fn channel_kind(&self, room: &str) -> ChannelKind {
         if self.state.is_category(room) {
             return ChannelKind::Category;
+        }
+        if self.is_thread(room) {
+            return ChannelKind::Thread;
         }
         let voice = self
             .state
@@ -658,14 +737,16 @@ impl Application {
             }
             ChannelInput::Slowmode(seconds) => {
                 if let Some((_, draft)) = &mut screen.overview
-                    && places::SLOWMODES.contains(&seconds)
+                    && !screen.slowmode_kept
+                    && seconds <= places::SLOWMODE_MOST
                 {
                     draft.slowmode = seconds;
                 }
             }
-            ChannelInput::Nsfw(on) => {
+            ChannelInput::Shows(shows) => {
                 if let Some((_, draft)) = &mut screen.overview {
-                    draft.nsfw = on;
+                    draft.nsfw = shows == ChannelShows::Adults;
+                    draft.extras.spoiler = shows == ChannelShows::Spoilers;
                 }
             }
             ChannelInput::ToggleRegionPicker => {
@@ -688,8 +769,7 @@ impl Application {
             }
             ChannelInput::UserLimit(limit) => {
                 if !screen.saving
-                    && screen.region_override
-                    && limit <= USER_LIMIT_MOST
+                    && limit <= screen.limit_most
                     && let Some((_, draft)) = &mut screen.overview
                     && draft.user_limit.is_some()
                 {
@@ -698,8 +778,7 @@ impl Application {
             }
             ChannelInput::Bitrate(bitrate) => {
                 if !screen.saving
-                    && screen.region_override
-                    && (BITRATES[0]..=screen.bitrate_most).contains(&bitrate)
+                    && (BITRATE_LEAST..=screen.bitrate_most).contains(&bitrate)
                     && let Some((_, draft)) = &mut screen.overview
                     && draft.bitrate.is_some()
                 {
@@ -726,14 +805,42 @@ impl Application {
             }
             ChannelInput::Announcement(on) => {
                 if !screen.saving
+                    && screen.announces
                     && let Some((_, draft)) = &mut screen.overview
                     && matches!(draft.extras.kind, 0 | 5)
                 {
                     draft.extras.kind = if on { 5 } else { 0 };
                 }
             }
+            ChannelInput::HideAfter(minutes) => {
+                if !screen.saving
+                    && ARCHIVE_TIMES.contains(&minutes)
+                    && let Some((_, draft)) = &mut screen.overview
+                    && let Some(thread) = &mut draft.extras.thread
+                {
+                    thread.archive = minutes;
+                }
+            }
+            ChannelInput::Invitable(on) => {
+                if !screen.saving
+                    && let Some((_, draft)) = &mut screen.overview
+                    && let Some(thread) = &mut draft.extras.thread
+                    && thread.invitable.is_some()
+                {
+                    thread.invitable = Some(on);
+                }
+            }
+            ChannelInput::MediaOptions(on) => {
+                if !screen.saving
+                    && let Some((_, draft)) = &mut screen.overview
+                    && draft.extras.kind == 16
+                {
+                    draft.extras.hides_media = !on;
+                }
+            }
             ChannelInput::ForumLayout(_)
             | ChannelInput::ForumSort(_)
+            | ChannelInput::MatchAll(_)
             | ChannelInput::RequireTag(_)
             | ChannelInput::PostSlowmode(_)
             | ChannelInput::Reaction(_)
@@ -950,7 +1057,7 @@ impl Application {
                 if original.bitrate == settings.bitrate {
                     settings.bitrate = None;
                 }
-                settings.patch = extras_patch(&original.extras, &settings.extras);
+                settings.patch = overview_patch(original, &settings, screen.kind);
             }
             screen.region_picker = false;
             screen.saving = true;
@@ -1031,6 +1138,14 @@ impl Application {
         let Some(screen) = self.state.channel_settings.as_mut() else {
             return vec![];
         };
+        // A post's new title may take it out of a search of its forum.
+        if screen.kind == ChannelKind::Thread && screen.error.is_none() {
+            let room = screen.room.clone();
+            return match self.state.forum.as_mut() {
+                Some(forum) => forum.post_changed(&room),
+                None => vec![],
+            };
+        }
         let fresh = screen.overview.as_ref().is_some_and(|(original, _)| {
             original
                 .extras
@@ -1155,8 +1270,9 @@ fn forum_input(forum: &mut crate::chat::ForumOptions, input: ChannelInput) {
     match input {
         ChannelInput::ForumLayout(layout) if layout <= 2 => forum.layout = layout,
         ChannelInput::ForumSort(sort) if sort <= 1 => forum.sort = Some(sort),
+        ChannelInput::MatchAll(on) => forum.match_all = on,
         ChannelInput::RequireTag(on) => forum.require_tag = on,
-        ChannelInput::PostSlowmode(seconds) if places::SLOWMODES.contains(&seconds) => {
+        ChannelInput::PostSlowmode(seconds) if seconds <= places::SLOWMODE_MOST => {
             forum.post_slowmode = seconds;
         }
         ChannelInput::Reaction(text) => forum.reaction = text.trim().chars().take(16).collect(),
@@ -1190,12 +1306,31 @@ fn forum_input(forum: &mut crate::chat::ForumOptions, input: ChannelInput) {
 
 /// The fields of a channel's extras that changed, by Discord's names, for
 /// a save to send; none when none did.
-fn extras_patch(
-    was: &crate::chat::ChannelExtras,
-    now: &crate::chat::ChannelExtras,
+fn overview_patch(
+    was: &ChannelSettings,
+    now: &ChannelSettings,
+    kind: ChannelKind,
 ) -> Option<serde_json::Value> {
     use serde_json::json;
     let mut patch = serde_json::Map::new();
+    // A text channel's go with every save.
+    if kind != ChannelKind::Text {
+        if was.slowmode != now.slowmode {
+            patch.insert("rate_limit_per_user".into(), json!(now.slowmode));
+        }
+        if was.nsfw != now.nsfw {
+            patch.insert("nsfw".into(), json!(now.nsfw));
+        }
+    }
+    let (was, now) = (&was.extras, &now.extras);
+    if let (Some(was), Some(now)) = (was.thread, now.thread) {
+        if was.archive != now.archive {
+            patch.insert("auto_archive_duration".into(), json!(now.archive));
+        }
+        if was.invitable != now.invitable {
+            patch.insert("invitable".into(), json!(now.invitable));
+        }
+    }
     if was.kind != now.kind {
         patch.insert("type".into(), json!(now.kind));
     }
@@ -1249,13 +1384,13 @@ fn extras_patch(
         if was.sort != now.sort {
             patch.insert("default_sort_order".into(), json!(now.sort));
         }
-        if was.require_tag != now.require_tag {
-            let flags = if now.require_tag {
-                now.flags | REQUIRE_TAG
+        if was.match_all != now.match_all {
+            let setting = if now.match_all {
+                "match_all"
             } else {
-                now.flags & !REQUIRE_TAG
+                "match_some"
             };
-            patch.insert("flags".into(), json!(flags));
+            patch.insert("default_tag_setting".into(), json!(setting));
         }
         if was.post_slowmode != now.post_slowmode {
             patch.insert(
@@ -1264,5 +1399,21 @@ fn extras_patch(
             );
         }
     }
+    let flags = channel_flags(now);
+    if flags != channel_flags(was) {
+        patch.insert("flags".into(), json!(flags));
+    }
     (!patch.is_empty()).then_some(serde_json::Value::Object(patch))
+}
+
+/// A channel's flags with what Overview has of them put in, the others as
+/// Discord sent them.
+fn channel_flags(extras: &crate::chat::ChannelExtras) -> u64 {
+    let with = |flags: u64, bit: u64, on: bool| if on { flags | bit } else { flags & !bit };
+    let mut flags = with(extras.flags, SPOILER_CHANNEL, extras.spoiler);
+    flags = with(flags, HIDES_MEDIA_OPTIONS, extras.hides_media);
+    match &extras.forum {
+        Some(forum) => with(flags, REQUIRE_TAG, forum.require_tag),
+        None => flags,
+    }
 }

@@ -676,6 +676,9 @@ pub fn row_height(
     if let Some(poll) = &message.poll {
         content += crate::polls::estimate(poll);
     }
+    if message.stream_request.is_some() {
+        content += crate::stream_request::HEIGHT;
+    }
     content += message
         .cards
         .iter()

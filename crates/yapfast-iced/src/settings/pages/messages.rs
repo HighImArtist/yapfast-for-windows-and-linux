@@ -4,7 +4,7 @@
 use iced::{Element, widget::text};
 
 use super::{Pref, message_size};
-use crate::settings::{Card, Key, Page};
+use crate::settings::{Card, Drop, Event, Key, Page};
 use crate::{app::Message, form};
 use yapfast_core::i18n::{self, tr};
 
@@ -86,7 +86,13 @@ impl<'a> Page<'a> {
                 Key::SplitLongMessages,
                 prefs.split_long_messages,
                 Pref::SplitLongMessages,
-            ));
+            ))
+            .push(self.flip(
+                Key::Spellcheck,
+                prefs.spellcheck.unwrap_or(true),
+                Pref::Spellcheck,
+            ))
+            .push(self.flip(Key::SendButton, prefs.send_button, Pref::SendButton));
         let shortcuts = self
             .card(Card::MessageShortcuts)
             .push(self.flip(Key::PeekChannels, layout.peek_channels, Pref::PeekChannels))
@@ -99,12 +105,35 @@ impl<'a> Page<'a> {
                 Key::DmSearchSwitcher,
                 layout.dm_search_switcher,
                 Pref::DmSearchSwitcher,
-            ));
+            ))
+            .push_maybe(self.linked().then(|| self.search_dms()));
         form::sections(
             std::iter::once(preview)
                 .chain(display.view(look))
                 .chain(sending.view(look))
                 .chain(shortcuts.view(look)),
         )
+    }
+
+    /// Where a search from a DM looks, as Discord's own setting words it.
+    fn search_dms(self) -> Element<'a, Message> {
+        let look = self.cx.look;
+        let choices = [
+            tr("Searches only in the selected DM"),
+            tr("Searches across all my DMs"),
+        ];
+        self.row(Key::SearchAllDms)
+            .end(
+                form::dropdown(
+                    choices.map(str::to_owned).to_vec(),
+                    Some(usize::from(self.cx.state.searches_all_dms)),
+                    self.s.open == Some(Drop::SearchDms),
+                    crate::app::settings(Event::Drop(Drop::SearchDms)),
+                    |index| super::pref(Pref::SearchAllDms(index == 1)),
+                )
+                .width(crate::settings::END)
+                .view(look),
+            )
+            .view(look)
     }
 }

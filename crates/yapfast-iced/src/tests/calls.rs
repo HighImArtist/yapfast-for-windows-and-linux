@@ -1338,6 +1338,8 @@ fn a_watched_streams_menu_mutes_its_audio_and_remembers_it() {
             "Stop Watching",
             "Mute",
             "Stream Volume",
+            "Stream Attenuation",
+            "Stream Attenuation Strength",
             "Pop Out Stream",
             "User Volume",
             "Mute Voice"
@@ -1345,8 +1347,21 @@ fn a_watched_streams_menu_mutes_its_audio_and_remembers_it() {
     );
     assert_eq!(
         rows.iter().map(|row| row.separated).collect::<Vec<_>>(),
-        [false, false, true, true, true, false]
+        [false, false, true, true, false, true, true, false]
     );
+    assert_eq!(rows[3].check, Check::Box(true), "on, as in Discord");
+    assert_eq!(rows[4].act, crate::menus::MenuAct::Attenuation(50));
+    // Its tick shows and hides the strength, with the menu open.
+    for on in [false, true] {
+        let _ = app.update(crate::app::Message::Menu(crate::menus::Event::Choose(3)));
+        let rows = &app.win.menu.as_ref().expect("still open").rows;
+        assert_eq!(rows[3].check, Check::Box(on));
+        assert!(rows[3].separated);
+        assert_eq!(rows.len(), if on { 8 } else { 7 });
+        assert_eq!(app.layout.voice.attenuation(), if on { 50 } else { 0 });
+    }
+    let _ = crate::call::update(&mut app, Event::Attenuation(80, true));
+    assert_eq!(app.layout.voice.attenuation(), 80);
     // The stream slider takes the arrow keys without closing the menu.
     use iced::keyboard::{Key, key::Named};
     for key in [
@@ -1390,6 +1405,8 @@ fn the_signal_opens_the_connections_details_with_their_tabs() {
         pings: vec![40, 80],
         loss: Some(1.5),
         privacy_code: Some("123456789012345678901234567890".into()),
+        keys: Default::default(),
+        stream_codes: Default::default(),
         stream: Some(voice::StreamStats {
             engine: "h264_nvenc".into(),
             codec: "H264".into(),
@@ -1402,6 +1419,7 @@ fn the_signal_opens_the_connections_details_with_their_tabs() {
             keyframe_requests: 2,
             packets: 1000,
             resent: 5,
+            privacy_code: None,
         }),
         watching: Some(voice::WatchStats {
             decoder: "dav1d".into(),
@@ -1415,6 +1433,7 @@ fn the_signal_opens_the_connections_details_with_their_tabs() {
             repaired: 31,
             keyframe_requests: 1,
             dropped: 0,
+            privacy_code: None,
         }),
     };
     app.client.app.state.voice.link = Some(voice::Link::new(move || stats.clone()));
@@ -2764,6 +2783,114 @@ fn the_own_stream_preview_follows_its_tile_and_the_corner() {
     assert!(app.video.looks_at(OWN_SCREEN));
 }
 
+/// An end-to-end encrypted stream's code shows from its menu, follows who
+/// is in it, and goes with the stream; the own screen's tile pauses in the
+/// background unless its menu says not to.
+#[test]
+fn a_streams_menu_has_its_privacy_code_and_pausing_the_own_screen() {
+    use crate::{app::Message, call::stage::Focus, controls::Check};
+    use std::sync::{Arc, Mutex};
+    use yapfast_core::frames::Frames;
+
+    const HERS: &str = "111112222233333444445555566666";
+    const OWN: &str = "999998888877777666665555544444";
+    let (mut app, folder, _) = in_call();
+    let room = app.client.state().voice.room.clone().unwrap();
+    let me = app.client.state().voice.participants[0].id.clone();
+    let hers = Arc::new(Mutex::new(HERS.to_owned()));
+    let read = hers.clone();
+    super::change(&mut app, |state| {
+        let mut guest = state.voice.participants[0].clone();
+        guest.id = "8".into();
+        guest.person = "8".into();
+        guest.user = "Guest".into();
+        guest.local = false;
+        guest.streaming = true;
+        state.voice.participants.push(guest);
+        state.voice.watching = vec![voice::Watching {
+            user: "8".into(),
+            name: "Guest".into(),
+            opening: false,
+            frames: None,
+            viewers: vec![],
+        }];
+        state.voice.sharing = Some(voice::Sharing {
+            phase: voice::SharePhase::Live,
+            gpu_encoding_fallback: false,
+            resolution: Default::default(),
+            source_size: None,
+            source_title: None,
+            frames: Arc::new(Frames::create(16, 16).unwrap()),
+            viewers: vec!["8".into()],
+        });
+        state.voice.link = Some(voice::Link::new(move || voice::LinkStats {
+            stream_codes: [("8".to_owned(), read.lock().unwrap().clone())].into(),
+            stream: Some(voice::StreamStats {
+                privacy_code: Some(OWN.into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }));
+    });
+    let row = "View Stream Privacy Code";
+    let open = |app: &mut App, user: &str, tile: Focus| {
+        let at = Point::new(300.0, 200.0);
+        let _ = crate::call::update(app, Event::TileMenu(room.clone(), user.into(), tile, at));
+        let rows = &app.win.menu.as_ref().unwrap().rows;
+        rows.iter().position(|listed| listed.label == row)
+    };
+    let stream = || Focus::Stream("8".into());
+    super::change(&mut app, |state| state.voice.end_to_end = false);
+    assert_eq!(open(&mut app, "8", stream()), None, "not encrypted");
+    super::change(&mut app, |state| state.voice.end_to_end = true);
+    let at = open(&mut app, "8", stream()).expect("the row");
+    assert_eq!(at, 2, "under Mute");
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(at)));
+    assert!(shows(&app, "Stream Privacy Code"));
+    for group in ["11111", "33333", "66666"] {
+        assert!(shows(&app, group), "{group}");
+    }
+    // Someone joins it: a new code.
+    *hers.lock().unwrap() = OWN.into();
+    assert!(shows(&app, "88888") && !shows(&app, "33333"));
+    super::change(&mut app, |state| state.stream_privacy = None);
+
+    // One's own has a code once someone watches it.
+    let user = app.client.state().voice.participants[0].person.clone();
+    super::change(&mut app, |state| state.discord_user = Some(user));
+    let at = open(&mut app, &me, Focus::OwnScreen).expect("the own stream's row");
+    assert_eq!(at, 1, "under Stop Streaming");
+    super::change(&mut app, |state| {
+        state.voice.sharing.as_mut().unwrap().viewers.clear();
+    });
+    assert_eq!(
+        open(&mut app, &me, Focus::OwnScreen),
+        None,
+        "nobody watches"
+    );
+
+    let pauses = |app: &App| {
+        let voice = &app.client.state().voice;
+        voice.sharing.as_ref().unwrap().frames.is_preview_paused()
+    };
+    app.shell.focused = false;
+    crate::call::stage::place_videos(&mut app);
+    assert!(pauses(&app), "in the background");
+    for ticked in [true, false] {
+        let _ = open(&mut app, &me, Focus::OwnScreen);
+        let rows = &app.win.menu.as_ref().unwrap().rows;
+        let pause = rows
+            .iter()
+            .position(|row| row.label == "Pause Preview When Yapfast Isn't Focused")
+            .expect("the row");
+        assert_eq!(rows[pause].check, Check::Box(ticked));
+        let _ = app.update(Message::Menu(crate::menus::Event::Choose(pause)));
+        assert_eq!(pauses(&app), !ticked);
+        let kept = crate::layout::Layout::read(folder.path()).voice;
+        assert_eq!(kept.pause_own_screen, Some(!ticked));
+    }
+}
+
 /// Several streams watched at once, as Discord's client allows: one
 /// watched in place of another shows large, one beside it leaves what's
 /// large, one stopped while large leaves the grid; each tile's frames are
@@ -3028,6 +3155,16 @@ fn a_stream_popped_out_takes_its_frames_and_zooms_on_its_own() {
     assert_eq!(rows[0].label, "Stop Watching");
     assert_eq!(rows[1].label, "Mute");
     assert_eq!(rows[2].label, "Stream Volume");
+    // Large, so with its zoom, which the menu follows, and a fit.
+    assert_eq!(rows[3].label, "Stream Zoom");
+    assert_eq!(rows[4].label, "Fit stream to container");
+    let _ = crate::call::update(&mut app, Event::ZoomTo(Some(id), 1.5));
+    let _ = app.update(crate::app::Message::Menu(crate::menus::Event::Choose(4)));
+    let rows = &app.win.menu.as_ref().expect("still open").rows;
+    assert_eq!(rows[3].act, crate::menus::MenuAct::StreamZoom(150));
+    assert_eq!(rows[4].check, crate::controls::Check::Box(true));
+    assert!(app.call.popouts[0].zoom.fill && !app.call.stream_zoom.fill);
+    app.call.popouts[0].zoom = Default::default();
     app.win.menu = None;
     assert_eq!(ana(&app), None, "no tile in the call shows it");
     assert!(

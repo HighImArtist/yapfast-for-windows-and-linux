@@ -71,6 +71,11 @@ pub enum Row {
         label: &'static str,
         hint: &'static str,
     },
+    /// The DM open as `in:`'s answer, of a search through all of them.
+    FindIn {
+        value: String,
+        name: String,
+    },
     /// The word under the caret, `at`, made `filter`'s answer.
     Turn {
         at: Range<usize>,
@@ -165,6 +170,15 @@ pub fn shown(searching: &Searching, state: &AppState, history: &[String]) -> Opt
     let groups = match mode(text, searching.caret, &query) {
         Mode::Empty => {
             let mut groups = vec![filters(server.is_some())];
+            // Through every DM, first the one open, as Discord's box offers.
+            if place == discord::EVERY_DM
+                && let Some(room) = state.selected_room()
+                && let Some(value) = crate::search::in_dm(room)
+            {
+                let name = value.clone();
+                let row = Row::FindIn { value, name };
+                groups[0].rows.insert(0, row);
+            }
             if !history.is_empty() {
                 groups.push(Group {
                     heading: Some("History"),
@@ -430,14 +444,56 @@ pub(crate) fn people(state: &AppState, word: &str, most: usize) -> Vec<(String, 
         .collect()
 }
 
+/// The DMs and groups whose names or usernames hold `word`, as `in:` writes
+/// them, the open one first with nothing typed.
+fn dms(state: &AppState, word: &str, most: usize) -> Vec<(String, Face)> {
+    let word = word.trim_matches('"').to_lowercase();
+    let holds = |text: &str| text.to_lowercase().contains(&word);
+    let mut found: Vec<_> = state
+        .rooms
+        .iter()
+        .filter(|room| room.network == yapfast_core::network::Network::Discord)
+        .filter(|room| room.direct && !room.request)
+        .filter(|room| holds(&room.name) || room.username.as_deref().is_some_and(holds))
+        .filter_map(|room| Some((crate::search::in_dm(room)?, room)))
+        .collect();
+    if word.is_empty() {
+        // Stable: the rest keep the DM list's order.
+        found.sort_by_key(|(_, room)| state.selected.as_deref() != Some(room.id.as_str()));
+    }
+    found
+        .into_iter()
+        .take(most)
+        .map(|(value, room)| {
+            let name = room.name.clone();
+            let face = match &room.username {
+                Some(username) => Face::Person {
+                    name,
+                    username: username.clone(),
+                    avatar: room.avatar.clone(),
+                },
+                None => Face::Channel {
+                    icon: crate::sidebar::room_icon(room),
+                    name,
+                },
+            };
+            (value, face)
+        })
+        .collect()
+}
+
 /// The server's channels, voice channels and threads whose names hold
-/// `word`, as `in:` writes them; with nothing typed, the open one first.
+/// `word`, as `in:` writes them; with nothing typed, the open one first. For
+/// a search through every DM, the DMs.
 pub(crate) fn channels(
     state: &AppState,
     server: &str,
     word: &str,
     most: usize,
 ) -> Vec<(String, Face)> {
+    if discord::parse_server(discord::EVERY_DM) == Some(server) {
+        return dms(state, word, most);
+    }
     let word = word
         .trim_start_matches('#')
         .trim_matches('"')
@@ -599,6 +655,10 @@ pub fn event(app: &mut App, event: PopoutEvent) -> Task<Message> {
                     let put = format!("{before}{space}{key} ");
                     (Some((put, text[caret..].trim_start().to_owned())), false)
                 }
+                Row::FindIn { value, .. } => {
+                    let put = format!("{} {value} ", Filter::In.key());
+                    (Some((put, String::new())), false)
+                }
                 Row::Turn {
                     at, filter, value, ..
                 } => {
@@ -717,6 +777,7 @@ pub fn view<'a>(ctx: Ctx<'a>) -> Option<Element<'a, Message>> {
         Shown::Calendar { .. } => calendar(
             ctx,
             searching.month.unwrap_or_else(this_month),
+            searched_days(),
             |day| Message::Search(Event::Popout(PopoutEvent::Day(day))),
             |by| Message::Search(Event::Popout(PopoutEvent::Month(by))),
         ),
@@ -813,6 +874,13 @@ fn row_view<'a>(ctx: Ctx<'a>, row: &Row, index: usize, lit: bool) -> Element<'a,
             ])
             .size(13)
             .wrapping(text::Wrapping::None),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center)
+        .into(),
+        Row::FindIn { name, .. } => row![
+            ctx.look.glyph(Icon::Search, 14, theme.secondary),
+            label(yapfast_core::i18n::fill(tr("Find in {}"), &[name])),
         ]
         .spacing(8)
         .align_y(Alignment::Center)
@@ -934,18 +1002,24 @@ fn face_view<'a>(ctx: Ctx<'a>, face: &Face, key: Option<&'static str>) -> Elemen
     line.into()
 }
 
-/// A month's days, Sunday first, each from Discord's first day to today
-/// a button that searches; arrows to the months before and after.
+/// The days a search can be about: from Discord's first to today.
+pub(crate) fn searched_days() -> (NaiveDate, NaiveDate) {
+    let first = NaiveDate::from_ymd_opt(FIRST_DAY.0, FIRST_DAY.1, FIRST_DAY.2)
+        .expect("Discord's first day");
+    (first, chrono::Local::now().date_naive())
+}
+
+/// A month's days, Sunday first, each from the first of `days` to the last
+/// a button; arrows to the months before and after that have some.
 pub(crate) fn calendar<'a>(
     ctx: Ctx<'a>,
     (year, month): (i32, u32),
+    (first_day, last_day): (NaiveDate, NaiveDate),
     on_day: impl Fn(NaiveDate) -> Message + 'a,
     on_month: impl Fn(i32) -> Message + 'a,
 ) -> Element<'a, Message> {
     let theme = ctx.look.theme;
     let today = chrono::Local::now().date_naive();
-    let first_day = NaiveDate::from_ymd_opt(FIRST_DAY.0, FIRST_DAY.1, FIRST_DAY.2)
-        .expect("Discord's first day");
     let Some(first) = NaiveDate::from_ymd_opt(year, month, 1) else {
         return Space::new().into();
     };
@@ -983,7 +1057,7 @@ pub(crate) fn calendar<'a>(
         arrow(
             Icon::ChevronRight,
             1,
-            (year, month) < (today.year(), today.month())
+            (year, month) < (last_day.year(), last_day.month())
         ),
     ]
     .align_y(Alignment::Center);
@@ -1014,7 +1088,7 @@ pub(crate) fn calendar<'a>(
         for weekday in 0..7 {
             let day = start + chrono::Duration::days(week * 7 + weekday);
             let shown = day.month() == month;
-            let open = shown && day >= first_day && day <= today;
+            let open = shown && day >= first_day && day <= last_day;
             let ink = if !shown {
                 Color::TRANSPARENT
             } else if open {

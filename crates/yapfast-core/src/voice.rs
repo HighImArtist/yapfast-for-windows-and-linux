@@ -196,6 +196,12 @@ pub struct LinkStats {
     pub pings: Vec<u16>,
     pub loss: Option<f32>,
     pub privacy_code: Option<String>,
+    /// This account's key in the call with each other person's, by their
+    /// Discord id, while it's end-to-end encrypted.
+    pub keys: Arc<std::collections::HashMap<u64, [Vec<u8>; 2]>>,
+    /// The privacy code of each stream this account watches, by whose it
+    /// is, while it's end-to-end encrypted.
+    pub stream_codes: std::collections::HashMap<String, String>,
     /// The screen this account shares, while it's live.
     pub stream: Option<StreamStats>,
     /// The stream this account watches, while it shows.
@@ -224,6 +230,8 @@ pub struct StreamStats {
     /// those sent again: what `resent` is a share of.
     pub packets: u64,
     pub resent: u64,
+    /// The code its viewers can compare, while it's end-to-end encrypted.
+    pub privacy_code: Option<String>,
 }
 
 /// How a stream this account watches comes in and shows, as its worker
@@ -246,6 +254,9 @@ pub struct WatchStats {
     pub repaired: u64,
     pub keyframe_requests: u64,
     pub dropped: u64,
+    /// The code those in the stream can compare, while it's end-to-end
+    /// encrypted.
+    pub privacy_code: Option<String>,
 }
 
 /// Reads the call's [`LinkStats`], which the call measures all along and
@@ -307,6 +318,8 @@ pub enum CameraPhase {
 #[derive(Clone, Debug)]
 pub struct State {
     pub phase: Phase,
+    /// The voice channel [`Command::NoEntrance`] named.
+    pub no_entrance: Option<String>,
     pub room: Option<String>,
     pub name: String,
     /// The microphone is off, by the user's own mute or by deafening.
@@ -393,6 +406,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             phase: Phase::Disconnected,
+            no_entrance: None,
             room: None,
             name: String::new(),
             muted: true,
@@ -469,6 +483,8 @@ impl State {
 #[derive(Clone)]
 pub enum Command {
     Join(String),
+    /// The next join of this voice channel plays no entrance sound.
+    NoEntrance(String),
     Leave,
     /// Unmuting while deafened undeafens too.
     Mute(bool),
@@ -671,8 +687,10 @@ async fn worker(
                     state.error = Some(said(&error.to_string(), ended, ended));
                 }
                 state.disconnected();
+                crate::volume::set_talking(false);
                 trim_after_call();
             }
+            Command::NoEntrance(id) => state.no_entrance = Some(id),
             Command::Devices => match devices(&mut state) {
                 Ok(()) => state.error = None,
                 Err(error) => state.error = Some(error.to_string()),

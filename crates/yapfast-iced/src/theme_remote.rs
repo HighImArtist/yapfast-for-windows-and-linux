@@ -106,7 +106,7 @@ async fn get(
     if !status.is_success() {
         return Err(format!("GitHub answered {status}; try again later"));
     }
-    let too_large = || format!("{url} is larger than a theme's {limit} bytes, so it wasn't read");
+    let too_large = || format!("{url} is larger than {limit} bytes, so it wasn't read");
     if response
         .content_length()
         .is_some_and(|length| length > limit)
@@ -125,6 +125,11 @@ async fn get(
         bytes.extend_from_slice(&chunk);
     }
     Ok(bytes)
+}
+
+/// A file of at most `limit` bytes from one of GitHub's hosts, whole.
+pub async fn file(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+    get(&client()?, url, limit, None, "GitHub has no such file").await
 }
 
 /// The commit a repository's ref is at, and its archive there. A full commit

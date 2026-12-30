@@ -11,7 +11,7 @@
 
 use std::{cell::OnceCell, collections::HashMap, sync::Arc};
 
-use super::{AppState, Application, Effect, PlacesUsed};
+use super::{AppState, Application, Effect, Navigation, PlacesUsed};
 use crate::chat::{ChatRoom, ChatServer, Command, DiscordCommand, PlaceUses};
 use crate::discord;
 use crate::network::Network;
@@ -472,6 +472,34 @@ impl AppState {
             places.map(|room| (ranking.room(room, only, query), room)),
             |room| &room.name,
         )
+    }
+
+    /// The Discord voice channels to choose one from, as Discord's client
+    /// lists them: with nothing searched for, those of the server open, or
+    /// everywhere's outside one; otherwise those that match, the best first,
+    /// up to [`FOUND`].
+    pub fn voice_places(&self, query: &str) -> Vec<&ChatRoom> {
+        let query = query.trim().to_lowercase();
+        let voice = |room: &&ChatRoom| {
+            room.voice && !room.direct && !room.locked && room.network == Network::Discord
+        };
+        if query.is_empty() && matches!(self.navigation, Navigation::Server(_)) {
+            let here: Vec<&ChatRoom> = self.rooms_in(&self.navigation).filter(voice).collect();
+            if !here.is_empty() {
+                return here;
+            }
+        }
+        let places = self.rooms.iter().map(Arc::as_ref).filter(voice);
+        if query.is_empty() {
+            return places.take(FOUND).collect();
+        }
+        let ranking = Ranking::new(self);
+        let mut places = found(
+            places.map(|room| (ranking.room(room, Only::Voice, &query), room)),
+            |room| &room.name,
+        );
+        places.truncate(FOUND);
+        places
     }
 
     /// Where the quick switcher goes, in the order it lists them: with

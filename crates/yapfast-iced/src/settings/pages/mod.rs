@@ -104,6 +104,7 @@ pub enum Pref {
     PeekChannels(bool),
     ReactionDigits(bool),
     DmSearchSwitcher(bool),
+    SearchAllDms(bool),
     BoostGems(bool),
     BoostGoal(bool),
     PlainFolderIcons(bool),
@@ -112,6 +113,8 @@ pub enum Pref {
     ReplyPing(bool),
     StripTracking(bool),
     SplitLongMessages(bool),
+    Spellcheck(bool),
+    SendButton(bool),
     Notifications(bool),
     NotificationText(bool),
     FlashTaskbar(bool),
@@ -124,6 +127,8 @@ pub enum Pref {
     GpuEncoding(bool),
     EnhancedLivePreview(bool),
     HideShareCursor(bool),
+    StreamAttenuation(bool),
+    StreamAttenuationStrength(u8, bool),
     CloseToTray(bool),
     MultipleWindows(bool),
     LogLevel(yapfast_core::logging::LogLevel),
@@ -384,6 +389,11 @@ impl Settings {
                 cx.layout.reaction_digits = on;
                 cx.keep("reaction_digits", on);
             }
+            // The account's, so the core keeps it with Discord.
+            Pref::SearchAllDms(on) => {
+                self.open = None;
+                cx.dispatch(Action::SearchAllDms(on));
+            }
             Pref::DmSearchSwitcher(on) => {
                 cx.layout.dm_search_switcher = on;
                 cx.keep("dm_search_switcher", on);
@@ -426,6 +436,14 @@ impl Settings {
                 prefs.split_long_messages = on;
                 cx.keep("split_long_messages", on);
                 cx.dispatch(Action::SplitLongMessages(on));
+            }
+            Pref::Spellcheck(on) => {
+                prefs.spellcheck = Some(on);
+                cx.keep("spellcheck", on);
+            }
+            Pref::SendButton(on) => {
+                prefs.send_button = on;
+                cx.keep("send_button", on);
             }
             Pref::Notifications(on) => {
                 prefs.notifications = Some(on);
@@ -508,6 +526,20 @@ impl Settings {
                 cx.layout.voice.hide_share_cursor = on;
                 yapfast_core::stream_worker::set_hide_cursor(on);
                 cx.keep("hide_share_cursor", on);
+            }
+            Pref::StreamAttenuation(on) => {
+                let voice = &mut cx.layout.voice;
+                voice.stream_attenuation = Some(on);
+                yapfast_core::volume::set_attenuation(voice.attenuation());
+                cx.keep("stream_attenuation", on);
+            }
+            Pref::StreamAttenuationStrength(percent, done) => {
+                let voice = &mut cx.layout.voice;
+                voice.stream_attenuation_strength = Some(percent.min(100));
+                yapfast_core::volume::set_attenuation(voice.attenuation());
+                if done {
+                    cx.keep("stream_attenuation_strength", percent.min(100));
+                }
             }
             Pref::CloseToTray(on) => {
                 prefs.close_to_tray = Some(on);

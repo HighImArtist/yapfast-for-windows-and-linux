@@ -1382,33 +1382,23 @@ pub fn window_bar(app: &App) -> Option<Element<'_, Message>> {
             }),
         );
     }
-    // Without the window's buttons there is no frame, and no ground that
-    // moves it: under the desktop's the bar is Discord's alone.
     if framed || workspace {
         right = right.padding(iced::Padding {
             right: 4.0,
             ..iced::Padding::ZERO
         });
     }
-    // The bar's ground moves the window; its buttons sit over it. Its
-    // moves are messages only once pressed: a pointer passing over it
-    // sends none.
-    let ground: Element<'_, Message> = if framed {
-        let mut ground = mouse_area(container(Space::new()).width(Length::Fill).height(height))
-            .interaction(Interaction::Idle)
-            .on_press(Message::Bar(Event::Press))
-            .on_release(Message::Bar(Event::Release))
-            .on_double_click(Message::Bar(Event::Maximize));
-        if app.bar_drag.armed.is_some() {
-            ground = ground.on_move(|at| Message::Bar(Event::Moved(at)));
-        }
-        ground.into()
-    } else {
-        container(Space::new())
-            .width(Length::Fill)
-            .height(height)
-            .into()
-    };
+    // The bar's ground moves the window, under the desktop's title bar
+    // too, as Discord's does; its buttons sit over it. Its moves are
+    // messages only once pressed: a pointer passing over it sends none.
+    let mut ground = mouse_area(container(Space::new()).width(Length::Fill).height(height))
+        .interaction(Interaction::Idle)
+        .on_press(Message::Bar(Event::Press))
+        .on_release(Message::Bar(Event::Release))
+        .on_double_click(Message::Bar(Event::Maximize));
+    if app.bar_drag.armed.is_some() {
+        ground = ground.on_move(|at| Message::Bar(Event::Moved(at)));
+    }
     let rail = theme.rail;
     let bar = if discord {
         stack![

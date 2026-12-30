@@ -55,6 +55,9 @@ use crate::even_voices::Evener;
 /// soundboard's sounds, and notes who spoke.
 pub struct Hearing {
     output: Mutex<Option<SyncSender<Vec<i16>>>>,
+    /// Whether the log says that `output`'s speakers stopped: a call that is
+    /// ending still hears a frame every 20 ms after they do.
+    stopped: AtomicBool,
     deafened: AtomicBool,
     heard: Mutex<HashMap<u64, Instant>>,
     sounds: Mutex<Vec<Playing>>,
@@ -79,6 +82,7 @@ impl Hearing {
     pub fn new(ended: UnboundedSender<VoiceEnd>) -> Self {
         Self {
             output: Mutex::default(),
+            stopped: AtomicBool::new(false),
             deafened: AtomicBool::new(false),
             heard: Mutex::default(),
             sounds: Mutex::default(),
@@ -89,6 +93,7 @@ impl Hearing {
 
     pub fn set_output(&self, output: Option<SyncSender<Vec<i16>>>) {
         *self.output.lock().unwrap() = output;
+        self.stopped.store(false, Ordering::Relaxed);
     }
 
     /// Deafening stops the sounds playing, as in Discord.
@@ -179,7 +184,9 @@ impl Listener for Hearing {
             Ok(()) => {}
             Err(TrySendError::Full(frame)) => recycle(frame),
             Err(TrySendError::Disconnected(frame)) => {
-                tracing::warn!("Discord speakers stopped");
+                if !self.stopped.swap(true, Ordering::Relaxed) {
+                    tracing::warn!("Discord speakers stopped");
+                }
                 recycle(frame);
             }
         }

@@ -2244,6 +2244,7 @@ impl OpenChannel {
                 .map(Box::new),
             poll: message.poll.as_ref().map(|poll| chat_poll(poll, own)),
             voice: chat_voice(message),
+            stream_request: super::render::requested_game(message),
             notice,
         }
     }

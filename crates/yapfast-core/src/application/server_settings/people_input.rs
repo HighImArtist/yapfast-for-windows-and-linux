@@ -84,8 +84,57 @@ impl Application {
         }
     }
 
+    /// What a server's Security Actions pause now, invites and DMs, for who
+    /// may change it there, as Discord's client offers them: in a community,
+    /// to who may manage the server or moderate its members.
+    pub fn security_actions(&self, server: &str) -> Option<(bool, bool)> {
+        use yapfast_discord::ready::permission::{
+            BAN_MEMBERS, KICK_MEMBERS, MANAGE_GUILD, MODERATE_MEMBERS,
+        };
+        let (known, _, me) = self.discord_place(server)?;
+        let may = known.server_permissions(me, &known.marks.roles);
+        let now = crate::clock::now_ms() / 1000;
+        let paused = |until: Option<u64>| until.is_some_and(|until| until > now);
+        (known.server.community
+            && may & (MANAGE_GUILD | BAN_MEMBERS | KICK_MEMBERS | MODERATE_MEMBERS) != 0)
+            .then(|| {
+                (
+                    known.server.invites_disabled || paused(known.server.invites_paused_until),
+                    paused(known.server.dms_paused_until),
+                )
+            })
+    }
+
+    /// Opens Security Actions from a server's menu.
+    pub(in crate::application) fn open_security(&mut self, server: String) -> Vec<Effect> {
+        let hours = self
+            .discord_place(&server)
+            .and_then(|(known, _, _)| known.server.pause_hours);
+        if let Some((invites, dms)) = self.security_actions(&server) {
+            self.state.security = Some(ServerSecurity {
+                draft: SecurityDraft::new(hours, invites, dms),
+                server,
+            });
+        }
+        vec![]
+    }
+
     /// Something done on Invites.
     pub(in crate::application) fn invite_input(&mut self, input: InviteInput) -> Vec<Effect> {
+        // Security Actions from the server's menu is over its settings.
+        if let Some(open) = &mut self.state.security {
+            if input == InviteInput::CloseSecurity {
+                if !open.draft.saving {
+                    self.state.security = None;
+                }
+                return vec![];
+            }
+            let action = open.draft.choose(&input);
+            return action
+                .map(|action| invites(open.server.clone(), action))
+                .into_iter()
+                .collect();
+        }
         let now = crate::clock::now_ms() / 1000;
         let Some((server, page)) = self.invites_page(None) else {
             return vec![];
@@ -101,33 +150,16 @@ impl Application {
                 page.open_security(now);
                 None
             }
-            InviteInput::Hours(hours) => {
-                if let Some(draft) = page
-                    .security
-                    .as_mut()
-                    .filter(|draft| PAUSE_HOURS.contains(&hours) && !draft.saving)
-                {
-                    draft.hours = hours;
-                }
-                None
-            }
-            InviteInput::PauseInvites | InviteInput::PauseDms => {
-                if let Some(draft) = page.security.as_mut().filter(|draft| !draft.saving) {
-                    if input == InviteInput::PauseInvites {
-                        draft.invites = !draft.invites;
-                    } else {
-                        draft.dms = !draft.dms;
-                    }
-                }
-                None
-            }
-            InviteInput::SaveSecurity => page.save_security(),
             InviteInput::CloseSecurity => {
                 if page.security.as_ref().is_some_and(|draft| !draft.saving) {
                     page.security = None;
                 }
                 None
             }
+            input => page
+                .security
+                .as_mut()
+                .and_then(|draft| draft.choose(&input)),
         };
         action
             .map(|action| invites(server, action))
@@ -209,6 +241,17 @@ impl Application {
         server: String,
         result: Result<(Option<u64>, Option<u64>), String>,
     ) {
+        if let Some(open) = self
+            .state
+            .security
+            .as_mut()
+            .filter(|open| open.server == server && open.draft.saving)
+        {
+            match &result {
+                Ok(_) => self.state.security = None,
+                Err(error) => open.draft.refused(error.clone()),
+            }
+        }
         if let Some((_, page)) = self.invites_page(Some(&server)) {
             page.paused_now(result);
         }

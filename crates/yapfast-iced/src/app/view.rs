@@ -920,6 +920,7 @@ impl App {
                 Layer::LinkDialog,
                 crate::link_dialogs::view(&self.link_dialogs, self.ctx()),
             ),
+            (Layer::Events, crate::events::view(&self.events, self.ctx())),
             (
                 Layer::Boosts,
                 crate::sidebar::boosts::view(&self.sidebar, self.ctx()),
@@ -1294,8 +1295,8 @@ impl App {
     /// window hard to use. A trial ends as Revert ends it, `--theme-dev`'s
     /// theme stops, a draft Settings previews goes, and a package chosen
     /// is turned off and kept off, so no package shows. A palette theme
-    /// chosen stays as it is.
-    pub(crate) fn turn_package_off(&mut self) {
+    /// chosen stays as it is. Whether there was one to turn off.
+    pub(crate) fn turn_package_off(&mut self) -> bool {
         let chosen = self.themes.chosen_package();
         let tried = self.themes.trial().is_some();
         let dev = self.themes.dev_shown();
@@ -1306,7 +1307,7 @@ impl App {
             .and_then(crate::settings::Settings::preview)
             .is_some_and(Theme::packaged);
         if !chosen && !tried && !dev && !previewed {
-            return;
+            return false;
         }
         if let Some(settings) = self.win.settings.get_mut() {
             settings.drop_preview();
@@ -1321,6 +1322,7 @@ impl App {
         }
         self.requests
             .push(crate::ctx::Request::Changed(crate::ctx::Pref::Theme));
+        true
     }
 
     /// Shows [`Self::wanted_theme`].

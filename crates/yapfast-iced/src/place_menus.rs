@@ -537,100 +537,315 @@ pub enum EventAct {
     Outlook,
     Start,
     End,
+    /// Changes the event, and every date of one that repeats; or the one
+    /// date the menu is about.
+    Edit,
+    EditDate,
     Cancel,
+    CancelDate,
+    RestoreDate,
+    /// Interested in that date, or in all of them, or no longer.
+    AnswerDate,
+    Answer,
 }
 
-/// The menu of a server's event, in the order of Discord's: a calendar to
-/// add it to until it starts, starting, ending and cancelling it for who
-/// may, its link, and its id with Developer Mode on.
-fn event_rows(
-    server: &str,
-    event: &yapfast_core::chat::ServerEvent,
+/// What an event's menu is about.
+struct EventMenu<'a> {
+    server: &'a str,
+    event: &'a yapfast_core::chat::ServerEvent,
+    /// The date of a repeating event it's at, or the one that was pressed in
+    /// the list of its dates (`listed`).
+    date: Option<yapfast_core::chat::EventDate>,
+    listed: bool,
+    /// Its cover was pressed.
+    cover: bool,
+    /// This account is interested in it, or in that date, and what it
+    /// answered about that date alone.
+    interested: bool,
+    answered: bool,
     developer: bool,
-) -> Vec<MenuRow> {
-    let row = |act, label, icon| {
-        MenuRow::new(MenuAct::ServerEvent(act), label, icon).key(event.id.clone())
-    };
-    let mut rows = vec![];
-    if !event.active {
-        rows.push(MenuRow {
-            side: vec![
-                row(EventAct::Google, tr("Add to Google Calendar"), Icon::Globe),
-                row(EventAct::File, tr("Download ICS file"), Icon::Download),
-                row(EventAct::Yahoo, tr("Add to Yahoo"), Icon::Globe),
-                row(EventAct::Outlook, tr("Add to Outlook"), Icon::Globe),
-            ],
-            ..MenuRow::new(MenuAct::OpenSide, tr("Add to Calendar"), Icon::Calendar)
-        });
-    }
-    if event.manages && !event.active {
-        rows.push(row(EventAct::Start, tr("Start Event"), Icon::Play));
-    }
-    if event.manages && event.active && event.room.is_some() {
-        rows.push(MenuRow {
-            danger: true,
-            ..row(EventAct::End, tr("End Event"), Icon::X)
-        });
-    }
-    if event.manages && (!event.active || event.rule.is_some()) {
-        rows.push(MenuRow {
-            danger: true,
-            ..row(EventAct::Cancel, tr("Cancel Event"), Icon::Trash)
-        });
-    }
-    if let Some(guild) = yapfast_core::discord::parse_server(server) {
-        rows.push(
-            MenuRow::new(MenuAct::CopyTextLink, tr("Copy Event Link"), Icon::Chain)
-                .key(format!("https://discord.com/events/{guild}/{}", event.id)),
-        );
-    }
-    if developer {
-        rows.push(MenuRow {
-            separated: true,
-            ..crate::menus::copy_id(tr("Copy Event ID"), &event.id)
-        });
-    }
-    rows
+    now: i64,
 }
 
-/// A row of an event's menu was chosen.
-pub fn event_act(app: &mut App, server: &str, id: &str, act: EventAct) -> Task<Message> {
-    use yapfast_core::{calendar, chat::EventChange};
+impl EventMenu<'_> {
+    /// The rows, in the order of Discord's (its module 924037): a calendar to
+    /// add it to until it starts; starting, changing, ending, cancelling and
+    /// restoring it for who may; its link; being interested in one of its
+    /// dates; its cover's link; and its ids with Developer Mode on.
+    fn rows(&self) -> Vec<MenuRow> {
+        let Self { event, date, .. } = self;
+        let row = |act, label, icon| {
+            MenuRow::new(MenuAct::ServerEvent(act), label, icon).key(event.id.clone())
+        };
+        let danger = |row: MenuRow| MenuRow {
+            danger: true,
+            ..row
+        };
+        let under = |label, icon, submenu| MenuRow {
+            submenu,
+            ..MenuRow::new(MenuAct::OpenSide, label, icon)
+        };
+        let canceled = date.as_ref().is_some_and(|date| date.canceled);
+        let over = |start: i64| start < self.now;
+        let mut rows = vec![];
+        if !event.active {
+            rows.push(under(
+                tr("Add to Calendar"),
+                Icon::Calendar,
+                vec![
+                    row(EventAct::Google, tr("Add to Google Calendar"), Icon::Globe),
+                    row(EventAct::File, tr("Download ICS file"), Icon::Download),
+                    row(EventAct::Yahoo, tr("Add to Yahoo"), Icon::Globe),
+                    row(EventAct::Outlook, tr("Add to Outlook"), Icon::Globe),
+                ],
+            ));
+        }
+        if event.manages {
+            if !self.listed && !event.active {
+                rows.push(row(EventAct::Start, tr("Start Event"), Icon::Play));
+            }
+            rows.push(match date {
+                // One of the list of dates is changed on its own.
+                Some(_) if self.listed => row(EventAct::EditDate, tr("Edit Event"), Icon::Pencil),
+                Some(date) => under(
+                    tr("Edit Event"),
+                    Icon::Pencil,
+                    vec![
+                        MenuRow {
+                            disabled: canceled || over(date.start),
+                            ..row(EventAct::EditDate, tr("Edit this Event"), Icon::Pencil)
+                        },
+                        MenuRow {
+                            disabled: over(event.start),
+                            ..row(
+                                EventAct::Edit,
+                                tr("Edit all Events in this Series"),
+                                Icon::Pencil,
+                            )
+                        },
+                    ],
+                ),
+                None => row(EventAct::Edit, tr("Edit Event"), Icon::Pencil),
+            });
+            if !self.listed && event.active && event.room.is_some() {
+                rows.push(danger(row(EventAct::End, tr("End Event"), Icon::X)));
+            }
+            match date {
+                Some(date) if !event.active || !over(date.start) => {
+                    rows.push(danger(under(
+                        tr("Cancel Event"),
+                        Icon::Trash,
+                        vec![
+                            danger(MenuRow {
+                                disabled: canceled,
+                                ..row(EventAct::CancelDate, tr("Cancel this Event"), Icon::Trash)
+                            }),
+                            danger(row(
+                                EventAct::Cancel,
+                                tr("Cancel all Events in this Series"),
+                                Icon::Trash,
+                            )),
+                        ],
+                    )));
+                }
+                None if !event.active => {
+                    rows.push(danger(row(
+                        EventAct::Cancel,
+                        tr("Cancel Event"),
+                        Icon::Trash,
+                    )));
+                }
+                _ => {}
+            }
+            if canceled {
+                rows.push(row(
+                    EventAct::RestoreDate,
+                    tr("Restore Event"),
+                    Icon::Refresh,
+                ));
+            }
+        }
+        if let Some(guild) = yapfast_core::discord::parse_server(self.server) {
+            let all = format!("https://discord.com/events/{guild}/{}", event.id);
+            let link = |label, link: String| {
+                MenuRow::new(MenuAct::CopyTextLink, label, Icon::Chain).key(link)
+            };
+            rows.push(match date {
+                Some(date) => under(
+                    tr("Copy Event Link"),
+                    Icon::Chain,
+                    vec![
+                        link(
+                            tr("Copy Link for Only this Event"),
+                            format!("{all}/{}", date.id),
+                        ),
+                        link(tr("Copy Link for all Events"), all),
+                    ],
+                ),
+                None => link(tr("Copy Event Link"), all),
+            });
+        }
+        if self.listed && !canceled {
+            rows.push(under(
+                if self.interested {
+                    tr("Mark as Not Interested")
+                } else {
+                    tr("Mark as Interested")
+                },
+                Icon::Bell,
+                vec![
+                    row(EventAct::AnswerDate, tr("Only this event"), Icon::Bell),
+                    MenuRow {
+                        disabled: self.answered,
+                        ..row(
+                            EventAct::Answer,
+                            tr("All events in this series"),
+                            Icon::Bell,
+                        )
+                    },
+                ],
+            ));
+        }
+        if self.developer {
+            if let Some(cover) = event.cover.as_ref().filter(|_| self.cover) {
+                rows.push(MenuRow {
+                    separated: true,
+                    ..MenuRow::new(MenuAct::CopyTextLink, tr("Copy Image Link"), Icon::Link)
+                        .key(cover.clone())
+                });
+            }
+            rows.push(MenuRow {
+                separated: true,
+                ..crate::menus::copy_id(tr("Copy Event ID"), &event.id)
+            });
+            if let Some(date) = date {
+                rows.push(crate::menus::copy_id(tr("Copy Recurrence ID"), &date.id));
+            }
+        }
+        rows
+    }
+}
+
+/// The menu of an event in its server's events window, where it was pressed:
+/// of the date it's at, or of one in the list of its dates.
+pub fn open_event_menu(
+    app: &mut App,
+    server: &str,
+    event: &str,
+    date: Option<String>,
+    listed: bool,
+    cover: bool,
+) -> Task<Message> {
+    let core = &app.client.app;
+    let Some(event) = core.server_event(server, event) else {
+        return Task::none();
+    };
+    let state = app.client.state();
+    let rows = EventMenu {
+        server,
+        event,
+        date: date.as_deref().and_then(|date| event.date(date)),
+        listed,
+        cover,
+        interested: state.interested(&event.id, date.as_deref()),
+        answered: date.is_some() && state.event_answer(&event.id, date.as_deref()).is_some(),
+        developer: app.layout.developer_mode,
+        now: chrono::Utc::now().timestamp(),
+    }
+    .rows();
+    let at = app.pressed.get();
+    app.win.menu = Some(Menu {
+        place: Some(server.to_owned()),
+        item: date,
+        ..Menu::new(at, rows)
+    });
+    operation::focus(NOBODY)
+}
+
+/// A row of an event's menu was chosen, for the event or one date of it.
+pub fn event_act(
+    app: &mut App,
+    server: &str,
+    id: &str,
+    date: Option<String>,
+    act: EventAct,
+) -> Task<Message> {
+    use yapfast_core::{
+        calendar,
+        chat::{EventChange, EventDateChange},
+    };
     let core = &app.client.app;
     let Some(event) = core.server_event(server, id).cloned() else {
         return Task::none();
     };
     let place = core.event_place(server, &event);
-    let change = match act {
-        EventAct::Google => {
+    let (server, id) = (server.to_owned(), id.to_owned());
+    let (change, date) = match (act, date) {
+        (EventAct::Google, _) => {
             crate::browser::open(&calendar::google(&event, &place));
             return Task::none();
         }
-        EventAct::Yahoo => {
+        (EventAct::Yahoo, _) => {
             crate::browser::open(&calendar::yahoo(&event, &place));
             return Task::none();
         }
-        EventAct::Outlook => {
+        (EventAct::Outlook, _) => {
             crate::browser::open(&calendar::outlook(&event, &place));
             return Task::none();
         }
-        EventAct::File => {
+        (EventAct::File, _) => {
             let file = calendar::file(&event, &place, chrono::Utc::now().timestamp());
             return Task::perform(save_event(file), Message::EventSaved);
         }
-        EventAct::Start => EventChange::Start {
-            everyone: event.stage,
-        },
-        EventAct::End => EventChange::End,
-        EventAct::Cancel => EventChange::Cancel,
+        (EventAct::Start, _) => (
+            EventChange::Start {
+                everyone: event.stage,
+            },
+            None,
+        ),
+        (EventAct::End, _) => (EventChange::End, None),
+        (EventAct::Cancel, _) => (EventChange::Cancel, None),
+        (EventAct::CancelDate, Some(date)) => (EventChange::Cancel, Some(date)),
+        (act, date) => {
+            app.client.dispatch(match (act, date) {
+                (EventAct::Edit, _) => Action::EditEvent {
+                    server,
+                    event: Some(id),
+                },
+                (EventAct::EditDate, Some(date)) => Action::MoveEvent {
+                    server,
+                    event: id,
+                    date,
+                },
+                (EventAct::RestoreDate, Some(date)) => Action::ChangeEventDate {
+                    server,
+                    event: id,
+                    date,
+                    change: EventDateChange::Restore,
+                },
+                (EventAct::AnswerDate, date @ Some(_)) => Action::AnswerEvent {
+                    server,
+                    event: id,
+                    date,
+                },
+                (EventAct::Answer, _) => Action::AnswerEvent {
+                    server,
+                    event: id,
+                    date: None,
+                },
+                _ => return Task::none(),
+            });
+            return app.sync();
+        }
     };
     app.suppressing = Some(crate::dialogs::Asking::Event {
-        server: server.to_owned(),
+        server,
         event: event.id,
         name: event.name,
         repeats: event.rule.is_some(),
         stage: event.stage,
         change,
+        date,
     });
     operation::focus(NOBODY)
 }
@@ -648,49 +863,21 @@ async fn save_event(file: String) -> Option<String> {
         .map(|error| error.to_string())
 }
 
-/// The server's scheduled events, under its events row: each one's name,
-/// with when it starts (or "Happening now") and where under it; "No
-/// upcoming events", greyed, for a server with none, as Discord's opens
-/// all the same. Each has its own menu beside it.
-pub fn open_events_menu(app: &mut App, server: &str, at: Point) -> Task<Message> {
-    let twelve = app.layout.prefs.twelve_hour();
-    let developer = app.layout.developer_mode;
-    let mut rows: Vec<MenuRow> = app
+/// A server's open threads and posts, where its menu was: each one's name
+/// over its channel's, opening it.
+fn open_threads_menu(app: &mut App, server: &str) -> Task<Message> {
+    let rows = app
         .client
-        .state()
-        .servers
-        .iter()
-        .find(|found| found.id == server)
+        .app
+        .active_threads(server)
         .into_iter()
-        .flat_map(|server| server.events.iter().map(move |event| (&*server.id, event)))
-        .map(|(server_id, event)| {
-            let when = match u64::try_from(event.start) {
-                Ok(_) if event.active => tr("Happening now").to_owned(),
-                Ok(start) => until(start, twelve),
-                Err(_) => String::new(),
-            };
-            let subtitle = match &event.location {
-                Some(place) if !when.is_empty() => format!("{when} · {place}"),
-                Some(place) => place.clone(),
-                None => when,
-            };
-            MenuRow {
-                subtitle: (!subtitle.is_empty()).then(|| subtitle.into()),
-                submenu: event_rows(server_id, event, developer),
-                ..MenuRow::plain(MenuAct::Event, event.name.clone())
-            }
+        .map(|(room, name, channel)| MenuRow {
+            subtitle: Some(format!("#{channel}").into()),
+            ..MenuRow::plain(MenuAct::OpenRoom, name).key(room)
         })
         .collect();
-    if rows.is_empty() {
-        rows.push(MenuRow {
-            disabled: true,
-            ..MenuRow::plain(MenuAct::Event, tr("No upcoming events"))
-        });
-    }
-    app.win.menu = Some(Menu {
-        place: Some(server.to_owned()),
-        ..Menu::new(at, rows).width(crate::menus::FIELD_WIDTH)
-    });
+    let at = app.pressed.get();
+    app.win.menu = Some(Menu::new(at, rows).width(crate::menus::FIELD_WIDTH));
     operation::focus(NOBODY)
 }
 
@@ -699,6 +886,23 @@ pub fn choose_place(app: &mut App, place: String, choice: MenuChoice) -> Task<Me
     // The header's server's boosts, which its dialog shows.
     if choice == MenuChoice::ServerBoost {
         return crate::sidebar::update(app, crate::sidebar::Event::Boosts(true));
+    }
+    if choice == MenuChoice::ActiveThreads {
+        return open_threads_menu(app, &place);
+    }
+    if choice == MenuChoice::AppDirectory {
+        crate::browser::open("https://discord.com/application-directory");
+        return Task::none();
+    }
+    // Discord keeps them on its own site too, behind a page that says so.
+    if choice == MenuChoice::ServerInsights {
+        if let Some(guild) = yapfast_core::discord::parse_server(&place) {
+            crate::browser::open(&format!("https://discord.com/developers/servers/{guild}"));
+        }
+        return Task::none();
+    }
+    if choice == MenuChoice::SetVoiceStatus {
+        return crate::person_menu::ask_voice_status(app, place);
     }
     if matches!(
         choice,
@@ -733,9 +937,27 @@ pub fn choose_place(app: &mut App, place: String, choice: MenuChoice) -> Task<Me
         MenuChoice::MarkRead => Action::MarkRead(place),
         MenuChoice::MarkUnread => Action::MarkRoomUnread(place),
         MenuChoice::JoinVoice => Action::RequestJoinVoice(place),
+        MenuChoice::JoinQuietly => Action::JoinQuietly(place),
+        MenuChoice::TransferVoice => Action::RequestJoinVoice(place),
         MenuChoice::OpenChat => Action::OpenChat(place),
+        MenuChoice::ClearVoiceStatus => Action::ClearVoiceStatus(place),
         MenuChoice::Profile => Action::ShowDmProfile(place),
         MenuChoice::Call => Action::RequestJoinVoice(place),
+        MenuChoice::Ring | MenuChoice::StopRinging | MenuChoice::WatchStream => {
+            let state = app.client.state();
+            let room = state.rooms.iter().find(|room| room.id == place);
+            let Some(user) = room.and_then(|room| room.person.clone()) else {
+                return Task::none();
+            };
+            if choice == MenuChoice::WatchStream {
+                Action::WatchActivity(user)
+            } else {
+                Action::Ring {
+                    user,
+                    ring: choice == MenuChoice::Ring,
+                }
+            }
+        }
         MenuChoice::Pin | MenuChoice::Unpin => Action::Pin {
             room: place,
             pinned: choice == MenuChoice::Pin,
@@ -745,13 +967,18 @@ pub fn choose_place(app: &mut App, place: String, choice: MenuChoice) -> Task<Me
         MenuChoice::EditGroup => Action::OpenGroupEdit(place),
         MenuChoice::EditServerProfile => Action::EditServerProfile(place),
         MenuChoice::ServerPrivacy => Action::OpenServerPrivacy(place),
+        MenuChoice::ServerTag => Action::AskServerTag(Some(place)),
+        MenuChoice::SecurityActions | MenuChoice::EditSecurityActions => {
+            Action::OpenSecurity(place)
+        }
         MenuChoice::ServerSettings => Action::OpenServerSettings(place),
-        MenuChoice::EditChannel => Action::OpenChannelSettings(place),
+        MenuChoice::EditChannel | MenuChoice::EditThread => Action::OpenChannelSettings(place),
         MenuChoice::Invite => Action::OpenInvite(place),
         MenuChoice::PinChannel | MenuChoice::UnpinChannel => Action::PinChannel {
             room: place,
             pinned: choice == MenuChoice::PinChannel,
         },
+        MenuChoice::RehideSpoilers => Action::RehideSpoilers(place),
         MenuChoice::AddToChannelList | MenuChoice::RemoveFromChannelList => Action::FollowChannel {
             room: place,
             follow: choice == MenuChoice::AddToChannelList,
@@ -774,9 +1001,12 @@ pub fn choose_place(app: &mut App, place: String, choice: MenuChoice) -> Task<Me
             place,
             kind: ChannelKind::Category,
         },
+        MenuChoice::CreateEvent => Action::EditEvent {
+            server: place,
+            event: None,
+        },
         MenuChoice::DuplicateChannel => Action::AskChannel(ChannelAsk::Duplicate(place)),
         MenuChoice::DeleteChannel => Action::AskChannel(ChannelAsk::Delete(place)),
-        MenuChoice::EditThread => Action::AskChannel(ChannelAsk::EditThread(place)),
         MenuChoice::EditThreadTags => Action::AskChannel(ChannelAsk::EditThreadTags(place)),
         MenuChoice::CloseThread
         | MenuChoice::ReopenThread
@@ -1426,8 +1656,19 @@ pub fn icon(choice: MenuChoice) -> Icon {
         C::AddFavorite | C::RemoveFavorite => Icon::Star,
         C::MarkRead => Icon::Check,
         C::MarkUnread => Icon::MessageCircle,
-        C::JoinVoice | C::Call => Icon::Phone,
+        C::JoinVoice | C::Call | C::Ring | C::JoinQuietly => Icon::Phone,
+        C::WatchStream => Icon::Eye,
+        C::StopRinging => Icon::PhoneOff,
+        C::SpeakOnStage | C::InviteToSpeak => Icon::Mic,
+        C::LeaveStage | C::MoveToAudience => Icon::MicOff,
+        C::TransferVoice => Icon::Phone,
+        C::ActiveThreads => Icon::Thread,
+        C::AppDirectory => Icon::Globe,
+        C::Verify => Icon::UserCheck,
+        C::Unverify => Icon::UserMinus,
         C::OpenChat => Icon::ForumPost,
+        C::SetVoiceStatus => Icon::Pencil,
+        C::ClearVoiceStatus => Icon::X,
         C::Profile => Icon::User,
         C::Message => Icon::Dm,
         C::AddFriend | C::AcceptFriend | C::InviteToServer | C::Invite => Icon::UserPlus,
@@ -1442,10 +1683,14 @@ pub fn icon(choice: MenuChoice) -> Icon {
         C::Apps => Icon::Slash,
         C::ServerSettings | C::FolderSettings => Icon::Settings,
         C::ServerBoost => Icon::Gem,
+        C::ServerTag => Icon::Verified,
         C::Unfriend => Icon::UserMinus,
-        C::Ignore | C::Unignore | C::HideMuted | C::RemoveFromChannelList | C::UnfollowCategory => {
-            Icon::EyeOff
-        }
+        C::Ignore
+        | C::Unignore
+        | C::HideMuted
+        | C::RemoveFromChannelList
+        | C::RehideSpoilers
+        | C::UnfollowCategory => Icon::EyeOff,
         C::ShowAllChannels | C::AddToChannelList => Icon::Eye,
         C::Block | C::Unblock => Icon::Ban,
         C::Mute | C::ChannelMute | C::MuteServer | C::MuteFolder => Icon::BellOff,
@@ -1471,11 +1716,16 @@ pub fn icon(choice: MenuChoice) -> Icon {
         C::StreamMute => Icon::VolumeOff,
         C::SoundboardMute => Icon::Soundboard,
         C::DisableVideo => Icon::VideoOff,
+        C::VerificationCode => Icon::UserCheck,
+        C::AskToStream => Icon::ScreenShare,
         C::SelfDeafen | C::ServerDeafen => Icon::HeadphoneOff,
         C::MoveTo => Icon::Forward,
         C::Disconnect => Icon::PhoneOff,
         C::CreateChannel => Icon::CirclePlus,
         C::CreateCategory => Icon::FolderPlus,
+        C::CreateEvent => Icon::Calendar,
+        C::ServerInsights => Icon::ChartBar,
+        C::SecurityActions | C::EditSecurityActions => Icon::Lock,
         C::DuplicateChannel => Icon::CopyPlus,
         C::DeleteChannel => Icon::Trash,
         C::JoinThread | C::CloseThread | C::ReopenThread => Icon::Thread,
@@ -1497,6 +1747,8 @@ pub fn label(choice: MenuChoice) -> &'static str {
         MenuChoice::MarkUnread => tr("Mark Unread"),
         MenuChoice::JoinVoice => tr("Join voice"),
         MenuChoice::OpenChat => tr("Open Chat"),
+        MenuChoice::SetVoiceStatus => tr("Set Channel Status"),
+        MenuChoice::ClearVoiceStatus => tr("Clear Channel Status"),
         MenuChoice::Profile => tr("Profile"),
         MenuChoice::Message => tr("Message"),
         MenuChoice::AddFriend => tr("Add Friend"),
@@ -1505,6 +1757,19 @@ pub fn label(choice: MenuChoice) -> &'static str {
         MenuChoice::Pin => tr("Pin"),
         MenuChoice::Unpin => tr("Unpin"),
         MenuChoice::Call => tr("Start a Call"),
+        MenuChoice::Ring => tr("Ring to Call"),
+        MenuChoice::WatchStream => tr("Watch Stream"),
+        MenuChoice::JoinQuietly => tr("Join Without Entrance Sound"),
+        MenuChoice::StopRinging => tr("Stop Ringing"),
+        MenuChoice::SpeakOnStage => tr("Speak on Stage"),
+        MenuChoice::LeaveStage => tr("Leave the Stage"),
+        MenuChoice::InviteToSpeak => tr("Invite to Speak"),
+        MenuChoice::MoveToAudience => tr("Move to Audience"),
+        MenuChoice::TransferVoice => tr("Transfer Voice to This Device"),
+        MenuChoice::ActiveThreads => tr("Active Threads"),
+        MenuChoice::AppDirectory => tr("App Directory"),
+        MenuChoice::Verify => tr("Verify Member"),
+        MenuChoice::Unverify => tr("Unverify Member"),
         MenuChoice::AddNote => tr("Add Note"),
         MenuChoice::AddNickname => tr("Add Friend Nickname"),
         MenuChoice::EditNickname => tr("Change Friend Nickname"),
@@ -1544,6 +1809,8 @@ pub fn label(choice: MenuChoice) -> &'static str {
         MenuChoice::StreamMute => tr("Mute Stream"),
         MenuChoice::SoundboardMute => tr("Mute Soundboard"),
         MenuChoice::DisableVideo => tr("Disable Video"),
+        MenuChoice::VerificationCode => tr("View Verification Code"),
+        MenuChoice::AskToStream => tr("Ask to Stream"),
         MenuChoice::SelfDeafen => tr("Deafen"),
         MenuChoice::MoveTo => tr("Move to"),
         MenuChoice::ServerMute => tr("Server Mute"),
@@ -1569,9 +1836,14 @@ pub fn label(choice: MenuChoice) -> &'static str {
         MenuChoice::UnpinChannel => tr("Unpin Channel"),
         MenuChoice::AddToChannelList => tr("Add to Channel List"),
         MenuChoice::RemoveFromChannelList => tr("Remove from Channel List"),
+        MenuChoice::RehideSpoilers => tr("Re-hide Spoiler Channel"),
         MenuChoice::UnfollowCategory => tr("Unfollow Channel Category"),
         MenuChoice::CreateChannel => tr("Create Text Channel"),
         MenuChoice::CreateCategory => tr("Create Category"),
+        MenuChoice::CreateEvent => tr("Create Event"),
+        MenuChoice::ServerInsights => tr("Server Insights"),
+        MenuChoice::SecurityActions => tr("Security Actions"),
+        MenuChoice::EditSecurityActions => tr("Edit Security Actions"),
         MenuChoice::EditChannel => tr("Edit Channel"),
         MenuChoice::DuplicateChannel => tr("Duplicate Channel"),
         MenuChoice::DeleteChannel => tr("Delete Channel"),
@@ -1593,5 +1865,6 @@ pub fn label(choice: MenuChoice) -> &'static str {
         MenuChoice::EditServerProfile => tr("Edit Per-server Profile"),
         MenuChoice::ServerSettings => tr("Server Settings"),
         MenuChoice::ServerBoost => tr("Server Boost"),
+        MenuChoice::ServerTag => tr("Server Tag"),
     }
 }

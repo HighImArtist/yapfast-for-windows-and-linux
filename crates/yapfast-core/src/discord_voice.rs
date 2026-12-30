@@ -657,6 +657,9 @@ async fn attempt(
     // how it comes in, and when.
     let sending: Arc<std::sync::Mutex<Option<(std::time::Instant, StreamStats)>>> = Arc::default();
     let receiving: Arc<std::sync::Mutex<Option<(std::time::Instant, WatchStats)>>> = Arc::default();
+    let stream_codes: Arc<
+        std::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, String)>>,
+    > = Arc::default();
     let mut soundboard = Soundboard::start(discord, guild);
     // The soundboard sounds sent to Discord and not yet answered, which a
     // leave waits for.
@@ -674,7 +677,9 @@ async fn attempt(
     // up after a while.
     let mut join_sound = {
         let snapshot = discord_states.borrow();
+        let quiet = state.no_entrance.take() == state.room;
         (!returning
+            && !quiet
             && crate::soundboard::nitro(&snapshot)
             && !on_stage(&snapshot, guild, &channel).unwrap_or(false))
         .then(|| std::time::Instant::now() + JOIN_SOUND_WAIT)
@@ -693,7 +698,11 @@ async fn attempt(
         let link = call.stats();
         state.link = Some(Link::new({
             let (link, sending, receiving) = (link.clone(), sending.clone(), receiving.clone());
+            let stream_codes = stream_codes.clone();
             move || {
+                let codes = stream_codes
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
                 let read = link.read();
                 let sending = sending.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 let receiving = receiving.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -701,6 +710,12 @@ async fn attempt(
                     pings: read.pings.into(),
                     loss: read.loss,
                     privacy_code: read.privacy_code,
+                    keys: read.keys,
+                    stream_codes: codes
+                        .iter()
+                        .filter(|(_, (said, _))| said.elapsed() < SENDING_STALE)
+                        .map(|(user, (_, code))| (user.clone(), code.clone()))
+                        .collect(),
                     // The worker says each second while the stream is live.
                     stream: sending
                         .as_ref()
@@ -742,6 +757,9 @@ async fn attempt(
         // Someone moved this account, which shows with the people there: the
         // last channel's going after it would sound like one leaving.
         let mut moved_here = false;
+        // The channel the connection is for: another one needs a connection of
+        // its own, even where its voice server and token are the same.
+        let mut connected_to = channel.clone();
         let alone_until = tokio::time::sleep(IDLE_DISCONNECT);
         tokio::pin!(alone_until);
         loop {
@@ -773,6 +791,9 @@ async fn attempt(
                 talking,
                 filming.as_ref().map(|filming| &filming.feed),
                 &cameras,
+            );
+            crate::volume::set_talking(
+                participants.iter().any(|person| !person.local && person.speaking),
             );
             cameras.ask(&mut call, participants.iter().filter(|person| !person.local).count());
             if participants != state.participants || std::mem::take(&mut moved_here) {
@@ -841,6 +862,7 @@ async fn attempt(
                 command = commands.recv() => {
                     match command {
                         None | Some(Command::Leave) => break,
+                        Some(Command::NoEntrance(room)) => state.no_entrance = Some(room),
                         Some(Command::Join(_)) => state.error = Some("Leave your current voice channel before joining another.".into()),
                         Some(Command::Mute(true)) => {
                             capture = None;
@@ -1233,6 +1255,19 @@ async fn attempt(
                         // The call's details show the first stream watched,
                         // rather than whichever reported last.
                         WatchEvent::Report(Some(Report::Receiving(stats))) => {
+                            let mut codes = stream_codes
+                                .lock()
+                                .unwrap_or_else(|poisoned| poisoned.into_inner());
+                            let user = watches[at].user.clone();
+                            match &stats.privacy_code {
+                                Some(code) => {
+                                    codes.insert(user, (std::time::Instant::now(), code.clone()));
+                                }
+                                None => {
+                                    codes.remove(&user);
+                                }
+                            }
+                            drop(codes);
                             if at == 0 {
                                 *receiving.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) =
                                     Some((std::time::Instant::now(), stats));
@@ -1332,12 +1367,13 @@ async fn attempt(
                     // Discord moved the call to another voice server: the
                     // call carries on there.
                     Live::VoiceMoved { guild: moved, server: next } if moved == guild => {
-                        if next.endpoint != server.endpoint || next.token != server.token || next.session_id != server.session_id {
+                        if next.endpoint != server.endpoint || next.token != server.token || next.session_id != server.session_id || connected_to != channel {
                             tracing::info!("Discord moved the call to another voice server");
                             match tokio::time::timeout(MOVE_TIMEOUT, call.move_to(&next, &channel)).await {
                                 Ok(Ok(())) => {
                                     state.server_host = Some(voice_server_host(&next.endpoint).into());
                                     server = next;
+                                    connected_to = channel.clone();
                                     snapshots.send_replace(state.clone());
                                 }
                                 Ok(Err(error)) => {

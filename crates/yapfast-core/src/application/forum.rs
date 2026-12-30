@@ -99,16 +99,19 @@ impl ForumView {
                 self.list.archived.retain(|post| &post.room != room);
                 room
             }
-            ChannelAsk::EditThread(room)
-            | ChannelAsk::EditThreadTags(room)
-            | ChannelAsk::PinPost { room, .. } => room,
+            ChannelAsk::EditThreadTags(room) | ChannelAsk::PinPost { room, .. } => room,
             _ => return vec![],
         };
+        self.post_changed(room)
+    }
+
+    /// Searches again when `room` is among the posts found: a new title or
+    /// tag can take it out of them.
+    pub(super) fn post_changed(&mut self, room: &str) -> Vec<Effect> {
         if let Some(search) = &self.list.search
             && let Some(Ok(found)) = &search.found
-            && found.iter().any(|post| &post.room == room)
+            && found.iter().any(|post| post.room == room)
         {
-            // A title or tag change can remove a post from the results.
             return self.list.search(search.query.clone());
         }
         vec![]

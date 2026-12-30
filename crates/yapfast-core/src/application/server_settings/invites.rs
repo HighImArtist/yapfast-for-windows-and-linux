@@ -25,6 +25,13 @@ pub enum InviteInput {
     CloseSecurity,
 }
 
+/// Security Actions opened from a server's menu, over whatever is open.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServerSecurity {
+    pub server: String,
+    pub draft: SecurityDraft,
+}
+
 /// Security Actions, as chosen so far.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SecurityDraft {
@@ -38,8 +45,52 @@ pub struct SecurityDraft {
 }
 
 impl SecurityDraft {
+    /// Opens with what's paused now and the hours it was last paused for.
+    pub(in crate::application) fn new(hours: Option<u8>, invites: bool, dms: bool) -> Self {
+        let hours = hours
+            .filter(|hours| PAUSE_HOURS.contains(hours))
+            .unwrap_or(DEFAULT_PAUSE);
+        Self {
+            hours,
+            invites,
+            dms,
+            was: (hours, invites, dms),
+            saving: false,
+            error: None,
+        }
+    }
+
     pub fn changed(&self) -> bool {
         (self.hours, self.invites, self.dms) != self.was
+    }
+
+    /// Takes a choice; what Save asks of Discord, once something changed.
+    pub(super) fn choose(&mut self, input: &InviteInput) -> Option<InvitesAction> {
+        if self.saving {
+            return None;
+        }
+        match input {
+            InviteInput::Hours(hours) if PAUSE_HOURS.contains(hours) => self.hours = *hours,
+            InviteInput::PauseInvites => self.invites = !self.invites,
+            InviteInput::PauseDms => self.dms = !self.dms,
+            InviteInput::SaveSecurity if self.changed() => {
+                self.saving = true;
+                self.error = None;
+                return Some(InvitesAction::Pause {
+                    invites: self.invites,
+                    dms: self.dms,
+                    hours: self.hours,
+                });
+            }
+            _ => {}
+        }
+        None
+    }
+
+    /// Discord refused what was saved.
+    pub(super) fn refused(&mut self, error: String) {
+        self.saving = false;
+        self.error = Some(error);
     }
 }
 
@@ -93,30 +144,11 @@ impl InvitesPage {
 
     /// Opens Security Actions with what's paused now.
     pub(super) fn open_security(&mut self, now: u64) {
-        let was = (DEFAULT_PAUSE, self.paused(now), self.dms_paused(now));
-        self.security = Some(SecurityDraft {
-            hours: was.0,
-            invites: was.1,
-            dms: was.2,
-            was,
-            saving: false,
-            error: None,
-        });
-    }
-
-    /// What Save in Security Actions asks of Discord, once it changed.
-    pub(super) fn save_security(&mut self) -> Option<InvitesAction> {
-        let draft = self
-            .security
-            .as_mut()
-            .filter(|draft| draft.changed() && !draft.saving)?;
-        draft.saving = true;
-        draft.error = None;
-        Some(InvitesAction::Pause {
-            invites: draft.invites,
-            dms: draft.dms,
-            hours: draft.hours,
-        })
+        self.security = Some(SecurityDraft::new(
+            None,
+            self.paused(now),
+            self.dms_paused(now),
+        ));
     }
 
     /// Discord paused or resumed; Security Actions closes, or shows why
@@ -130,8 +162,7 @@ impl InvitesPage {
             }
             Err(error) => {
                 if let Some(draft) = &mut self.security {
-                    draft.saving = false;
-                    draft.error = Some(error);
+                    draft.refused(error);
                 }
             }
         }

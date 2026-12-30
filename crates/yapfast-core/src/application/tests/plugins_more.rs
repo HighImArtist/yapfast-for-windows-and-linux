@@ -246,6 +246,33 @@ fn a_gating_plugin_may_show_a_notification_without_its_sound() {
     }
 }
 
+/// What a spoiler channel's message says stays out of its notification until
+/// the channel is agreed to, also for the plugins that gate notifications,
+/// whose answer is what shows then.
+#[test]
+fn a_spoiler_channels_notification_tells_plugins_no_more_than_it_shows() {
+    let mut app = discord_channel();
+    let room = "discord:10:21";
+    let said = |app: &Application| {
+        let (pending, alert) = app.pending_alert(chat::Notification {
+            room: room.into(),
+            author: "Ann".into(),
+            body: "The butler did it".into(),
+            ..Default::default()
+        });
+        assert_eq!(pending.body, alert.body);
+        assert_eq!(pending.title, alert.title);
+        alert.body
+    };
+    assert_eq!(said(&app), "The butler did it");
+    let place = app.state.rooms.iter_mut().find(|known| known.id == room);
+    Arc::make_mut(place.expect("the channel")).mark.spoiler = true;
+    assert_eq!(said(&app), "Sent a message in a spoiler channel");
+    app.state.selected = Some(room.into());
+    app.pass_gate();
+    assert_eq!(said(&app), "The butler did it");
+}
+
 /// A plugin's `voice_loop` starts a voice message again when it plays to
 /// its end; without it, it stays stopped, and a pause is no end.
 #[test]

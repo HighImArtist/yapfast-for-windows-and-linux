@@ -17,7 +17,9 @@ use iced::{
     widget::{Id, Space, button, column, container, operation, row, stack, text, tooltip},
 };
 use yapfast_core::{
-    application::{Action, AppState, ChannelAsk, FOLDER_COLORS, INVITE_AGES, INVITE_USES},
+    application::{
+        Action, AppState, ChannelAsk, FOLDER_COLORS, INVITE_AGES, INVITE_USES, InviteInput,
+    },
     chat::{ChannelKind, ChannelSettings, ServerPrivacy},
     i18n::{self, later, tr},
 };
@@ -80,12 +82,19 @@ pub struct Dialogs {
     leave_shown: bool,
     /// Whether the server privacy dialog showed at the last sync.
     privacy_shown: bool,
+    /// Whether Security Actions showed at the last sync, and its hours.
+    security_shown: bool,
+    /// Whether a code to compare or a server's tag showed at the last sync.
+    verification_shown: bool,
+    hours_open: bool,
     /// Whether Create a Server showed at the last sync.
     create_shown: bool,
     /// Whether Edit Group showed at the last sync.
     group_shown: bool,
     /// Whether Folder Settings showed at the last sync.
     folder_shown: bool,
+    /// The choice of a keybind's voice channel, while it's open.
+    pub voice_pick: Option<crate::voice_pick::VoicePick>,
 }
 
 struct InviteChoice {
@@ -131,6 +140,21 @@ pub enum Event {
     CloseLeave,
     SetPrivacy(ServerPrivacy),
     ClosePrivacy,
+    /// Security Actions' hours open or close, and a choice in them.
+    Hours,
+    Security(InviteInput),
+    /// The code to compare with someone in a call.
+    CopyCode(String),
+    MarkVerified(bool),
+    CloseVerification,
+    CloseStreamCode,
+    /// Whether to join the voice channel behind a gate.
+    GatedCall(bool),
+    /// Server Tag's: worn, chosen in Settings with the rest of the profile,
+    /// or closed.
+    AdoptTag,
+    EditTag,
+    CloseTag,
     /// The moved channel takes its category's permissions (true), keeps
     /// its own (false), or stays where it was (none).
     MoveSync(Option<bool>),
@@ -152,6 +176,8 @@ pub enum Event {
     SaveFolder,
     DeleteFolder,
     CloseFolder,
+    /// Which voice channel a keybind switches to.
+    VoicePick(crate::voice_pick::Event),
 }
 
 fn message(event: Event) -> Message {
@@ -159,13 +185,19 @@ fn message(event: Event) -> Message {
 }
 
 /// Whether one of these dialogs is open, which takes the keys.
-pub fn is_open(state: &AppState) -> bool {
-    state.invite.is_some()
+pub fn is_open(dialogs: &Dialogs, state: &AppState) -> bool {
+    dialogs.voice_pick.is_some()
+        || state.invite.is_some()
         || state.join.is_some()
         || state.create_server.is_some()
         || state.channel_dialog.is_some()
         || state.leave.is_some()
         || state.server_privacy.is_some()
+        || state.security.is_some()
+        || state.verification.is_some()
+        || state.stream_privacy.is_some()
+        || state.gated_call.is_some()
+        || state.adopt_tag.is_some()
         || state.move_sync.is_some()
         || state.group_edit.is_some()
         || state.folder_settings.is_some()
@@ -242,9 +274,7 @@ impl Dialogs {
                 });
                 let named = matches!(
                     asked.ask,
-                    ChannelAsk::Create { .. }
-                        | ChannelAsk::Duplicate(_)
-                        | ChannelAsk::EditThread(_)
+                    ChannelAsk::Create { .. } | ChannelAsk::Duplicate(_)
                 );
                 focus = Some(if named { CHANNEL_FIELD } else { NOBODY });
             }
@@ -259,6 +289,19 @@ impl Dialogs {
             focus = Some(NOBODY);
         }
         local.privacy_shown = state.server_privacy.is_some();
+        if state.security.is_some() && !local.security_shown {
+            local.hours_open = false;
+            focus = Some(NOBODY);
+        }
+        local.security_shown = state.security.is_some();
+        let read = state.verification.is_some()
+            || state.stream_privacy.is_some()
+            || state.gated_call.is_some()
+            || state.adopt_tag.is_some();
+        if read && !local.verification_shown {
+            focus = Some(NOBODY);
+        }
+        local.verification_shown = read;
         if state.create_server.is_some() && !local.create_shown {
             focus = Some(CREATE_SERVER_FIELD);
         }
@@ -282,11 +325,41 @@ impl Dialogs {
     pub fn update(&mut self, event: Event, cx: &mut Cx<'_>) -> Task<Message> {
         let local = &mut *self;
         let action = match event {
+            Event::VoicePick(event) => {
+                return crate::voice_pick::update(&mut local.voice_pick, event, cx);
+            }
             Event::InviteAge(age) => {
                 if let Some(invite) = &mut local.invite {
                     invite.age = age;
                 }
                 return Task::none();
+            }
+            Event::Hours => {
+                local.hours_open = !local.hours_open;
+                return Task::none();
+            }
+            Event::CopyCode(code) => return iced::clipboard::write(code),
+            Event::MarkVerified(verified) => Action::MarkVerified(verified),
+            Event::CloseVerification => Action::CloseVerification,
+            Event::CloseStreamCode => Action::ShowStreamCode(None),
+            Event::GatedCall(agreed) => Action::AnswerGatedCall(agreed),
+            Event::AdoptTag => Action::AdoptServerTag,
+            Event::EditTag => {
+                let open = cx.state().adopt_tag.as_ref();
+                let guild = open
+                    .and_then(|open| yapfast_core::discord::parse_server(&open.server))
+                    .map(str::to_owned);
+                cx.dispatch(Action::AskServerTag(None));
+                cx.dispatch(Action::EditProfileInSettings);
+                match guild {
+                    Some(guild) => Action::ChooseServerTag(guild),
+                    None => return Task::none(),
+                }
+            }
+            Event::CloseTag => Action::AskServerTag(None),
+            Event::Security(input) => {
+                local.hours_open = false;
+                Action::Invites(input)
             }
             Event::InviteUses(uses) => {
                 if let Some(invite) = &mut local.invite {
@@ -452,7 +525,7 @@ impl Dialogs {
             Event::CloseFolder => Action::CloseFolderSettings,
         };
         cx.dispatch(action);
-        if !is_open(cx.state()) {
+        if !is_open(self, cx.state()) {
             cx.request(Request::Focus(Focus::Default));
         }
         Task::none()
@@ -461,6 +534,12 @@ impl Dialogs {
     /// The keys while one is open: Escape closes it, and Enter carries out
     /// a channel dialog or a leave without a field.
     pub fn key(&mut self, named: Option<key::Named>, cx: &mut Cx<'_>) -> Task<Message> {
+        if self.voice_pick.is_some() {
+            return match named.and_then(crate::voice_pick::key) {
+                Some(event) => self.update(Event::VoicePick(event), cx),
+                None => Task::none(),
+            };
+        }
         let state = cx.state();
         let (close, enter) = if let Some(dialog) = &state.folder_settings {
             (
@@ -475,6 +554,20 @@ impl Dialogs {
             }
         } else if state.move_sync.is_some() {
             (Event::MoveSync(None), Some(Event::MoveSync(Some(true))))
+        } else if state.verification.is_some() {
+            (Event::CloseVerification, None)
+        } else if state.adopt_tag.is_some() {
+            (Event::CloseTag, None)
+        } else if state.stream_privacy.is_some() {
+            (Event::CloseStreamCode, None)
+        } else if state.gated_call.is_some() {
+            (Event::GatedCall(false), Some(Event::GatedCall(true)))
+        } else if state.security.is_some() {
+            if self.hours_open {
+                (Event::Hours, None)
+            } else {
+                (Event::Security(InviteInput::CloseSecurity), None)
+            }
         } else if state.server_privacy.is_some() {
             (Event::ClosePrivacy, None)
         } else if state.leave.is_some() {
@@ -515,6 +608,9 @@ struct View<'a> {
 impl<'a> View<'a> {
     fn view(self) -> Option<Element<'a, Message>> {
         let state = self.cx.state;
+        if let Some(pick) = &self.s.voice_pick {
+            return Some(crate::voice_pick::view(pick, self.cx));
+        }
         if state.folder_settings.is_some() {
             return self.folder_view();
         }
@@ -523,6 +619,28 @@ impl<'a> View<'a> {
         }
         if state.move_sync.is_some() {
             return self.move_sync_view();
+        }
+        if let Some(open) = &state.adopt_tag {
+            let worn = self.cx.app.wears_tag(&open.server);
+            return Some(crate::server_tag::view(self.cx, open, worn));
+        }
+        if state.gated_call.is_some() {
+            return crate::gates::call_view(self.cx);
+        }
+        if let Some(user) = &state.stream_privacy {
+            return Some(crate::verification::stream_view(self.cx, user));
+        }
+        if let Some(open) = &state.verification {
+            return Some(crate::verification::view(self.cx, open));
+        }
+        if let Some(security) = &state.security {
+            return Some(crate::server_settings::people::security_view(
+                self.cx,
+                &security.draft,
+                self.s.hours_open,
+                message(Event::Hours),
+                |input| message(Event::Security(input)),
+            ));
         }
         if state.server_privacy.is_some() {
             return self.privacy_view();
@@ -1152,8 +1270,7 @@ impl<'a> View<'a> {
         let theme = self.cx.look.theme;
         let category = asked.kind == ChannelKind::Category;
         let room = match &asked.ask {
-            ChannelAsk::EditThread(room)
-            | ChannelAsk::EditThreadTags(room)
+            ChannelAsk::EditThreadTags(room)
             | ChannelAsk::PinPost { room, .. }
             | ChannelAsk::Delete(room) => Some(room.as_str()),
             _ => None,
@@ -1192,11 +1309,6 @@ impl<'a> View<'a> {
                     &[&named(&asked.name)],
                 ),
                 tr("Create channel").to_owned(),
-            ),
-            ChannelAsk::EditThread(_) => (
-                i18n::fill(tr("Edit {}"), &[&thing]),
-                String::new(),
-                tr("Save").to_owned(),
             ),
             ChannelAsk::EditThreadTags(_) => (
                 tr("Edit tags").to_owned(),
@@ -1265,11 +1377,9 @@ impl<'a> View<'a> {
         }
         if matches!(
             asked.ask,
-            ChannelAsk::Create { .. } | ChannelAsk::Duplicate(_) | ChannelAsk::EditThread(_)
+            ChannelAsk::Create { .. } | ChannelAsk::Duplicate(_)
         ) {
-            let (field, placeholder) = if thread {
-                (tr("TITLE"), tr("Title"))
-            } else if category {
+            let (field, placeholder) = if category {
                 (tr("CATEGORY NAME"), tr("New Category"))
             } else {
                 (tr("CHANNEL NAME"), "new-channel")

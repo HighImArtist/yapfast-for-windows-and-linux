@@ -253,6 +253,10 @@ fn command_row<'a>(
 /// The list's rows and heading, while it's open: the commands of the
 /// `/` picker (perhaps none, with why), or the focused option's values.
 pub fn command_list(ctx: crate::ctx::Ctx<'_>) -> Option<(Vec<CommandRow>, String)> {
+    if ctx.state.command_draft().is_none() && !ctx.layout.prefs.command_suggestions.unwrap_or(true)
+    {
+        return None;
+    }
     let rows = ctx.app.command_rows();
     let heading = ctx.app.command_heading(&rows);
     let open = if ctx.state.command_draft().is_some() {
@@ -338,10 +342,13 @@ pub fn command_pills<'a>(ctx: crate::ctx::Ctx<'a>) -> Element<'a, Message> {
             }),
         );
     }
-    container(pills.wrap().vertical_spacing(6))
+    let pills = container(pills.wrap().vertical_spacing(6))
         .padding(Padding::ZERO.left(6).top(crate::composer::PAD - 4.0))
-        .width(Length::Fill)
-        .into()
+        .width(Length::Fill);
+    match command.id() {
+        Some(id) => crate::menus::with_id(ctx, pills, tr("Copy Command ID"), id),
+        None => pills.into(),
+    }
 }
 
 /// What the empty field says while a command is written.

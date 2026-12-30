@@ -204,6 +204,7 @@ fn a_window_keybind_listens_only_while_its_split_shows() {
         enabled: true,
         keys: Some(keys.clone()),
         plugin: Some(named.clone()),
+        channel: None,
     });
     app.keybinds.window = vec![(named, true)];
     let _ = crate::keybinds::watch_keybinds(&mut app);

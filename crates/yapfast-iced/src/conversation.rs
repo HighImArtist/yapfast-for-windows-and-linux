@@ -306,8 +306,10 @@ pub fn conversation(app: &App) -> Element<'_, Message> {
         chat = chat.push(call);
     }
     let package_layout = app.themes.package_layout(&app.theme.id);
-    let chat = match crate::forum::view(app.ctx()) {
-        Some(forum) => chat.push(forum),
+    let gate = crate::gates::view(app.ctx());
+    let gated = gate.is_some();
+    let chat = match gate.or_else(|| crate::forum::view(app.ctx())) {
+        Some(page) => chat.push(page),
         None if package_layout.and_then(|layout| layout.composer) == Some(ComposerSide::Top) => {
             chat.push(bounded_composer(themed_composer(app), app, package_layout))
                 .push(bounded_chat(
@@ -343,7 +345,7 @@ pub fn conversation(app: &App) -> Element<'_, Message> {
         .unwrap_or(MembersSide::Right);
     let shown_width = crate::members::shown_width(app);
     let mut members: Option<Element<'_, Message>> =
-        (shown_width > 0.0 && members_side != MembersSide::Hidden).then(|| {
+        (shown_width > 0.0 && members_side != MembersSide::Hidden && !gated).then(|| {
             // A theme's box frame around the list keeps the list's width.
             let members = crate::theme_art::surface(
                 container(crate::theme_chrome::boxed(

@@ -227,7 +227,9 @@ window also pauses it at once when its tile leaves the view, and while the
 window isn't focused, as Discord's client does by default
 (`pauseSelfStreamPreviewWhenUnfocused`): the tile keeps its last picture under
 Discord's "Your stream is still running!" and "We’ve paused this preview to
-save your resources." Discord's thumbnails go on being made.
+save your resources." Discord's thumbnails go on being made. Pause Preview
+When Yapfast Isn't Focused, in the stream's own menu, turns that off
+(`pause_own_screen` in `layout.json`).
 
 Under the cap, the bitrate follows what the sender's uplink carries
 (`yapfast_discord::congestion`). Sending more than it carries fills its

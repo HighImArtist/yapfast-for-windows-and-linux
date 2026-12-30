@@ -264,6 +264,11 @@ pub enum Event {
     Noise,
     StopSharing,
     ToggleOwnScreen,
+    TogglePauseOwnScreen,
+    /// Stream Attenuation on or off, and its strength as its slider moves
+    /// and once let go.
+    ToggleAttenuation,
+    Attenuation(u8, bool),
     StreamQuality,
     StreamSettings,
     InviteToVoice,
@@ -343,6 +348,8 @@ pub enum Event {
     /// The zoom controls' magnifiers and slider: the stream in the
     /// pop-out's window, or the stage's large one, at this scale.
     ZoomTo(Option<iced::window::Id>, f32),
+    /// Whether a large stream fills its tile, there.
+    ToggleFill(Option<iced::window::Id>),
     /// One release on a streamer in the sidebar, then the end of the
     /// double-click interval if the second release doesn't beat it.
     ClickStreamer(String, String),
@@ -451,6 +458,14 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             } else {
                 stage::place_videos(app);
             }
+            return Task::none();
+        }
+        Event::TogglePauseOwnScreen => {
+            let voice = &mut app.layout.voice;
+            let pause = !voice.pause_own_screen.unwrap_or(true);
+            voice.pause_own_screen = Some(pause);
+            crate::layout::store(app.client.root(), "pause_own_screen", pause);
+            stage::place_videos(app);
             return Task::none();
         }
         Event::StreamQuality => return popups::share::open_quality(app),
@@ -586,6 +601,14 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             Some(path) => Action::SaveSound { sound, path },
             None => return Task::none(),
         },
+        Event::ToggleAttenuation => {
+            crate::call::popups::person::toggle_attenuation(app);
+            return Task::none();
+        }
+        Event::Attenuation(percent, done) => {
+            crate::call::popups::person::set_attenuation(app, percent, done);
+            return Task::none();
+        }
         Event::Volume(kind, value, done) => {
             crate::call::popups::person::person_volume(app, kind, value, done);
             return Task::none();
@@ -665,6 +688,18 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
                 }
                 None => app.call.stream_zoom.set(scale),
             }
+            popups::person::show_zoom(app, window);
+            return Task::none();
+        }
+        Event::ToggleFill(window) => {
+            let zoom = match window {
+                Some(id) => popout::find_mut(app, id).map(|popout| &mut popout.zoom),
+                None => Some(&mut app.call.stream_zoom),
+            };
+            if let Some(zoom) = zoom {
+                zoom.fill = !zoom.fill;
+            }
+            popups::person::show_zoom(app, window);
             return Task::none();
         }
         Event::ClickStreamer(room, user) => {
@@ -1281,6 +1316,18 @@ pub fn ringing(
         .iter()
         .map(Arc::as_ref)
         .filter(|room| room.incoming && !(voice.active() && voice.room.as_ref() == Some(&room.id)))
+}
+
+/// Stops sharing the screen, or opens the choice of what to share, as the
+/// dock's button does.
+pub fn toggle_share(app: &mut App) -> Task<Message> {
+    if app.client.state().voice.sharing.is_some() {
+        return update(app, Event::StopSharing);
+    }
+    if !stage::can_share(app.ctx()) {
+        return Task::none();
+    }
+    update(app, Event::Open(Popup::Share))
 }
 
 /// Keep the verb in the translated sentence, where it can agree with the names.

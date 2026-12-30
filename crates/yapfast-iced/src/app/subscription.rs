@@ -238,7 +238,11 @@ impl App {
         }
         // The connection's details, copied out each second while they or
         // the signal's tooltip show; the call's clock moves by itself.
-        if shown && self.call.since.is_some() && crate::call::details::link_shown(self) {
+        if shown
+            && self.call.since.is_some()
+            && (crate::call::details::link_shown(self)
+                || self.client.state().stream_privacy.is_some())
+        {
             subscriptions.push(
                 iced::time::every(Duration::from_secs(1))
                     .map(|_| Message::Call(crate::call::Event::Second)),

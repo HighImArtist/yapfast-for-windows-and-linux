@@ -540,13 +540,16 @@ pub fn file_row<'a>(
         (_, _, Some(size)) => size,
         _ => String::new(),
     };
-    let mut words = column![
-        text(attachment.name.as_str())
-            .size(theme.type_size("body", 14.0))
-            .font(theme.font("body", MEDIUM))
-            .color(theme.text)
-            .wrapping(text::Wrapping::None)
-    ];
+    let name = text(attachment.name.as_str())
+        .size(theme.type_size("body", 14.0))
+        .font(theme.font("body", MEDIUM))
+        .color(theme.text)
+        .wrapping(text::Wrapping::None);
+    let owned = item.to_owned();
+    let name = crate::widgets::RightPress::new(name, move |_| {
+        Message::Image(crate::image_viewer::Event::NameMenu(owned.clone(), index))
+    });
+    let mut words = column![name];
     if !detail.is_empty() {
         words = words.push(
             text(detail)

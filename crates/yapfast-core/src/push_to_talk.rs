@@ -1,13 +1,15 @@
 //! Push-to-talk: in this input mode a call sends the microphone only while a
 //! key is held, and for a short release delay after, rather than when the
 //! voice gate hears speech. A push-to-mute key, held, sends nothing in either
-//! mode. The desktop watches the keys and calls [`hold`] and [`hold_mute`];
+//! mode. A priority key says this account speaks over the others, who play
+//! quieter to those who listen where a server lets it. The desktop watches
+//! the keys and calls [`hold`], [`hold_priority`] and [`hold_mute`];
 //! Discord's microphone asks [`sending`] each 10 ms block, and a Matrix call
 //! waits on [`changed`]. Both read atomics, so a block allocates nothing.
 use std::{
     sync::{
         LazyLock,
-        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -21,7 +23,12 @@ pub const DEFAULT_RELEASE_DELAY: u32 = 20;
 pub const MOST_RELEASE_DELAY: u32 = 2000;
 
 static ON: AtomicBool = AtomicBool::new(false);
-static HELD: AtomicBool = AtomicBool::new(false);
+/// The push-to-talk keys down, each by its bit.
+static HELD: AtomicU8 = AtomicU8::new(0);
+const TALK: u8 = 1;
+const PRIORITY: u8 = 2;
+/// Whether a voice activity priority key is down.
+static LOUDER: AtomicBool = AtomicBool::new(false);
 static MUTING: AtomicBool = AtomicBool::new(false);
 static DELAY: AtomicU32 = AtomicU32::new(DEFAULT_RELEASE_DELAY);
 /// When the key last came up, in milliseconds since [`START`].
@@ -49,6 +56,7 @@ pub fn keys() -> broadcast::Receiver<Key> {
 /// switches at once.
 pub fn set_on(on: bool) {
     if ON.swap(on, Ordering::Relaxed) != on {
+        tell_priority();
         CHANGES.send_replace(());
     }
 }
@@ -70,7 +78,48 @@ fn release_delay() -> Duration {
 
 /// The key went down or came up. Repeats change nothing.
 pub fn hold(held: bool) {
-    if HELD.swap(held, Ordering::Relaxed) == held {
+    press(TALK, held);
+}
+
+/// A push-to-talk key with priority went down or came up: it sends the
+/// microphone as [`hold`] does, and with priority while it's down.
+pub fn hold_priority(held: bool) {
+    press(PRIORITY, held);
+}
+
+/// A voice activity priority key went down or came up: what the voice gate
+/// sends goes with priority while it's down.
+pub fn hold_voice_priority(held: bool) {
+    LOUDER.store(held, Ordering::Relaxed);
+    tell_priority();
+}
+
+/// Whether what the microphone sends now goes with priority: in push-to-talk
+/// by its own key, and outside it by voice activity's.
+pub fn priority() -> bool {
+    if on() {
+        HELD.load(Ordering::Relaxed) & PRIORITY != 0
+    } else {
+        LOUDER.load(Ordering::Relaxed)
+    }
+}
+
+/// Tells Discord's calls, which say it with who speaks.
+fn tell_priority() {
+    #[cfg(feature = "discord")]
+    yapfast_discord::voice::set_priority(priority());
+}
+
+/// One of the push-to-talk keys. While either is down, the microphone sends.
+fn press(key: u8, down: bool) {
+    let before = if down {
+        HELD.fetch_or(key, Ordering::Relaxed)
+    } else {
+        HELD.fetch_and(!key, Ordering::Relaxed)
+    };
+    tell_priority();
+    let held = if down { true } else { before & !key != 0 };
+    if held == (before != 0) {
         return;
     }
     if !held {
@@ -82,7 +131,7 @@ pub fn hold(held: bool) {
 
 /// Whether the key is down now.
 pub fn held() -> bool {
-    HELD.load(Ordering::Relaxed)
+    HELD.load(Ordering::Relaxed) != 0
 }
 
 /// A push-to-mute key went down or came up. While one is held the microphone
@@ -110,7 +159,7 @@ pub fn sending() -> bool {
     if !on() {
         return true;
     }
-    let held = HELD.load(Ordering::Relaxed);
+    let held = held();
     let released = Duration::from_millis(RELEASED.load(Ordering::Relaxed));
     transmits(
         held,
@@ -234,8 +283,9 @@ mod tests {
         );
     }
 
+    /// The keys are the program's, so one test holds them all.
     #[test]
-    fn push_to_mute_stops_sending_in_either_mode() {
+    fn push_to_mute_stops_sending_and_priority_follows_the_mode() {
         hold_mute(false);
         set_on(false);
         assert!(sending());
@@ -249,8 +299,21 @@ mod tests {
         assert!(!sending(), "push to talk with its key held too");
         hold_mute(false);
         assert!(sending());
+        // The key with priority sends as well as the other, and says so
+        // while it's down; the other's coming up leaves it.
+        assert!(!priority());
+        hold_priority(true);
         hold(false);
+        assert!(held() && priority());
+        hold_priority(false);
+        assert!(!held() && !priority());
+        // Voice activity's key has priority outside push to talk only.
+        hold_voice_priority(true);
+        assert!(!priority());
         set_on(false);
+        assert!(priority() && !held());
+        hold_voice_priority(false);
+        assert!(!priority());
     }
 
     #[test]

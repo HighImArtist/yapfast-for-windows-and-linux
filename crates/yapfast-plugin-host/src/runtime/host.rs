@@ -66,10 +66,17 @@ pub struct Channel {
 /// A call never waits, so a guest in a loop can make one per microsecond, and
 /// each becomes a message queued for the parent, an entry in the scheduler's
 /// account of what the plugin waits on and, when the answer comes, another guest
-/// call: memory the page limit doesn't see, and work for the app. Past this the
-/// call traps, the instance is discarded and the plugin takes a strike. A
-/// screenful of decorations, each with a read, is a few dozen.
+/// call: memory the page limit doesn't see, and work for the app. Past this a
+/// call is answered `denied` and a post goes nowhere, neither of which reaches
+/// the parent, until the second is over. It is no fault: a plugin that marks
+/// every friend again for each member of a server that opens gets here with
+/// nothing wrong, and one in an endless loop still runs out of its deadline.
 pub const MAX_HOST_CALLS_PER_SECOND: u32 = 1024;
+
+/// What a call past [`MAX_HOST_CALLS_PER_SECOND`] is told.
+fn too_many_calls() -> String {
+    format!("more than {MAX_HOST_CALLS_PER_SECOND} host calls in a second; the rest were refused")
+}
 
 impl Channel {
     pub fn new(plugin: PluginId, outbox: mpsc::Sender<FromHelper>, waits: Option<Waits>) -> Self {
@@ -82,21 +89,27 @@ impl Channel {
         }
     }
 
-    /// Counts one host call or post, refusing it past the plugin's rate.
-    fn admit(&self) -> Result<(), Error> {
+    /// Counts one host call or post: whether it is within the plugin's rate.
+    /// The first past it in a second leaves a line in the plugin's log.
+    fn admit(&self) -> bool {
         let mut recent = lock(&self.recent);
         let now = Instant::now();
         if now.duration_since(recent.0) >= Duration::from_secs(1) {
             *recent = (now, 0);
         }
-        recent.1 += 1;
-        if recent.1 > MAX_HOST_CALLS_PER_SECOND {
-            return Err(Error::msg(format!(
-                "{} made more than {MAX_HOST_CALLS_PER_SECOND} host calls in a second",
-                self.plugin
-            )));
+        recent.1 = recent.1.saturating_add(1);
+        if recent.1 == MAX_HOST_CALLS_PER_SECOND + 1 {
+            let _ = self.send(FromHelper::Log {
+                plugin: self.plugin.clone(),
+                record: LogRecord {
+                    level: LogLevel::Warn,
+                    target: "yapfast".to_owned(),
+                    message: too_many_calls(),
+                    at: now_ms(),
+                },
+            });
         }
-        Ok(())
+        recent.1 <= MAX_HOST_CALLS_PER_SECOND
     }
 
     fn next_call(&self) -> u64 {
@@ -312,19 +325,26 @@ const LOG_METHOD: &str = "log";
 /// The only native operation exposed to a guest. The plugin id comes from
 /// the channel captured at activation and never from the JavaScript payload.
 pub fn bridge(channel: &Channel, post: bool, text: &str) -> Result<Option<String>, Error> {
-    channel.admit()?;
+    let admitted = channel.admit();
     anyhow::ensure!(
         text.len() <= MAX_HOST_CALL_BYTES,
         "host call exceeds {MAX_HOST_CALL_BYTES} bytes"
     );
     let call: HostCall = serde_json::from_slice(&super::json_bytes(text.as_bytes()))?;
     if post {
-        posted(channel, call)?;
+        if admitted {
+            posted(channel, call)?;
+        }
         return Ok(None);
     }
     let answer = if let Some(answer) = super::kept::read(&channel.plugin, &call) {
-        // A settings or storage read this process holds the answer to.
+        // A settings or storage read this process holds the answer to: the
+        // parent hears nothing of it, so it is answered past the rate too.
         answer
+    } else if !admitted {
+        HostReturn::Denied {
+            reason: too_many_calls(),
+        }
     } else if forwards(&call.method) {
         let write = super::kept::write(&channel.plugin, &call);
         let answer = channel.request(call)?;
@@ -482,18 +502,50 @@ mod tests {
     }
 
     #[test]
-    fn a_flood_of_host_calls_is_refused() {
-        let (outbox, _inbox) = mpsc::channel();
+    fn a_flood_of_host_calls_is_refused_without_a_fault() {
+        use crate::runtime::kept;
+        let (outbox, inbox) = mpsc::channel();
         let plugin = PluginId::parse("com.example.flood").expect("an id");
-        let channel = Channel::new(plugin, outbox, None);
+        let settings = [("k".to_owned(), json!("set"))];
+        kept::keep(plugin.clone(), settings.into_iter().collect(), None);
+        let channel = Channel::new(plugin.clone(), outbox, None);
+        let answered = |post, call: &str| {
+            bridge(&channel, post, call)
+                .expect("no trap")
+                .map(|answer| serde_json::from_str::<HostReturn>(&answer).expect("an answer"))
+        };
         for _ in 0..MAX_HOST_CALLS_PER_SECOND {
-            channel.admit().expect("within the rate");
+            assert!(channel.admit(), "within the rate");
         }
-        let error = channel.admit().expect_err("one past it traps");
-        assert!(
-            error.to_string().contains("host calls in a second"),
-            "{error}"
+        // Past it a call says so and neither it nor a post reaches the parent.
+        let fetch = r#"{"method":"http.fetch","payload":{}}"#;
+        for _ in 0..3 {
+            assert!(matches!(
+                answered(false, fetch),
+                Some(HostReturn::Denied { reason }) if reason.contains("host calls in a second")
+            ));
+            assert!(answered(true, fetch).is_none());
+        }
+        // A setting this process holds is read all the same.
+        assert_eq!(
+            answered(false, r#"{"method":"settings.get","payload":{"key":"k"}}"#),
+            Some(HostReturn::Ok(json!("set")))
         );
+        // One line in the plugin's log for the second, and nothing else.
+        let sent: Vec<FromHelper> = inbox.try_iter().collect();
+        assert!(
+            matches!(&sent[..], [FromHelper::Log { record, .. }] if record.level == LogLevel::Warn),
+            "{sent:?}"
+        );
+        // The next second starts afresh.
+        lock(&channel.recent).0 = Instant::now()
+            .checked_sub(Duration::from_secs(2))
+            .expect("a clock past its start");
+        assert!(matches!(
+            answered(false, fetch),
+            Some(HostReturn::Pending { .. })
+        ));
+        kept::forget(&plugin);
     }
 
     #[test]

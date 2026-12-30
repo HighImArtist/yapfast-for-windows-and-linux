@@ -401,6 +401,19 @@ pub fn bitrate() -> i32 {
     BITRATE.load(Ordering::Relaxed)
 }
 
+static PRIORITY: AtomicBool = AtomicBool::new(false);
+
+/// Sends every call's microphone as a priority speaker's from now on, or as
+/// anyone's: Discord's clients play others quieter meanwhile, where the
+/// server lets this account. A call going on says so with its next frame.
+pub fn set_priority(on: bool) {
+    PRIORITY.store(on, Ordering::Relaxed);
+}
+
+pub(crate) fn priority() -> bool {
+    PRIORITY.load(Ordering::Relaxed)
+}
+
 /// Spends the bit rate on every frame, silence too, rather than on average,
 /// as stereo patches to Discord's own voice module do.
 pub fn set_constant_bitrate(on: bool) {

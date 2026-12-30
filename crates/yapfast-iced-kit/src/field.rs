@@ -329,7 +329,10 @@ impl Typed {
         modifiers: keyboard::Modifiers,
         text: Option<&str>,
     ) -> Option<Self> {
-        if (modifiers.command() && !modifiers.alt()) || modifiers.logo() {
+        if (modifiers.command() && !modifiers.alt())
+            || modifiers.logo()
+            || text.is_some_and(|text| alt_shortcut(key, modifiers, text))
+        {
             return None;
         }
         match key.as_ref() {
@@ -341,6 +344,16 @@ impl Typed {
             _ => None,
         }
     }
+}
+
+/// Alt held with a letter that it doesn't change is a shortcut, such as
+/// Alt+R, and writes nothing. Where Alt makes another letter, as macOS'
+/// Option does, that one is written.
+fn alt_shortcut(key: &key::Key, modifiers: keyboard::Modifiers, text: &str) -> bool {
+    modifiers.alt()
+        && !modifiers.control()
+        && !modifiers.command()
+        && matches!(key.as_ref(), key::Key::Character(own) if own.to_lowercase() == text.to_lowercase())
 }
 
 /// What the composer's own menu does.
@@ -452,6 +465,9 @@ pub struct Field<'a, M> {
     /// Runs drawn as pills, and their inks.
     pills: Vec<Pill>,
     pill_inks: Option<PillInks>,
+    /// Runs underlined as misspelt, and the line's ink.
+    misspelt: Vec<Range<usize>>,
+    misspelt_ink: Color,
     /// Runs Backspace and Delete take whole.
     atoms: Vec<Range<usize>>,
     colors: Colors,
@@ -485,6 +501,10 @@ pub struct PillInks {
 const PILL_HEIGHT: f32 = 22.0;
 const PILL_RADIUS: f32 = 4.0;
 const PILL_PAD: f32 = 1.0;
+
+/// The dots under a misspelt word: how large, and how far apart.
+const DOT: f32 = 2.0;
+const DOT_STEP: f32 = 4.0;
 
 /// The room a one-line field lays its text out in: more than any line.
 const UNWRAPPED: f32 = 100_000.0;
@@ -530,6 +550,8 @@ impl<'a, M: Clone> Field<'a, M> {
             empty_edges: false,
             enabled: true,
             pills: Vec::new(),
+            misspelt: Vec::new(),
+            misspelt_ink: Color::TRANSPARENT,
             pill_inks: None,
             atoms: Vec::new(),
             colors,
@@ -560,6 +582,13 @@ impl<'a, M: Clone> Field<'a, M> {
     /// Bare Home and End go to the conversation when this field is empty.
     pub fn empty_edges(mut self, enabled: bool) -> Self {
         self.empty_edges = enabled;
+        self
+    }
+
+    /// Underlines the runs of `misspelt` with dots in `ink`.
+    pub fn misspelt(mut self, misspelt: Vec<Range<usize>>, ink: Color) -> Self {
+        self.misspelt = misspelt;
+        self.misspelt_ink = ink;
         self
     }
 
@@ -1011,6 +1040,41 @@ impl<M: Clone> Field<'_, M> {
         boxes
     }
 
+    /// The dots under the misspelt runs, those in `shown`.
+    fn misspelt_dots(&self, inner: &Inner, origin: Point, shown: Rectangle) -> Vec<Rectangle> {
+        if self.misspelt.is_empty() || inner.preedit.is_some() {
+            return Vec::new();
+        }
+        let text = whole(&inner.editor);
+        let mut dots = Vec::new();
+        for range in self.misspelt.iter().filter(|range| fits(&text, range)) {
+            let (start, end) = (position(&text, range.start), position(&text, range.end));
+            let from = cosmic_text::Cursor::new(start.line, start.column);
+            let to = cosmic_text::Cursor::new(end.line, end.column);
+            for run in inner
+                .editor
+                .buffer()
+                .layout_runs()
+                .filter(|run| run.line_i == start.line)
+            {
+                let y = origin.y + run.line_y + 3.0;
+                if y < shown.y || y > shown.y + shown.height {
+                    continue;
+                }
+                if let Some((x, width)) = run.highlight(from, to) {
+                    let count = (width / DOT_STEP).floor() as usize;
+                    dots.extend((0..count).map(|dot| {
+                        Rectangle::new(
+                            Point::new(origin.x + x + dot as f32 * DOT_STEP, y),
+                            Size::new(DOT, DOT),
+                        )
+                    }));
+                }
+            }
+        }
+        dots
+    }
+
     /// The caret's place, from the text's corner.
     fn caret(&self, inner: &Inner) -> Option<Point> {
         match inner.editor.selection() {
@@ -1259,6 +1323,20 @@ impl<M: Clone> Widget<M, Theme, Renderer> for Field<'_, M> {
                 if let Some(at) = cursor.position_over(bounds) {
                     state.stop_wheel();
                     state.focus = Some(Focus::now());
+                    // The caret goes where the click is, for the word there
+                    // and for Paste, unless it's on the selection.
+                    let mut inner = self.draft.0.borrow_mut();
+                    let place = at - (self.origin(&inner, text_bounds) - Point::ORIGIN);
+                    let selected = matches!(
+                        inner.editor.selection(),
+                        Selection::Range(ranges)
+                            if ranges.iter().any(|range| range.contains(place))
+                    );
+                    if !selected {
+                        inner.drop_preedit();
+                        inner.editor.perform(Action::Click(place));
+                        self.moved(&inner, shell);
+                    }
                     shell.publish((self.on)(Event::Menu(at)));
                     shell.capture_event();
                 }
@@ -1604,7 +1682,10 @@ impl<M: Clone> Widget<M, Theme, Renderer> for Field<'_, M> {
                         self.moved(&inner, shell);
                     }
                     _ => {
-                        let Some(text) = text.as_ref().filter(|_| !command || modifiers.alt())
+                        let Some(text) = text
+                            .as_ref()
+                            .filter(|_| !command || modifiers.alt())
+                            .filter(|text| !alt_shortcut(key, *modifiers, text))
                         else {
                             return;
                         };
@@ -1717,6 +1798,18 @@ impl<M: Clone> Widget<M, Theme, Renderer> for Field<'_, M> {
         }
         if !inner.editor.is_empty() {
             renderer.fill_editor(&inner.editor, origin, self.colors.text, text_bounds);
+        }
+        for dot in self.misspelt_dots(&inner, origin, text_bounds) {
+            if text_bounds.expand(2.0).contains(dot.center()) {
+                renderer.fill_quad(
+                    renderer::Quad {
+                        bounds: dot,
+                        border: Border::default().rounded(DOT / 2.0),
+                        ..Default::default()
+                    },
+                    self.misspelt_ink,
+                );
+            }
         }
         // The preedit, underlined where it sits in the text.
         if let Some((start, end)) = inner.preedit {

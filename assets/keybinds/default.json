@@ -1,6 +1,8 @@
 {
   "bindings": [
     { "modifiers": "none", "key": "f11", "action": "fullscreen" },
+    { "modifiers": "none", "key": "f1", "action": "get_help" },
+    { "modifiers": "ctrl_shift", "key": "h", "action": "get_help" },
     { "modifiers": "ctrl", "key": "/", "action": "help" },
     { "modifiers": "ctrl", "key": ",", "action": "settings" },
     { "modifiers": "ctrl_shift", "key": "/", "action": "help" },
@@ -11,6 +13,15 @@
     { "modifiers": "alt", "key": "arrow_down", "action": "next_channel" },
     { "modifiers": "ctrl_alt", "key": "arrow_up", "action": "previous_server" },
     { "modifiers": "ctrl_alt", "key": "arrow_down", "action": "next_server" },
+    { "modifiers": "alt_shift", "key": "arrow_up", "action": "previous_unread" },
+    { "modifiers": "alt_shift", "key": "arrow_down", "action": "next_unread" },
+    { "modifiers": "ctrl_alt_shift", "key": "arrow_up", "action": "previous_mention" },
+    { "modifiers": "ctrl_alt_shift", "key": "arrow_down", "action": "next_mention" },
+    { "modifiers": "ctrl_alt", "key": "arrow_right", "action": "last_server" },
+    { "modifiers": "shift", "key": "escape", "action": "mark_server_read" },
+    { "modifiers": "ctrl_shift", "key": "a", "action": "collapse_categories" },
+    { "modifiers": "ctrl_alt_shift", "key": "n", "action": "new_thread" },
+    { "modifiers": "ctrl_shift", "key": "b", "action": "soundboard" },
     { "modifiers": "ctrl", "key": "p", "action": "pins" },
     { "modifiers": "ctrl", "key": "i", "action": "inbox" },
     { "modifiers": "ctrl_shift", "key": "e", "action": "mark_top_inbox" },
@@ -20,6 +31,7 @@
     { "modifiers": "ctrl_shift", "key": "m", "action": "mute" },
     { "modifiers": "ctrl_shift", "key": "d", "action": "deafen" },
     { "modifiers": "ctrl_shift", "key": "u", "action": "upload" },
+    { "modifiers": "alt", "key": "r", "action": "record_voice" },
     { "modifiers": "ctrl_shift", "key": "l", "action": "copy_link" },
     { "modifiers": "ctrl_shift", "key": "n", "action": "join_server" },
     { "modifiers": "ctrl_alt_shift", "key": "v", "action": "current_call" }
@@ -44,6 +56,7 @@
         ["Copy focused message text", "C or Ctrl + C"],
         ["Copy Message Link", "L"],
         ["Mark Unread", "U or Alt + Enter"],
+        ["Speak Message", "S"],
         ["Return focus to the composer", "Esc"]
       ]
     },
@@ -53,9 +66,15 @@
         ["Switch servers or go to Direct Messages", "Ctrl + Alt + Up or Ctrl + Alt + Down"],
         ["Switch to the previous or next text channel or DM in the sidebar", "Alt + Up or Alt + Down"],
         ["Go back or forward in conversation history", "Alt + Left or Alt + Right"],
+        ["Navigate between unread channels", "Alt + Shift + Up or Alt + Shift + Down"],
+        ["Navigate between unread channels with mentions", "Ctrl + Shift + Alt + Up or Ctrl + Shift + Alt + Down"],
+        ["Toggle between last server and DMs", "Ctrl + Alt + Right"],
+        ["Collapse All Categories", "Ctrl + Shift + A"],
         ["Navigate to current call", "Ctrl + Shift + Alt + V"],
         ["Toggle Quick Switcher", "Ctrl + K"],
-        ["Create or join a server", "Ctrl + Shift + N"]
+        ["Create or join a server", "Ctrl + Shift + N"],
+        ["Create a private group", "Ctrl + Shift + T"],
+        ["Create a thread", "Ctrl + Shift + Alt + N"]
       ]
     },
     {
@@ -64,6 +83,7 @@
         ["Toggle pins popout", "Ctrl + P"],
         ["Toggle inbox popout", "Ctrl + I"],
         ["Mark top inbox channel read", "Ctrl + Shift + E"],
+        ["Mark server read", "Shift + Esc"],
         ["Toggle channel member list or voice text chat", "Ctrl + U"],
         ["Toggle emoji picker", "Ctrl + E"],
         ["Toggle GIF picker", "Ctrl + G"],
@@ -81,6 +101,7 @@
         ["Copy selected chat text", "Ctrl + C"],
         ["Undo marking a channel as read in Inbox Unreads", "Ctrl + Z"],
         ["Upload a file", "Ctrl + Shift + U"],
+        ["Record a voice message", "Alt + R"],
         ["Copy channel link", "Ctrl + Shift + L"]
       ]
     },
@@ -90,6 +111,8 @@
         ["Toggle mute", "Ctrl + Shift + M"],
         ["Toggle deafen", "Ctrl + Shift + D"],
         ["Answer incoming call", "Ctrl + Enter"],
+        ["Decline incoming call", "Esc"],
+        ["Toggle soundboard", "Ctrl + Shift + B"],
         ["Start a call in a DM or group DM", "Ctrl + ' or Ctrl + Shift + '"]
       ]
     },
@@ -104,7 +127,8 @@
         ["Zoom in", "Ctrl + + or Ctrl + ="],
         ["Zoom out", "Ctrl + - or Ctrl + _"],
         ["Reset zoom to 100%", "Ctrl + 0"],
-        ["Turn off the active theme package", "Ctrl + Shift + T"],
+        ["Turn off the active theme package", "Ctrl + Shift + T, while one is on"],
+        ["Get help", "F1 or Ctrl + Shift + H"],
         ["Toggle fullscreen", "F11"]
       ]
     }

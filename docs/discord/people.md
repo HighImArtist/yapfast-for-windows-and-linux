@@ -316,6 +316,16 @@ threads](servers.md#a-channels-list-of-threads).
   sixth 202 stops and shows that Discord is still indexing.
   `doing_deep_historical_index` on a page says older messages are still
   being indexed.
+- **Searching all DMs.** The account's settings say whether a search from a
+  DM looks through that DM or through all of them
+  (`text_and_images.is_cross_dm_search_enabled`, field 36), which the gear
+  over the results and "By default, searching in DMs..." in Settings >
+  Messages change. Through all of them it asks `POST
+  /users/@me/messages/search/tabs` with the one tab `messages`, whose fields
+  are the query string's, several values as a list, and `channel_ids` for
+  `in:`, which names a DM by the person's username and a group by its name.
+  The box says "Search in DMs", offers "Find in" the open DM first, and each
+  DM's name is over its results.
 - The box reads Discord's filters as its client's tokenizer does
   (`yapfast_discord::search`). A key may start anywhere, even inside a
   word, any letter case, and its answer may follow a space: `from:` and

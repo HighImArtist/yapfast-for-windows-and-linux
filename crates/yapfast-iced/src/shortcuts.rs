@@ -9,12 +9,15 @@ use iced::{
     window,
 };
 use serde::Deserialize;
-use yapfast_core::application::Navigation;
+use yapfast_core::application::{Action, MenuChoice, Navigation};
 
 use crate::{
     app::{App, Message},
     picker::{Tab, Target},
 };
+
+/// Where Get help goes.
+const HELP: &str = "https://github.com/HighImArtist/yapfast-for-windows-and-linux#readme";
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -32,6 +35,8 @@ pub enum Shortcut {
     Emoji,
     Stickers,
     Upload,
+    /// Alt+R: records a voice message in the conversation shown.
+    RecordVoice,
     CopyLink,
     JoinServer,
     CurrentCall,
@@ -41,6 +46,19 @@ pub enum Shortcut {
     NextServer,
     PreviousChannel,
     NextChannel,
+    PreviousUnread,
+    NextUnread,
+    PreviousMention,
+    NextMention,
+    /// Ctrl+Alt+Right: from a server to the DMs, and back.
+    LastServer,
+    MarkServerRead,
+    /// Ctrl+Shift+T: a new group, or the way back from a theme package.
+    NewGroup,
+    NewThread,
+    Soundboard,
+    CollapseCategories,
+    GetHelp,
 }
 
 #[derive(Deserialize)]
@@ -80,7 +98,9 @@ fn deserialize_modifiers<'de, D: serde::Deserializer<'de>>(
     #[serde(rename_all = "snake_case")]
     enum Chord {
         Alt,
+        AltShift,
         None,
+        Shift,
         Ctrl,
         CtrlShift,
         CtrlAlt,
@@ -89,7 +109,9 @@ fn deserialize_modifiers<'de, D: serde::Deserializer<'de>>(
     let ctrl = Modifiers::CTRL;
     Ok(match Chord::deserialize(deserializer)? {
         Chord::Alt => Modifiers::ALT,
+        Chord::AltShift => Modifiers::ALT | Modifiers::SHIFT,
         Chord::None => Modifiers::empty(),
+        Chord::Shift => Modifiers::SHIFT,
         Chord::Ctrl => ctrl,
         Chord::CtrlShift => ctrl | Modifiers::SHIFT,
         Chord::CtrlAlt => ctrl | Modifiers::ALT,
@@ -108,9 +130,12 @@ enum BoundKey {
 #[serde(rename_all = "snake_case")]
 enum NamedKey {
     Enter,
+    F1,
     F11,
+    Escape,
     ArrowUp,
     ArrowDown,
+    ArrowRight,
 }
 
 impl BoundKey {
@@ -125,9 +150,12 @@ impl BoundKey {
             Self::Named(named) => {
                 let expected = match named {
                     NamedKey::Enter => key::Named::Enter,
+                    NamedKey::F1 => key::Named::F1,
                     NamedKey::F11 => key::Named::F11,
+                    NamedKey::Escape => key::Named::Escape,
                     NamedKey::ArrowUp => key::Named::ArrowUp,
                     NamedKey::ArrowDown => key::Named::ArrowDown,
+                    NamedKey::ArrowRight => key::Named::ArrowRight,
                 };
                 key == &Key::Named(expected)
             }
@@ -199,7 +227,8 @@ pub fn pressed(key: &Key, physical: key::Physical, modifiers: Modifiers) -> Opti
     if modifiers.logo()
         || !(modifiers.control()
             || modifiers == Modifiers::ALT
-            || (modifiers.is_empty() && matches!(key, Key::Named(_))))
+            || ((modifiers - Modifiers::ALT - Modifiers::SHIFT).is_empty()
+                && matches!(key, Key::Named(_))))
     {
         return None;
     }
@@ -270,15 +299,16 @@ pub fn update(app: &mut App, shortcut: Shortcut) -> Task<Message> {
             app,
             crate::composer::Event::Uploads(crate::uploads::Event::Attach),
         ),
+        RecordVoice => {
+            let start = yapfast_core::application::Action::StartVoiceRecording;
+            app.client.dispatch(start);
+            app.sync()
+        }
         CopyLink => {
             let Some(room) = app.client.state().selected.clone() else {
                 return Task::none();
             };
-            crate::place_menus::choose_place(
-                app,
-                room,
-                yapfast_core::application::MenuChoice::CopyLink,
-            )
+            crate::place_menus::choose_place(app, room, MenuChoice::CopyLink)
         }
         JoinServer => crate::rail::update(app, crate::rail::Event::Join),
         CurrentCall => crate::call::update(app, crate::call::Event::OpenCall),
@@ -295,6 +325,64 @@ pub fn update(app: &mut App, shortcut: Shortcut) -> Task<Message> {
             crate::call::update(app, crate::call::Event::Start(false))
         }
         PreviousChannel | NextChannel => crate::sidebar::step_channel(app, shortcut == NextChannel),
+        PreviousUnread | NextUnread | PreviousMention | NextMention => {
+            let forward = matches!(shortcut, NextUnread | NextMention);
+            let mentions = matches!(shortcut, PreviousMention | NextMention);
+            let next = app.client.state().next_unread(forward, mentions);
+            let Some(room) = next.map(str::to_owned) else {
+                return Task::none();
+            };
+            app.client.dispatch(Action::Open(room));
+            app.sync()
+        }
+        LastServer => {
+            let state = app.client.state();
+            if matches!(state.navigation, Navigation::Server(_)) {
+                return crate::rail::update(app, crate::rail::Event::Home);
+            }
+            let last = state.last_server.clone();
+            match last.filter(|last| state.servers.iter().any(|server| server.id == *last)) {
+                Some(last) => crate::rail::update(app, crate::rail::Event::Server(last)),
+                None => Task::none(),
+            }
+        }
+        // Discord's client also goes to the newest message of the channel.
+        MarkServerRead => {
+            let state = app.client.state();
+            let Navigation::Server(server) = state.navigation.clone() else {
+                return Task::none();
+            };
+            if !state.menu_choices(&server).contains(&MenuChoice::MarkRead) {
+                return Task::none();
+            }
+            let read = crate::place_menus::choose_place(app, server, MenuChoice::MarkRead);
+            let newest = crate::timeline::update(app, crate::timeline::Event::JumpPresent);
+            Task::batch([read, newest])
+        }
+        NewGroup => app.switcher_event(crate::switcher::Event::OpenNewDm),
+        NewThread if app.client.app.can_start_threads() => {
+            app.client.dispatch(crate::thread::start_from(
+                yapfast_core::application::ThreadFrom::PlusButton,
+            ));
+            Task::batch([
+                app.sync(),
+                iced::widget::operation::focus(crate::thread::FIRST),
+            ])
+        }
+        Soundboard if app.client.state().voice.active() => crate::call::update(
+            app,
+            crate::call::Event::Open(crate::call::Popup::Soundboard),
+        ),
+        CollapseCategories => {
+            let Navigation::Server(server) = app.client.state().navigation.clone() else {
+                return Task::none();
+            };
+            crate::sidebar::tree::fold_every_category(app, &server)
+        }
+        GetHelp => {
+            crate::browser::open(HELP);
+            Task::none()
+        }
         PreviousServer | NextServer => {
             let forward = shortcut == NextServer;
             // Borrow the existing server order; allocate only the chosen id.

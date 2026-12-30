@@ -250,6 +250,17 @@ pub fn month(seconds: u64) -> String {
     month_in(&Local, seconds)
 }
 
+/// The day of the week of a Unix time, such as `Friday`.
+pub fn weekday(seconds: u64) -> &'static str {
+    weekday_name(at(&Local, seconds).weekday(), language())
+}
+
+/// A day of the year as Discord's client words a yearly event's, such as
+/// `Jan 04`.
+pub fn month_day(seconds: u64) -> String {
+    at(&Local, seconds).format("%b %d").to_string()
+}
+
 fn month_in<Tz: TimeZone>(zone: &Tz, seconds: u64) -> String
 where
     Tz::Offset: std::fmt::Display,

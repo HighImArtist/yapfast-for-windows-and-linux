@@ -434,6 +434,7 @@ fn discord_channels_and_categories_are_made_changed_and_deleted_from_their_menus
             ServerSettings,
             CreateChannel,
             CreateCategory,
+            AppDirectory,
             ServerNotifications,
             ServerPrivacy,
             EditServerProfile,
@@ -592,8 +593,8 @@ fn discord_channels_and_categories_are_made_changed_and_deleted_from_their_menus
         result: Ok(loaded.clone()),
     });
     assert_eq!(screen(&app).overview.unwrap().1, loaded);
-    input(&mut app, ChannelInput::Slowmode(7));
-    assert!(!screen(&app).changed(), "only Discord's slowmodes");
+    input(&mut app, ChannelInput::Slowmode(21_601));
+    assert!(!screen(&app).changed(), "at most six hours");
     input(&mut app, ChannelInput::Slowmode(30));
     input(&mut app, ChannelInput::Name("General Chat".into()));
     assert!(screen(&app).changed());

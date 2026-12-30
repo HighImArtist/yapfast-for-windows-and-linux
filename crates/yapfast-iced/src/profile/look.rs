@@ -433,7 +433,7 @@ pub fn activity_look(activity: &Activity, user: Option<&str>) -> Option<Activity
                 .map(|(index, button)| {
                     let press = ActivityButtonPress {
                         user: user.to_owned(),
-                        session: text(&rich.session_id),
+                        session: text(&activity.session_id),
                         application: text(&activity.application_id),
                         index,
                         metadata: rich.metadata,

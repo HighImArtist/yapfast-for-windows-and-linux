@@ -102,6 +102,8 @@ struct VoiceEntry {
     deafened: bool,
     server_muted: bool,
     speaking_blocked: bool,
+    /// Invited to speak on a stage, and yet to accept.
+    invited: bool,
     server_deafened: bool,
     streaming: bool,
     video: bool,
@@ -152,6 +154,7 @@ pub(super) struct Tracker {
     /// seconds, by channel id; shared with snapshots while it stays the
     /// same.
     voice_started: Arc<HashMap<String, u64>>,
+    voice_statuses: Arc<HashMap<String, String>>,
     /// Who the call's voice server says is connected, while in a call.
     heard: Option<Heard>,
     /// The ongoing calls in DMs and group DMs, by channel id.
@@ -201,6 +204,7 @@ pub(super) struct Tracker {
     /// whether its settings offer age-restricted commands in DMs.
     nsfw_allowed: bool,
     nsfw_commands_in_dms: bool,
+    searches_all_dms: bool,
     pub(super) playing: Option<Arc<crate::own_activity::Playing>>,
     /// What this session and another of this account's show it doing, and
     /// the two together as its own profile shows them.
@@ -285,6 +289,7 @@ impl Tracker {
             email: ready["user"]["email"].is_string(),
             nsfw_allowed: ready["user"]["nsfw_allowed"].as_bool().unwrap_or_default(),
             nsfw_commands_in_dms: false,
+            searches_all_dms: false,
             servers: ready::servers_with_cache(ready, cached_servers)
                 .into_iter()
                 .map(Arc::new)
@@ -296,6 +301,7 @@ impl Tracker {
             voice: HashMap::new(),
             embedded_activities: HashSet::new(),
             voice_started: Arc::default(),
+            voice_statuses: Arc::default(),
             heard: None,
             calls: HashMap::new(),
             my_roles: HashMap::new(),
@@ -652,6 +658,17 @@ impl Tracker {
                 server.put_event(scheduled, *event == Event::GuildScheduledEventDelete);
                 true
             }
+            Event::GuildScheduledEventExceptionCreate
+            | Event::GuildScheduledEventExceptionUpdate
+            | Event::GuildScheduledEventExceptionDelete => data["guild_id"]
+                .as_str()
+                .and_then(|guild| self.server_mut(guild))
+                .is_some_and(|server| {
+                    server.put_event_exception(
+                        data,
+                        *event == Event::GuildScheduledEventExceptionDelete,
+                    )
+                }),
             Event::GuildEmojisUpdate => {
                 let Some(server) = data["guild_id"]
                     .as_str()
@@ -701,6 +718,8 @@ impl Tracker {
                 // Pausing invites or resuming them is a GUILD_UPDATE.
                 known.invites_disabled = update.invites_disabled;
                 known.invites_paused_until = update.invites_paused_until;
+                known.dms_paused_until = update.dms_paused_until;
+                known.pause_hours = update.pause_hours;
                 known.rules_channel = update.rules_channel;
                 known.afk_channel = update.afk_channel;
                 // Null clears a vanity code, as removing it does.
@@ -764,6 +783,17 @@ impl Tracker {
                     let started = Arc::make_mut(&mut self.voice_started);
                     for channel in &server.voice_channels {
                         started.remove(&channel.id);
+                    }
+                }
+                if let Some(server) = self.servers.iter().find(|server| server.id == id)
+                    && server
+                        .voice_channels
+                        .iter()
+                        .any(|channel| self.voice_statuses.contains_key(&channel.id))
+                {
+                    let statuses = Arc::make_mut(&mut self.voice_statuses);
+                    for channel in &server.voice_channels {
+                        statuses.remove(&channel.id);
                     }
                 }
                 if data["unavailable"].as_bool() == Some(true) {
@@ -875,6 +905,7 @@ impl Tracker {
                 if *event == Event::ChannelDelete {
                     server.remove_channel(id);
                     self.voice_start(id, None);
+                    self.voice_status(id, None);
                 } else {
                     server.put_channel(data);
                 }
@@ -885,6 +916,12 @@ impl Tracker {
                     return false;
                 };
                 self.voice_start(id, start_time(&data["voice_start_time"]))
+            }
+            Event::VoiceChannelStatusUpdate => {
+                let Some(id) = data["id"].as_str() else {
+                    return false;
+                };
+                self.voice_status(id, data["status"].as_str())
             }
             // The answer to op 43, which lists each of the server's voice
             // channels, with a start time only while one is busy.
@@ -916,6 +953,25 @@ impl Tracker {
                 let mut changed = false;
                 for channel in quiet {
                     changed |= self.voice_start(&channel, None);
+                }
+                // The words under a channel are given the same way.
+                let statuses: HashMap<&str, &str> = data["channels"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|channel| {
+                        Some((channel["id"].as_str()?, channel["status"].as_str()?))
+                    })
+                    .collect();
+                let voice: Vec<String> = data["guild_id"]
+                    .as_str()
+                    .and_then(|guild| self.servers.iter().find(|server| server.id == guild))
+                    .into_iter()
+                    .flat_map(|server| &server.voice_channels)
+                    .map(|channel| channel.id.clone())
+                    .collect();
+                for channel in voice {
+                    changed |= self.voice_status(&channel, statuses.get(channel.as_str()).copied());
                 }
                 for (channel, started) in given {
                     changed |= self.voice_start(channel, Some(started));
@@ -1277,6 +1333,21 @@ impl Tracker {
         true
     }
 
+    /// Notes the words under a voice channel, or with none or empty ones
+    /// that it has none; returns whether that changed.
+    fn voice_status(&mut self, channel: &str, status: Option<&str>) -> bool {
+        let status = status.filter(|status| !status.is_empty());
+        if self.voice_statuses.get(channel).map(String::as_str) == status {
+            return false;
+        }
+        let map = Arc::make_mut(&mut self.voice_statuses);
+        match status {
+            Some(status) => map.insert(channel.to_owned(), status.to_owned()),
+            None => map.remove(channel),
+        };
+        true
+    }
+
     /// Whether a voice state of this account is another client's.
     fn elsewhere(&self, entry: &VoiceEntry) -> bool {
         self.session.is_some() && entry.session.is_some() && entry.session != self.session
@@ -1349,6 +1420,8 @@ impl Tracker {
                         // The timestamp stays until the listener accepts.
                         speaking_blocked: flag("suppress")
                             || !state["request_to_speak_timestamp"].is_null(),
+                        invited: !flag("suppress")
+                            && !state["request_to_speak_timestamp"].is_null(),
                         server_deafened: flag("deaf"),
                         streaming: flag("self_stream"),
                         video: flag("self_video"),
@@ -1682,6 +1755,9 @@ impl Tracker {
         }
         if let Some(offered) = read.nsfw_commands_in_dms {
             self.nsfw_commands_in_dms = offered;
+        }
+        if let Some(all) = read.searches_all_dms {
+            self.searches_all_dms = all;
         }
         self.favorite_settings(encoded);
         let soundboard = crate::soundboard::read_settings(encoded);
@@ -2269,6 +2345,10 @@ impl Tracker {
             person: (!private.group)
                 .then(|| private.recipients.first().cloned())
                 .flatten(),
+            username: (!private.group)
+                .then(|| private.recipients.first())
+                .flatten()
+                .and_then(|user| names.username(user).map(str::to_owned)),
             unread: unread && !private.spam,
             mentions: if private.request { 0 } else { mentions },
             last_read,
@@ -2538,7 +2618,13 @@ impl Tracker {
         let mut kept = std::mem::take(&mut self.kept);
         let people = self.people(&names, &mut kept);
         self.kept = kept;
+        let stage_invite = self
+            .voice
+            .iter()
+            .find(|((_, user), entry)| *user == self.me && entry.invited && !self.elsewhere(entry))
+            .map(|(_, entry)| entry.channel.clone());
         Snapshot {
+            stage_invite,
             gateway_epoch: self.gateway_epoch,
             status: Status::Online,
             user_id: Some(self.me.clone()),
@@ -2553,6 +2639,7 @@ impl Tracker {
                 has_email: self.email,
                 nsfw_allowed: self.nsfw_allowed,
                 nsfw_commands_in_dms: self.nsfw_commands_in_dms,
+                searches_all_dms: self.searches_all_dms,
             }),
             servers,
             folders: self.server_list.folders.clone(),
@@ -2580,6 +2667,7 @@ impl Tracker {
             friend_requests: people.friend_requests,
             voice,
             voice_started: self.voice_started.clone(),
+            voice_statuses: self.voice_statuses.clone(),
             listed: None,
             viewing: self.viewing.iter().chain(&self.beside).cloned().collect(),
             names: super::SharedNames::new(self.names.clone()),
@@ -2830,10 +2918,12 @@ mod tests {
         });
         tracker.apply(&Event::VoiceStateUpdate, &state);
         assert!(tracker.snapshot().voice["11"][0].speaking_blocked);
+        assert_eq!(tracker.snapshot().stage_invite.as_deref(), Some("11"));
 
         state["request_to_speak_timestamp"] = Value::Null;
         tracker.apply(&Event::VoiceStateUpdate, &state);
         assert!(!tracker.snapshot().voice["11"][0].speaking_blocked);
+        assert_eq!(tracker.snapshot().stage_invite, None);
     }
 
     #[test]
@@ -2973,6 +3063,27 @@ mod tests {
         assert_eq!(started.get("11"), None);
         assert_eq!(started.get("12"), Some(&1_767_226_200));
 
+        // The words under a channel come with it, and alone when they change.
+        assert!(tracker.apply(
+            &Event::ChannelInfo,
+            &json!({"guild_id": "10", "channels": [
+                {"id": "11", "status": "Movie night"},
+                {"id": "12", "voice_start_time": 1_767_226_200, "status": ""},
+            ]}),
+        ));
+        let statuses = tracker.snapshot().voice_statuses;
+        assert_eq!(statuses.get("11").map(String::as_str), Some("Movie night"));
+        assert_eq!(statuses.get("12"), None, "empty words are none");
+        let words = json!({"id": "12", "guild_id": "10", "status": "Chess"});
+        assert!(tracker.apply(&Event::VoiceChannelStatusUpdate, &words));
+        assert!(!tracker.apply(&Event::VoiceChannelStatusUpdate, &words));
+        assert!(tracker.apply(
+            &Event::VoiceChannelStatusUpdate,
+            &json!({"id": "11", "guild_id": "10", "status": null}),
+        ));
+        let statuses = tracker.snapshot().voice_statuses;
+        assert_eq!(statuses.len(), 1);
+
         // An outage takes the times along with the voice states; the
         // server is asked again once it's back.
         tracker.apply(
@@ -2980,6 +3091,7 @@ mod tests {
             &json!({"id": "10", "unavailable": true}),
         );
         assert!(tracker.snapshot().voice_started.is_empty());
+        assert!(tracker.snapshot().voice_statuses.is_empty());
         tracker.apply(
             &Event::ChannelInfo,
             &json!({"guild_id": "10", "channels": [

@@ -1017,12 +1017,15 @@ impl Application {
                 .is_some_and(|plugins| plugins.gates_notifications())
     }
 
-    /// Holds a notification while the plugins that gate them answer; it
-    /// shows as Yapfast would when none is asked.
-    pub(in crate::application) fn plugins_hold_alert(
-        &mut self,
+    /// `notification` as plugins are asked about it, and as it shows without
+    /// one: both say what [`Application::alert`] lets it say.
+    pub(in crate::application) fn pending_alert(
+        &self,
         notification: crate::chat::Notification,
-    ) -> Vec<AppEffect> {
+    ) -> (
+        yapfast_plugin_api::hook::NotificationPending,
+        crate::chat::Alert,
+    ) {
         let dnd = self.state.do_not_disturb();
         let direct = self
             .state
@@ -1036,7 +1039,7 @@ impl Application {
             author: notification.author_id.clone(),
             author_name: notification.author.clone(),
             title: String::new(),
-            body: notification.body.clone(),
+            body: String::new(),
             mention: notification.mention,
             direct,
             dnd,
@@ -1057,8 +1060,20 @@ impl Application {
         let alert = self.alert(notification);
         let pending = yapfast_plugin_api::hook::NotificationPending {
             title: alert.title.clone(),
+            body: alert.body.clone(),
             ..pending
         };
+        (pending, alert)
+    }
+
+    /// Holds a notification while the plugins that gate them answer; it
+    /// shows as Yapfast would when none is asked.
+    pub(in crate::application) fn plugins_hold_alert(
+        &mut self,
+        notification: crate::chat::Notification,
+    ) -> Vec<AppEffect> {
+        let dnd = self.state.do_not_disturb();
+        let (pending, alert) = self.pending_alert(notification);
         let held = self
             .state
             .plugins

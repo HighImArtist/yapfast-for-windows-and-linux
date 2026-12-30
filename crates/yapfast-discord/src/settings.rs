@@ -35,6 +35,9 @@ const STATUS_SHOW_GAME: u64 = 3;
 /// a `BoolValue`: age-restricted commands are offered in DMs.
 const TEXT_AND_IMAGES: u64 = 6;
 const VIEW_NSFW_COMMANDS: u64 = 23;
+/// `TextAndImagesSettings.is_cross_dm_search_enabled`, a `BoolValue`: a
+/// search from a DM looks through all of them.
+const CROSS_DM_SEARCH: u64 = 36;
 /// `StatusSettings.status_expires_at_ms`, a `fixed64`, and
 /// `status_created_at_ms`, a `UInt64Value`: when a status set for a while
 /// ends, and when it was set.
@@ -104,6 +107,8 @@ pub struct StatusSettings {
     pub show_game: Option<bool>,
     /// Whether apps' age-restricted commands are offered in DMs.
     pub nsfw_commands_in_dms: Option<bool>,
+    /// Whether a search from a DM looks through all of them.
+    pub searches_all_dms: Option<bool>,
 }
 
 /// The status in base64 settings, as READY's `user_settings_proto` or a
@@ -123,12 +128,16 @@ pub fn read(encoded: &str) -> StatusSettings {
                 })
                 .unwrap_or(0)
         });
-    let nsfw_commands_in_dms = message(&data, TEXT_AND_IMAGES)
-        .and_then(|text| message(text, VIEW_NSFW_COMMANDS))
-        .map(bool_value);
+    let text = message(&data, TEXT_AND_IMAGES);
+    let text_switch = |number| text.and_then(|text| message(text, number)).map(bool_value);
+    let nsfw_commands_in_dms = text_switch(VIEW_NSFW_COMMANDS);
+    // Discord leaves out a switch never touched, and its client reads the
+    // group it's in as having it off.
+    let searches_all_dms = text_switch(CROSS_DM_SEARCH).or(text.map(|_| false));
     let mut settings = StatusSettings {
         afk_timeout,
         nsfw_commands_in_dms,
+        searches_all_dms,
         ..StatusSettings::default()
     };
     let Some(status) = message(&data, STATUS) else {
@@ -531,8 +540,8 @@ pub fn encode_status(status: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(settings)
 }
 
-/// `current`, the settings' `status`, with its field `number` set to
-/// `value`, or left out with `None`, and the fields in `stale` taken out;
+/// `current`, the settings' `status` or another group of them, with its
+/// field `number` set to `value`, or left out with `None`, and the fields in `stale` taken out;
 /// the rest as it was, unknown fields too, as Discord's client keeps them.
 fn with_status_field(current: &[u8], number: u64, value: Option<&[u8]>, stale: &[u64]) -> Vec<u8> {
     let mut status = Vec::new();
@@ -627,6 +636,26 @@ pub fn write_show_game(current: &[u8], shown: bool) -> Vec<u8> {
         put_varint(&mut wrapper, 1);
     }
     with_status_field(current, STATUS_SHOW_GAME, Some(&wrapper), &[])
+}
+
+/// Base64 settings holding the whole of `text_and_images` from `current`,
+/// the account's settings, with a search from a DM looking through all of
+/// them, or only that one: a PATCH puts each top-level field it carries in
+/// place of the old one.
+pub fn write_searches_all_dms(current: &str, all: bool) -> String {
+    let data = base64::engine::general_purpose::STANDARD
+        .decode(current)
+        .unwrap_or_default();
+    let mut wrapper = Vec::new();
+    if all {
+        put_varint(&mut wrapper, 1 << 3 | VARINT);
+        put_varint(&mut wrapper, 1);
+    }
+    let text = message(&data, TEXT_AND_IMAGES).unwrap_or_default();
+    let text = with_status_field(text, CROSS_DM_SEARCH, Some(&wrapper), &[]);
+    let mut settings = Vec::new();
+    put_bytes(&mut settings, TEXT_AND_IMAGES, &text);
+    base64::engine::general_purpose::STANDARD.encode(settings)
 }
 
 /// Per-server privacy restriction lists from `PreloadedUserSettings.privacy`.
@@ -1150,6 +1179,7 @@ mod tests {
                 afk_timeout: None,
                 show_game: None,
                 nsfw_commands_in_dms: None,
+                searches_all_dms: None,
             }
         );
         assert_eq!(read(&custom_only(None)).custom, Some(None));
@@ -1161,6 +1191,7 @@ mod tests {
                 afk_timeout: None,
                 show_game: None,
                 nsfw_commands_in_dms: None,
+                searches_all_dms: None,
             },
             "the status comes whole: none in it is none"
         );
@@ -1215,6 +1246,7 @@ mod tests {
             afk_timeout: None,
             show_game: None,
             nsfw_commands_in_dms: None,
+            searches_all_dms: None,
         };
         assert_eq!(read(&encode_status(&written)), expected);
         let data = base64::engine::general_purpose::STANDARD
@@ -1297,6 +1329,31 @@ mod tests {
         assert_eq!(read(&encoded(true)).nsfw_commands_in_dms, Some(true));
         assert_eq!(read(&encoded(false)).nsfw_commands_in_dms, Some(false));
         assert_eq!(read(&status_only("idle")).nsfw_commands_in_dms, None);
+    }
+
+    #[test]
+    fn searching_all_dms_keeps_the_rest_of_its_settings() {
+        // Settings with an age-restricted switch on, a field this doesn't
+        // know, and a status.
+        let mut text = Vec::new();
+        put_bytes(&mut text, VIEW_NSFW_COMMANDS, &[1 << 3, 1]);
+        put_bytes(&mut text, 99, b"kept");
+        let mut settings = Vec::new();
+        put_bytes(&mut settings, STATUS, &[]);
+        put_bytes(&mut settings, TEXT_AND_IMAGES, &text);
+        let encoded = base64::engine::general_purpose::STANDARD.encode(&settings);
+        assert_eq!(read(&encoded).searches_all_dms, Some(false), "off at first");
+        assert_eq!(read(&status_only("idle")).searches_all_dms, None);
+        let on = write_searches_all_dms(&encoded, true);
+        assert_eq!(read(&on).searches_all_dms, Some(true));
+        assert_eq!(read(&on).nsfw_commands_in_dms, Some(true));
+        let raw = base64::engine::general_purpose::STANDARD.decode(&on);
+        let raw = raw.unwrap();
+        assert!(message(&raw, STATUS).is_none(), "only its own group goes");
+        let text = message(&raw, TEXT_AND_IMAGES).unwrap();
+        assert_eq!(message(text, 99), Some(&b"kept"[..]));
+        let off = write_searches_all_dms(&on, false);
+        assert_eq!(read(&off).searches_all_dms, Some(false));
     }
 
     #[test]

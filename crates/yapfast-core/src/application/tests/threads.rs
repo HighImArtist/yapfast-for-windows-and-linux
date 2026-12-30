@@ -856,17 +856,58 @@ fn forum_post_edits_validate_permissions_and_only_change_the_selected_field() {
         )),
         starters: vec![],
     });
-    app.dispatch(ask(ChannelAsk::EditThread(POST.into())));
-    assert_eq!(app.state.channel_dialog.as_ref().unwrap().name, "Old title");
+    // Its settings are the channel settings with the one page.
     assert!(matches!(
-        app.dispatch(Action::SaveChannel {
-            kind: chat::ChannelKind::Text,
-            settings: chat::ChannelSettings { name: "  Keep My Case  ".into(), ..Default::default() },
-        }).as_slice(),
-        [Effect::Backend(Command::Discord(DiscordCommand::EditThread {
-            room, edit: ThreadEdit::Name(name),
-        }))] if room == POST && name == "Keep My Case"
+        app.dispatch(Action::OpenChannelSettings(POST.into())).as_slice(),
+        [Effect::Backend(Command::Discord(DiscordCommand::ChannelSettings { room, voice: false }))]
+            if room == POST
     ));
+    assert_eq!(app.channel_sections(POST), [ChannelSection::Overview]);
+    let options = chat::ThreadOptions {
+        archive: 1440,
+        invitable: None,
+    };
+    app.apply(Event::ChannelLoaded {
+        room: POST.into(),
+        result: Ok(chat::ChannelSettings {
+            name: "Old title".into(),
+            extras: chat::ChannelExtras {
+                kind: 11,
+                thread: Some(options),
+                ..Default::default()
+            },
+            ..Default::default()
+        }),
+    });
+    for input in [
+        ChannelInput::Name("  Keep My Case  ".into()),
+        ChannelInput::HideAfter(60),
+        // Only for whoever manages threads.
+        ChannelInput::Slowmode(5),
+        // Only a private thread's.
+        ChannelInput::Invitable(true),
+        ChannelInput::Shows(ChannelShows::Spoilers),
+    ] {
+        app.dispatch(Action::ChannelSettings(input));
+    }
+    let saved = app.dispatch(Action::ChannelSettings(ChannelInput::Save));
+    let [
+        Effect::Backend(Command::Discord(DiscordCommand::EditChannel {
+            room,
+            kind: chat::ChannelKind::Thread,
+            settings,
+            ..
+        })),
+    ] = saved.as_slice()
+    else {
+        panic!("a save");
+    };
+    assert_eq!(
+        (room.as_str(), settings.name.as_str()),
+        (POST, "Keep My Case")
+    );
+    let changed = serde_json::json!({"auto_archive_duration": 60, "flags": 1 << 21});
+    assert_eq!(settings.patch, Some(changed));
     let effects = app.apply(Event::ChannelSaved(Ok(None)));
     assert!(effects.iter().any(|effect| matches!(
         effect,

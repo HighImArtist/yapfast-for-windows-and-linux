@@ -43,6 +43,8 @@ pub fn channel_groups(kind: ChannelKind) -> &'static [(&'static str, &'static [u
                 ]
             }
         }
+        // A thread has its channel's.
+        ChannelKind::Thread => &[],
         ChannelKind::Category => {
             const {
                 &[

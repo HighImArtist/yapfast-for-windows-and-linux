@@ -853,88 +853,98 @@ impl<'a> View<'a> {
         Hover::new(base, over).into()
     }
 
-    /// Security Actions: how long to pause for, whether invites, DMs or
-    /// both, and Save once something changed.
+    /// Security Actions over the page.
     pub(super) fn security_dialog(
         self,
         page: &'a InvitesPage,
         screen: &'a Screen,
     ) -> Option<Element<'a, Message>> {
-        let draft = page.security.as_ref()?;
-        let theme = self.cx.look.theme;
-        let ready = !draft.saving;
-        let hours = form::dropdown(
-            PAUSES.iter().map(|name| tr(name).to_owned()).collect(),
-            Some(
-                PAUSE_HOURS
-                    .iter()
-                    .position(|hours| *hours == draft.hours)
-                    .unwrap_or(1),
-            ),
+        Some(security_view(
+            self.cx,
+            page.security.as_ref()?,
             screen.open == Some(Drop::PauseHours),
             message(Settings::Drop(Drop::PauseHours)),
-            |index| invite(InviteInput::Hours(PAUSE_HOURS[index])),
-        )
-        .enabled(ready)
-        .view(self.cx.look);
-        let mut body = column![
-            text(tr("Security Actions"))
-                .size(20)
-                .font(BOLD)
-                .color(theme.text),
-            hours,
-            form::switch(
-                tr("Pause Invites"),
-                draft.invites,
-                ready.then(|| invite(InviteInput::PauseInvites)),
-            )
-            .description(
-                tr("Temporarily stop new members from joining this server via invite or vanity links.")
-            )
-            .view(self.cx.look),
-            form::switch(
-                tr("Pause DMs"),
-                draft.dms,
-                ready.then(|| invite(InviteInput::PauseDms)),
-            )
-            .description(
-                tr("Temporarily stop new direct messages from being sent between members in your server. Friends can still DM each other, moderators can still DM members, and your Apps can still DM members.")
-            )
-            .view(self.cx.look),
-        ]
-        .spacing(14)
-        .padding(16);
-        if let Some(error) = &draft.error {
-            body = body.push(form::error(theme, error.as_str()));
-        }
-        body = body.push(
-            row![
-                Space::new().width(Length::Fill),
-                action(
-                    theme,
-                    tr("Cancel"),
-                    Kind::Ghost,
-                    ready.then(|| invite(InviteInput::CloseSecurity)),
-                ),
-                action(
-                    theme,
-                    if draft.saving {
-                        tr("Saving...")
-                    } else {
-                        tr("Save")
-                    },
-                    Kind::Primary,
-                    (ready && draft.changed()).then(|| invite(InviteInput::SaveSecurity)),
-                ),
-            ]
-            .spacing(form::TIGHT),
-        );
-        Some(crate::theme_art::panel_dialog(
-            self.cx,
-            body,
-            SECURITY,
-            None,
-            invite(InviteInput::CloseSecurity),
+            invite,
         ))
     }
+}
+
+/// Security Actions: how long to pause for, whether invites, DMs or both,
+/// and Save once something changed. `drop` opens and closes the hours.
+pub fn security_view<'a>(
+    cx: crate::ctx::Ctx<'a>,
+    draft: &'a yapfast_core::application::SecurityDraft,
+    open: bool,
+    drop: Message,
+    on: fn(InviteInput) -> Message,
+) -> Element<'a, Message> {
+    let theme = cx.look.theme;
+    let ready = !draft.saving;
+    let hours = form::dropdown(
+        PAUSES.iter().map(|name| tr(name).to_owned()).collect(),
+        Some(
+            PAUSE_HOURS
+                .iter()
+                .position(|hours| *hours == draft.hours)
+                .unwrap_or(1),
+        ),
+        open,
+        drop,
+        move |index| on(InviteInput::Hours(PAUSE_HOURS[index])),
+    )
+    .enabled(ready)
+    .view(cx.look);
+    let mut body = column![
+        text(tr("Security Actions"))
+            .size(20)
+            .font(BOLD)
+            .color(theme.text),
+        hours,
+        form::switch(
+            tr("Pause Invites"),
+            draft.invites,
+            ready.then(|| on(InviteInput::PauseInvites)),
+        )
+        .description(
+            tr("Temporarily stop new members from joining this server via invite or vanity links.")
+        )
+        .view(cx.look),
+        form::switch(
+            tr("Pause DMs"),
+            draft.dms,
+            ready.then(|| on(InviteInput::PauseDms)),
+        )
+        .description(
+            tr("Temporarily stop new direct messages from being sent between members in your server. Friends can still DM each other, moderators can still DM members, and your Apps can still DM members.")
+        )
+        .view(cx.look),
+    ]
+    .spacing(14)
+    .padding(16);
+    if let Some(error) = &draft.error {
+        body = body.push(form::error(theme, error.as_str()));
+    }
+    body = body.push(
+        row![
+            Space::new().width(Length::Fill),
+            action(
+                theme,
+                tr("Cancel"),
+                Kind::Ghost,
+                ready.then(|| on(InviteInput::CloseSecurity)),
+            ),
+            action(
+                theme,
+                if draft.saving {
+                    tr("Saving...")
+                } else {
+                    tr("Save")
+                },
+                Kind::Primary,
+                (ready && draft.changed()).then(|| on(InviteInput::SaveSecurity)),
+            ),
+        ]
+        .spacing(form::TIGHT),
+    );
+    crate::theme_art::panel_dialog(cx, body, SECURITY, None, on(InviteInput::CloseSecurity))
 }

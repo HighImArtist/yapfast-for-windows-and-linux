@@ -74,6 +74,9 @@ pub struct Activity {
     pub display: Option<Display>,
     /// The console it's played on, which its card's heading names.
     pub console: Option<Console>,
+    /// The gateway session it's from, by which Discord gives its buttons'
+    /// addresses, and which asking them to stream it names.
+    pub session_id: Option<Box<str>>,
     /// Its Rich Presence buttons, when it has any: apart, so an activity
     /// without them holds only a pointer's worth.
     pub buttons: Option<Box<RichButtons>>,
@@ -88,9 +91,6 @@ pub struct RichButtons {
     /// Its presence carried metadata, which Discord's client reads the
     /// buttons' addresses from rather than asking.
     pub metadata: bool,
-    /// The gateway session the activity is from, by which Discord gives the
-    /// buttons' addresses.
-    pub session_id: Option<Box<str>>,
 }
 
 /// A Rich Presence button: its words, and where it goes when the presence's
@@ -142,6 +142,7 @@ impl Activity {
             emoji: None,
             display: None,
             console: None,
+            session_id: None,
             buttons: None,
         }
     }
@@ -188,6 +189,22 @@ impl Activity {
             Kind::Competing => format!("Competing in {words}"),
             Kind::Hang => return None,
         })
+    }
+
+    /// The Twitch channel or YouTube video they stream on, as Discord's
+    /// `^https?://(?:www\.)?(twitch\.tv/(.+)|youtube.com/watch\?v=)`.
+    pub fn stream(&self) -> Option<&str> {
+        let url = self
+            .url
+            .as_deref()
+            .filter(|_| self.kind == Kind::Streaming)?;
+        let rest = url
+            .strip_prefix("https://")
+            .or_else(|| url.strip_prefix("http://"))?;
+        let rest = rest.strip_prefix("www.").unwrap_or(rest);
+        let channel = rest.strip_prefix("twitch.tv/");
+        (channel.is_some_and(|name| !name.is_empty()) || rest.starts_with("youtube.com/watch?v="))
+            .then_some(url)
     }
 
     /// Spotify's song, as Discord's card shows it: titled by the song, then
@@ -461,9 +478,9 @@ fn activity(activity: &Value) -> Option<Activity> {
             Box::new(RichButtons {
                 list,
                 metadata: has_metadata(activity),
-                session_id: text("session_id"),
             })
         }),
+        session_id: text("session_id"),
         application_id,
     })
 }
@@ -1090,7 +1107,7 @@ mod tests {
         );
         assert!(rich.metadata);
         assert_eq!(
-            rich.session_id.as_deref(),
+            sent[0].session_id.as_deref(),
             Some("b0b5e551000000000000000000fac70f")
         );
         // As others' presences mostly come: the labels alone.
@@ -1104,8 +1121,7 @@ mod tests {
         assert_eq!(rich.list.len(), 2);
         assert!(rich.list.iter().all(|button| button.url.is_none()));
         assert!(!rich.metadata, "nothing to read them from");
-        // An activity without buttons keeps nothing of them, its session
-        // included.
+        // An activity without buttons keeps nothing of them.
         let none = activities(&json!([
             {"type": 0, "name": "Zed", "session_id": "abc"},
             {"type": 0, "name": "Halo", "session_id": "abc", "buttons": []},

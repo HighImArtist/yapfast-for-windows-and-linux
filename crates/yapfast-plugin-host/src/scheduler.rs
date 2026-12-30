@@ -480,10 +480,17 @@ fn watch<B: Backend + 'static>(shared: Arc<Shared<B>>) {
             for serial in &overdue {
                 shared.fire(*serial);
             }
+            let evicted = !idle.is_empty();
             for index in idle {
                 shared.evict_reserved(index);
             }
             state = lock(&shared.state);
+            // Nobody waited on `watch` during the drop, so a shutdown or a
+            // call that began meanwhile signalled no one, and `next` knows
+            // neither. Look again before sleeping, which may be without end.
+            if evicted {
+                continue;
+            }
         }
         state = match next {
             Some(at) => {

@@ -18,7 +18,7 @@ use yapfast_core::application::{
     Action, AppState, BAN_HISTORY, CommandTarget, MenuChoice, OwnershipInput, PersonAsk,
     TIMEOUT_TIMES, network_id, network_link,
 };
-use yapfast_core::chat::RelationshipChange;
+use yapfast_core::chat::{MemberChange, RelationshipChange};
 use yapfast_core::volume;
 
 use crate::{
@@ -152,6 +152,9 @@ pub(crate) fn open_menu(
     let developer = app.layout.developer_mode;
     let noted = state.noted.get(user) == Some(&true);
     let ticked = voice_ticks(app, voice.as_deref(), user);
+    let asks = voice
+        .as_deref()
+        .and_then(|voice| core.stream_ask(voice, user));
     // In a thread, Discord says what each takes them out of.
     let thread = choices.contains(&MenuChoice::RemoveFromThread);
     let post = state
@@ -167,6 +170,7 @@ pub(crate) fn open_menu(
                 MenuChoice::AddLocalNickname => tr("Add nickname").into(),
                 MenuChoice::EditLocalNickname => tr("Change local nickname").into(),
                 MenuChoice::Call if in_call => tr("Join Call").into(),
+                MenuChoice::AskToStream => crate::stream_request::row_label(asks.as_ref()).into(),
                 MenuChoice::RemoveFromThread if post => {
                     i18n::fill(tr("Remove {} from Post"), &[&name]).into()
                 }
@@ -198,6 +202,13 @@ pub(crate) fn open_menu(
                     MenuChoice::Disconnect | MenuChoice::EditServerProfile
                 )
                 || !row.submenu.is_empty());
+            // Why they can't be asked now, under it.
+            if choice == MenuChoice::AskToStream
+                && let Some(why) = asks.as_ref().and_then(|ask| ask.refusal)
+            {
+                row.disabled = true;
+                row.subtitle = Some(why.into());
+            }
             (spot(menu_order::Kind::Person, choice), row)
         })
         .collect();
@@ -215,13 +226,18 @@ pub(crate) fn open_menu(
             ..row
         })
         .collect();
-    // The rows plugins add extend it below, so it stays mutable in a build
-    // with them and is only written here otherwise.
-    #[cfg_attr(
-        not(feature = "plugins"),
-        allow(unused_mut, reason = "a build without the plugin system adds no row")
-    )]
     let mut rows = rows;
+    // A bot's profile offers its app's id after its own.
+    if location == PROFILE_OVERFLOW
+        && developer
+        && let Some(id) = [&state.profile, &state.panel_profile]
+            .into_iter()
+            .flatten()
+            .find(|view| view.profile.id == user)
+            .and_then(|view| view.profile.application.as_deref())
+    {
+        rows.push(crate::menus::copy_id(tr("Copy App ID"), id));
+    }
     // The rows plugins add to a person's menu, after its own.
     #[cfg(feature = "plugins")]
     if !rows.is_empty()
@@ -412,6 +428,35 @@ pub(crate) fn choose_in(
         }),
         MenuChoice::Message => Some(Action::MessagePerson(user.clone())),
         MenuChoice::Call => Some(ask(PersonAsk::Call)),
+        MenuChoice::Ring | MenuChoice::StopRinging => Some(Action::Ring {
+            user: user.clone(),
+            ring: choice == MenuChoice::Ring,
+        }),
+        MenuChoice::SpeakOnStage
+        | MenuChoice::InviteToSpeak
+        | MenuChoice::LeaveStage
+        | MenuChoice::MoveToAudience => place.clone().and_then(|place| {
+            let room = app.client.app.voice_place(&place, &user)?;
+            Some(Action::ChangeMember {
+                place: room.clone(),
+                user: user.clone(),
+                change: MemberChange::Speak {
+                    room,
+                    own: matches!(choice, MenuChoice::SpeakOnStage | MenuChoice::LeaveStage),
+                    speak: matches!(choice, MenuChoice::SpeakOnStage | MenuChoice::InviteToSpeak),
+                },
+            })
+        }),
+        MenuChoice::Verify | MenuChoice::Unverify => {
+            place.clone().map(|place| Action::ChangeMember {
+                place,
+                user: user.clone(),
+                change: MemberChange::Verified(choice == MenuChoice::Verify),
+            })
+        }
+        MenuChoice::WatchStream => Some(Action::WatchActivity(user.clone())),
+        MenuChoice::VerificationCode => Some(Action::AskVerification(user.clone())),
+        MenuChoice::AskToStream => Some(Action::AskToStream(user.clone())),
         MenuChoice::AddFriend | MenuChoice::AcceptFriend => Some(Action::Befriend(user.clone())),
         MenuChoice::CancelFriendRequest => Some(Action::RemoveFriendRequest(user.clone())),
         MenuChoice::AddNote => Some(ask(PersonAsk::Note)),
@@ -473,7 +518,7 @@ pub(crate) fn choose_in(
         MenuChoice::RemoveTimeout => place.map(|place| Action::ChangeMember {
             place,
             user: user.clone(),
-            change: yapfast_core::chat::MemberChange::Timeout {
+            change: MemberChange::Timeout {
                 until_ms: None,
                 reason: String::new(),
             },
@@ -494,6 +539,14 @@ pub(crate) fn choose_in(
     };
     app.client.dispatch(action);
     keep_pins(app);
+    let focus = app.person.focus(app.client.state());
+    Task::batch([app.sync(), focus])
+}
+
+/// Asks what the voice channel this account is in is about: the words under
+/// its name.
+pub fn ask_voice_status(app: &mut App, room: String) -> Task<Message> {
+    app.client.dispatch(Action::AskVoiceStatus(room));
     let focus = app.person.focus(app.client.state());
     Task::batch([app.sync(), focus])
 }
@@ -739,6 +792,13 @@ fn prompt(state: &AppState, dialog: &yapfast_core::application::PersonDialog) ->
             tr("Save"),
             false,
         ),
+        PersonAsk::VoiceStatus => (
+            tr("What are we chatting about?").to_owned(),
+            tr("Let others know what you're up to in the voice channel!").to_owned(),
+            tr("Status"),
+            tr("Set Status"),
+            false,
+        ),
         PersonAsk::Call => (
             tr("Ready to start a call?").to_owned(),
             tr("Enjoy this moment. Then jump in when you're ready.").to_owned(),
@@ -928,6 +988,8 @@ pub(crate) fn danger(choice: MenuChoice) -> bool {
             | MenuChoice::ServerDeafen
             | MenuChoice::Disconnect
             | MenuChoice::DeleteChannel
+            | MenuChoice::SecurityActions
+            | MenuChoice::EditSecurityActions
             | MenuChoice::LeaveServer
             | MenuChoice::LeaveGroup
             | MenuChoice::TransferOwnership
@@ -946,6 +1008,17 @@ pub(crate) fn acts(choice: MenuChoice) -> bool {
         MenuChoice::Profile
             | MenuChoice::Message
             | MenuChoice::Call
+            | MenuChoice::Ring
+            | MenuChoice::StopRinging
+            | MenuChoice::SpeakOnStage
+            | MenuChoice::LeaveStage
+            | MenuChoice::InviteToSpeak
+            | MenuChoice::MoveToAudience
+            | MenuChoice::Verify
+            | MenuChoice::Unverify
+            | MenuChoice::WatchStream
+            | MenuChoice::VerificationCode
+            | MenuChoice::AskToStream
             | MenuChoice::AddFriend
             | MenuChoice::AcceptFriend
             | MenuChoice::CancelFriendRequest

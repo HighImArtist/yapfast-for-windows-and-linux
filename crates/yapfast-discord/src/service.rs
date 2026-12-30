@@ -146,6 +146,9 @@ pub struct Account {
     /// Its settings offer apps' age-restricted commands in DMs.
     #[serde(default)]
     pub nsfw_commands_in_dms: bool,
+    /// A search from one of its DMs looks through all of them.
+    #[serde(default)]
+    pub searches_all_dms: bool,
 }
 
 /// One of the two members shown on a group DM's fallback icon when it has no
@@ -208,6 +211,9 @@ pub struct Conversation {
     pub spam: bool,
     /// The other person in a DM; none in a group.
     pub person: Option<String>,
+    /// Their username, once it's known.
+    #[serde(default)]
+    pub username: Option<String>,
     pub unread: bool,
     /// Unread messages, as every message in a DM counts as a mention.
     pub mentions: u64,
@@ -463,6 +469,9 @@ pub struct Snapshot {
     #[serde(skip)]
     pub status: Status,
     pub user_id: Option<String>,
+    /// The stage channel this account is invited to speak in, until it does.
+    #[serde(default)]
+    pub stage_invite: Option<String>,
     pub account: Option<Account>,
     /// Each server and this account's marks in it, each shared between
     /// snapshots while unchanged, so a change of the marks alone copies
@@ -542,6 +551,9 @@ pub struct Snapshot {
     /// joined, which a channel's row counts from.
     #[serde(skip)]
     pub voice_started: Arc<HashMap<String, u64>>,
+    /// The words someone put under a server's voice channel, by channel id.
+    #[serde(skip)]
+    pub voice_statuses: Arc<HashMap<String, String>>,
     /// The channel whose member list is on screen, and how many people can
     /// read it.
     #[serde(skip)]
@@ -1966,8 +1978,8 @@ impl Discord {
     }
 
     /// A page of the messages a search finds, in `sort`'s order, from the
-    /// `offset`th: in the DM `channel` with [`PRIVATE`], or across a
-    /// server. `text` is what the search box took, filters and all, read as
+    /// `offset`th: in the DM `channel` with [`PRIVATE`], in every DM and
+    /// group with it and no channel, or across a server. `text` is what the search box took, filters and all, read as
     /// [`search::Query`] reads it. Discord indexes a DM or a server the
     /// first time it's searched and answers that it is, after which this
     /// calls `indexing` and asks again, as often and as long as Discord's
@@ -1982,12 +1994,9 @@ impl Discord {
         indexing: &(dyn Fn() + Send + Sync),
     ) -> Result<Searched> {
         let in_server = server(guild);
-        let channel = match (in_server, channel) {
-            (Some(_), _) => "",
-            (None, Some(channel)) => channel,
-            (None, None) => bail!("Yapfast can't tell which DM to search."),
-        };
-        let params = self.search_query(guild, text).await.params();
+        let channel = channel.filter(|_| in_server.is_none());
+        let every_dm = in_server.is_none() && channel.is_none();
+        let params = self.search_query(guild, every_dm, text).await.params();
         if params.is_empty() {
             bail!("Type something to search for.");
         }
@@ -1998,10 +2007,15 @@ impl Discord {
             .unwrap_or_default();
         let mut attempts = 0;
         loop {
-            let answer = self
-                .api
-                .search(in_server, channel, &params, sort, offset, attempts)
-                .await?;
+            let answer = match channel {
+                None if every_dm => self.api.search_dms(&params, sort, offset).await?,
+                channel => {
+                    let channel = channel.unwrap_or_default();
+                    self.api
+                        .search(in_server, channel, &params, sort, offset, attempts)
+                        .await?
+                }
+            };
             let mut answer = match answer {
                 crate::api::Searched::Page(answer) => answer,
                 crate::api::Searched::Indexing(seconds) => {
@@ -2054,8 +2068,22 @@ impl Discord {
     /// box checks it: a server's channels and threads by name, and people
     /// by username, those Yapfast doesn't know looked for among the
     /// server's members.
-    async fn search_query(&self, guild: &str, text: &str) -> search::Query {
+    async fn search_query(&self, guild: &str, every_dm: bool, text: &str) -> search::Query {
         let in_server = server(guild);
+        // Through every DM, `in:` names one by the person's username, or a
+        // group by its name.
+        let dms = || {
+            let snapshot = self.snapshots.borrow();
+            let names = self.read_names();
+            let named = |dm: &Arc<Conversation>| {
+                let name = match &dm.person {
+                    Some(person) => names.username(person)?.to_owned(),
+                    None => dm.name.clone(),
+                };
+                Some((name, dm.id.clone()))
+            };
+            snapshot.conversations.iter().filter_map(named).collect()
+        };
         let channels = in_server
             .and_then(|guild| {
                 let snapshot = self.snapshots.borrow();
@@ -2071,9 +2099,9 @@ impl Discord {
                         .collect(),
                 )
             })
-            .unwrap_or_default();
+            .unwrap_or_else(|| if every_dm { dms() } else { vec![] });
         let mut lookup = Lookup {
-            server: in_server.is_some(),
+            server: in_server.is_some() || every_dm,
             channels,
             me: self.snapshots.borrow().user_id.clone(),
             people: None,
@@ -2453,6 +2481,37 @@ impl Discord {
     }
 
     /// Pins a message, or unpins it. The gateway's MESSAGE_UPDATE says so too.
+    /// Rings one person for a DM or group call, or stops ringing them.
+    pub async fn ring_person(&self, channel: &str, user: &str, ring: bool) -> Result<()> {
+        if ring {
+            self.api.ring_person(channel, user).await
+        } else {
+            self.api.stop_ringing(channel, user).await
+        }
+    }
+
+    /// Asks someone in a voice channel to stream the game they play.
+    pub async fn ask_to_stream(
+        &self,
+        channel: &str,
+        user: &str,
+        game: &crate::api::GameAsked,
+    ) -> Result<()> {
+        let session = match &game.session {
+            Some(session) => session.clone(),
+            None => self.session().await?,
+        };
+        let nonce = message::nonce();
+        self.api
+            .ask_to_stream(channel, user, game, &session, &nonce)
+            .await
+    }
+
+    /// Puts words under a voice channel, or with empty ones takes them off.
+    pub async fn voice_status(&self, channel: &str, status: &str) -> Result<()> {
+        self.api.voice_status(channel, status).await
+    }
+
     pub async fn pin(&self, channel: &str, id: &str, pinned: bool) -> Result<()> {
         self.api.pin(channel, id, pinned).await
     }
@@ -4061,6 +4120,43 @@ impl Discord {
         self.api.modify_member_voice(guild, user, &body).await
     }
 
+    /// Brings someone in a stage channel up to speak, or moves them to the
+    /// audience; no `user` for this account, which others are asked to
+    /// accept before they're heard.
+    pub async fn stage_speaker(
+        &self,
+        guild: &str,
+        channel: &str,
+        user: Option<&str>,
+        speak: bool,
+    ) -> Result<()> {
+        let mut body = serde_json::json!({"channel_id": channel, "suppress": !speak});
+        if speak {
+            let asked = user
+                .map(|_| chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
+            body["request_to_speak_timestamp"] = asked.into();
+        } else {
+            body["self_video"] = false.into();
+            body["self_stream"] = false.into();
+        }
+        self.api
+            .modify_voice_state(guild, user.unwrap_or("@me"), &body)
+            .await
+    }
+
+    /// Lets a member past the server's verification, or no longer: the
+    /// rest of their flags stay as they are.
+    pub async fn verify_member(&self, guild: &str, user: &str, verified: bool) -> Result<()> {
+        let flags = self.read_names().member_flags(guild, user).unwrap_or(0);
+        let flags = if verified {
+            flags | crate::message::BYPASSES_VERIFICATION
+        } else {
+            flags & !crate::message::BYPASSES_VERIFICATION
+        };
+        let body = serde_json::json!({ "flags": flags });
+        self.api.modify_member_voice(guild, user, &body).await
+    }
+
     /// Moves a member to another voice channel of the server, or with none
     /// disconnects them from voice.
     pub async fn move_member(&self, guild: &str, user: &str, channel: Option<&str>) -> Result<()> {
@@ -4313,6 +4409,84 @@ impl Discord {
     ) -> Result<()> {
         self.api
             .set_scheduled_event_interest(guild, event, interested)
+            .await
+    }
+
+    /// What this account answered a server's scheduled events.
+    pub async fn event_answers(&self, guild: &str) -> Result<Vec<scheduled_event::Answer>> {
+        let own = self.api.own_scheduled_events(guild).await?;
+        Ok(scheduled_event::answers(&own))
+    }
+
+    /// Answers a scheduled event; see [`Api::answer_scheduled_event`].
+    pub async fn answer_event(
+        &self,
+        guild: &str,
+        event: &str,
+        date: Option<&str>,
+        interested: Option<bool>,
+    ) -> Result<()> {
+        self.api
+            .answer_scheduled_event(guild, event, date, interested)
+            .await
+    }
+
+    /// How many people are interested in a scheduled event and these dates
+    /// of it.
+    pub async fn event_counts(
+        &self,
+        guild: &str,
+        event: &str,
+        dates: &[String],
+    ) -> Result<scheduled_event::Counts> {
+        let counts = self.api.scheduled_event_counts(guild, event, dates).await?;
+        Ok(scheduled_event::Counts::parse(&counts))
+    }
+
+    /// Who answered a scheduled event, or one date of it.
+    pub async fn event_guests(
+        &self,
+        guild: &str,
+        event: &str,
+        date: Option<&str>,
+    ) -> Result<Vec<scheduled_event::Guest>> {
+        let people = self.api.scheduled_event_guests(guild, event, date).await?;
+        Ok(scheduled_event::guests(&people))
+    }
+
+    /// Makes a scheduled event, or changes the one `event` names, and says
+    /// its id.
+    pub async fn save_event(
+        &self,
+        guild: &str,
+        event: Option<&str>,
+        draft: &scheduled_event::Draft,
+    ) -> Result<String> {
+        let saved = self
+            .api
+            .save_scheduled_event(guild, event, &draft.json())
+            .await?;
+        saved["id"]
+            .as_str()
+            .map(str::to_owned)
+            .context("Discord didn't answer with an event.")
+    }
+
+    /// Moves, cancels or restores one date of a repeating event.
+    pub async fn change_event_date(
+        &self,
+        guild: &str,
+        event: &str,
+        date: &str,
+        known: Option<&scheduled_event::Exception>,
+        change: &scheduled_event::DateChange,
+    ) -> Result<()> {
+        self.api
+            .change_scheduled_event_date(
+                guild,
+                event,
+                scheduled_event::date_request(date, known, change),
+            )
             .await
     }
 
@@ -5571,6 +5745,15 @@ impl Discord {
         let current = self.api.user_settings().await?;
         self.api
             .set_user_settings(&soundboard::write_volume(&current, volume))
+            .await
+    }
+
+    /// Has a search from a DM look through all of them, or only that one,
+    /// everywhere this account is signed in.
+    pub async fn set_searches_all_dms(&self, all: bool) -> Result<()> {
+        let current = self.api.user_settings().await?;
+        self.api
+            .set_user_settings(&settings::write_searches_all_dms(&current, all))
             .await
     }
 

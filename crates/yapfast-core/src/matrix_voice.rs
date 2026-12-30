@@ -434,6 +434,7 @@ async fn connected(
             tokio::select! {
                 command = commands.recv() => match command {
                     None | Some(Command::Leave) => break,
+                    Some(Command::NoEntrance(room)) => state.no_entrance = Some(room),
                     Some(Command::Join(_)) => state.error = Some("Leave your current voice channel before joining another.".into()),
                     Some(command @ (Command::Mute(_) | Command::Deafen(false))) => {
                         // Unmuting while deafened means wanting to talk, which needs hearing too.

@@ -247,7 +247,7 @@ pub struct IconChoice {
 
 /// The icons a theme may replace, by their name in `ui/icons/` without
 /// `.svg`; the interface checks this list against its own.
-pub const ICONS: [&str; 151] = [
+pub const ICONS: [&str; 156] = [
     "arrow-left",
     "arrow-right",
     "at-sign",
@@ -293,6 +293,7 @@ pub const ICONS: [&str; 151] = [
     "hand",
     "hash",
     "hash-lock",
+    "hash-spoiler",
     "hash-warning",
     "headphone-off",
     "headphones",
@@ -301,6 +302,7 @@ pub const ICONS: [&str; 151] = [
     "id-filled",
     "image",
     "image-lock",
+    "image-spoiler",
     "image-warning",
     "inbox",
     "italic",
@@ -312,10 +314,12 @@ pub const ICONS: [&str; 151] = [
     "maximize",
     "megaphone",
     "megaphone-lock",
+    "megaphone-spoiler",
     "megaphone-warning",
     "message-circle",
     "message-square-text",
     "message-square-text-lock",
+    "message-square-text-spoiler",
     "message-square-text-warning",
     "mic",
     "mic-off",
@@ -396,6 +400,7 @@ pub const ICONS: [&str; 151] = [
     "volume-2",
     "volume-2-bold",
     "volume-2-lock",
+    "volume-2-spoiler",
     "volume-2-warning",
     "volume-x",
     "x",

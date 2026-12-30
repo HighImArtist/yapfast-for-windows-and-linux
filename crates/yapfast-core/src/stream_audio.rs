@@ -286,6 +286,33 @@ impl Volume {
     }
 }
 
+/// How long a stream's sound takes to go from full volume to none, and to
+/// come back, in samples: down at once as someone talks, up slowly after.
+const FALL: f32 = 0.12 * 48_000.0;
+const RISE: f32 = 0.6 * 48_000.0;
+
+/// The volume `samples` after `from`, on its way to `target`.
+fn towards(from: f32, target: f32, samples: usize) -> f32 {
+    let span = from.max(target);
+    if target < from {
+        (from - span * samples as f32 / FALL).max(target)
+    } else {
+        (from + span * samples as f32 / RISE).min(target)
+    }
+}
+
+/// Sets `pcm`, in stereo, to a volume that goes from `from` to `to` over
+/// it, so a change doesn't click.
+fn glide(pcm: &mut [i16], from: f32, to: f32) {
+    if from == to {
+        return scale(pcm, to);
+    }
+    let frames = (pcm.len() / 2).max(1) as f32;
+    for (at, frame) in pcm.chunks_exact_mut(2).enumerate() {
+        scale(frame, from + (to - from) * (at + 1) as f32 / frames);
+    }
+}
+
 /// Sets `pcm` to `volume`, clipping at full scale.
 fn scale(pcm: &mut [i16], volume: f32) {
     if volume == 1.0 {

@@ -92,13 +92,22 @@ pub fn watched(layout: &Layout) -> Vec<Watched> {
         .filter_map(|binding| {
             let keys = binding.keys.clone()?;
             match binding.action {
-                Action::Unassigned | Action::PluginBinding(_) => None,
+                Action::Unassigned
+                | Action::PluginBinding(_)
+                | Action::SwitchVoiceBinding(_)
+                | Action::CloseSoundboard => None,
                 Action::Plugin => binding.plugin.as_ref().map(|_| Watched {
                     id: binding.shortcut_id(),
                     action: Action::PluginBinding(binding.id),
                     keys,
                 }),
-                Action::PushToTalk if !talking => None,
+                Action::PushToTalk | Action::PushToTalkPriority if !talking => None,
+                Action::VoicePriority if talking => None,
+                Action::SwitchVoice => binding.channel.as_ref().map(|_| Watched {
+                    id: binding.shortcut_id(),
+                    action: Action::SwitchVoiceBinding(binding.id),
+                    keys,
+                }),
                 action => Some(Watched {
                     id: binding.shortcut_id(),
                     action,
@@ -125,12 +134,14 @@ pub fn is_talk_key(app: &App, physical: key::Physical) -> bool {
         return false;
     };
     app.keybinds.watched.iter().any(|watched| {
-        watched.action == Action::PushToTalk
-            && watched
-                .keys
-                .keys()
-                .last()
-                .is_some_and(|key| key.scancode == code)
+        matches!(
+            watched.action,
+            Action::PushToTalk | Action::PushToTalkPriority
+        ) && watched
+            .keys
+            .keys()
+            .last()
+            .is_some_and(|key| key.scancode == code)
     })
 }
 
@@ -223,6 +234,52 @@ fn toggled(app: &mut App, action: Action) -> Task<Message> {
             crate::privacy::toggle(app);
             Task::none()
         }
+        Action::ToggleVoiceChat => voice_chat(app),
+        Action::ToggleCamera if app.client.state().voice.active() => {
+            crate::call::update(app, crate::call::Event::Camera)
+        }
+        Action::ToggleScreenShare if app.client.state().voice.active() => {
+            crate::call::toggle_share(app)
+        }
+        Action::NavigateBack => crate::window_bar::update(app, crate::window_bar::Event::Back),
+        Action::NavigateForward => {
+            crate::window_bar::update(app, crate::window_bar::Event::Forward)
+        }
+        Action::ToggleQuickSwitcher => app.switcher_event(crate::switcher::Event::Toggle),
+        Action::LeaveVoice if app.client.state().voice.active() => {
+            crate::call::update(app, crate::call::Event::Leave)
+        }
+        // The held one opens it as its keys go down and closes it as they
+        // come up, and opening it again closes it.
+        Action::OpenSoundboard | Action::HoldSoundboard | Action::CloseSoundboard
+            if app.client.state().voice.active()
+                && (action == Action::OpenSoundboard
+                    || (action == Action::CloseSoundboard)
+                        == (app.call.popup == Some(crate::call::Popup::Soundboard))) =>
+        {
+            crate::call::update(
+                app,
+                crate::call::Event::Open(crate::call::Popup::Soundboard),
+            )
+        }
+        Action::SwitchVoiceBinding(id) => {
+            let mut bindings = app.layout.keybinds.iter();
+            let channel = bindings
+                .find(|binding| binding.id == id)
+                .and_then(|binding| binding.channel.clone());
+            if let Some(room) = channel {
+                app.client
+                    .dispatch(yapfast_core::application::Action::SwitchVoiceTo(room));
+            }
+            Task::none()
+        }
+        // Only in a call.
+        Action::ToggleCamera
+        | Action::ToggleScreenShare
+        | Action::LeaveVoice
+        | Action::OpenSoundboard
+        | Action::HoldSoundboard
+        | Action::CloseSoundboard => Task::none(),
         // A plugin's action: the plugin hears its name, never the keys. A
         // binding whose plugin went away does nothing.
         Action::PluginBinding(id) => {
@@ -243,10 +300,32 @@ fn toggled(app: &mut App, action: Action) -> Task<Message> {
             let _ = id;
             Task::none()
         }
-        Action::Unassigned | Action::PushToTalk | Action::PushToMute | Action::Plugin => {
-            Task::none()
-        }
+        Action::Unassigned
+        | Action::PushToTalk
+        | Action::PushToTalkPriority
+        | Action::PushToMute
+        | Action::VoicePriority
+        | Action::SwitchVoice
+        | Action::Plugin => Task::none(),
     }
+}
+
+/// Shows the chat of the voice channel this account is in beside its call, or
+/// hides it.
+fn voice_chat(app: &mut App) -> Task<Message> {
+    use yapfast_core::application::Action as Do;
+    let state = app.client.state();
+    let Some(room) = state.voice.room.clone().filter(|_| state.voice.active()) else {
+        return Task::none();
+    };
+    if state.selected.as_ref() == Some(&room) {
+        let shown = state.voice_chat;
+        app.client.dispatch(Do::ShowVoiceChat(!shown));
+    } else {
+        app.client.dispatch(Do::GoToCall);
+        app.client.dispatch(Do::ShowVoiceChat(true));
+    }
+    app.sync()
 }
 
 /// The scan code winit gives the key: iced's codes are winit's by name.
@@ -552,6 +631,7 @@ pub fn plugin_defaults(app: &mut App) -> Task<Message> {
             enabled: true,
             keys: Some(keys),
             plugin: Some(named),
+            channel: None,
         });
     }
     if !changed {

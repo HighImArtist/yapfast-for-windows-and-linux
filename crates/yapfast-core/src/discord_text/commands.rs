@@ -126,6 +126,20 @@ pub fn command(
     let Some(command) = super::people::command(command, discord, events) else {
         return;
     };
+    if let Command::Discord(DiscordCommand::VerificationCode { user, keys }) = command {
+        let events = events.clone();
+        tokio::spawn(async move {
+            let code = tokio::task::spawn_blocking(|| yapfast_discord::verification_code(keys))
+                .await
+                .ok()
+                .flatten();
+            let _ = events.send(Event::VerificationCode { user, code });
+        });
+        return;
+    }
+    let Some(command) = super::server_events::command(command, discord, events) else {
+        return;
+    };
     let Some(command) = super::expressions::command(command, discord, events) else {
         return;
     };

@@ -365,7 +365,8 @@ async fn streams_gpu_codec_until_a_viewer_cant_decode_it(
     };
     chosen(gpu).await.expect("Discord chose the GPU's codec");
     assert!(sender.take_keyframe_request());
-    let send = |codec, from: usize| {
+    // At the stream's pace: the sender drops what its short queue can't hold.
+    let send = async |codec, from: usize| {
         for (index, data) in recording(codec).into_iter().take(3).enumerate() {
             sender.send(Frame {
                 data: data.into(),
@@ -373,32 +374,34 @@ async fn streams_gpu_codec_until_a_viewer_cant_decode_it(
                 timestamp: (from + index) as u32 * 3000,
                 keyframe: index == 0,
             });
+            tokio::time::sleep(Duration::from_millis(33)).await;
         }
     };
     let received = |frames| async move {
-        timeout(WAIT, async {
+        let mut last = None;
+        let came = timeout(WAIT, async {
             loop {
                 let body = discord
                     .download(&format!("{server}/_control/video"), 1 << 16)
                     .await
                     .unwrap();
                 let streams: serde_json::Value = serde_json::from_slice(&body).unwrap();
-                let last = streams["received"]
+                last = streams["received"]
                     .as_array()
                     .unwrap()
                     .iter()
                     .rfind(|found| found["stream"] == mine.stream_key.as_str())
                     .cloned();
-                if let Some(found) = last.filter(|found| found["frames"] == frames) {
-                    return found;
+                if let Some(found) = last.as_ref().filter(|found| found["frames"] == frames) {
+                    return found.clone();
                 }
                 tokio::time::sleep(Duration::from_millis(50)).await;
             }
         })
-        .await
-        .unwrap_or_else(|_| panic!("the fake didn't get {frames} frames"))
+        .await;
+        came.unwrap_or_else(|_| panic!("the fake didn't get {frames} frames, but {last:?}"))
     };
-    send(gpu, 0);
+    send(gpu, 0).await;
     let video = received(3).await;
     assert_eq!(
         (
@@ -424,8 +427,8 @@ async fn streams_gpu_codec_until_a_viewer_cant_decode_it(
     chosen(Codec::H264).await.expect("Discord switched to H264");
     assert!(sender.take_keyframe_request(), "the new codec starts whole");
     // Frames still in the GPU's codec are dropped rather than sent as H264.
-    send(gpu, 3);
-    send(Codec::H264, 6);
+    send(gpu, 3).await;
+    send(Codec::H264, 6).await;
     let video = received(6).await;
     assert_eq!(
         (
@@ -1070,6 +1073,21 @@ async fn calls_and_goes_live() {
             >= before + 10
     })
     .await;
+    // A priority speaker's key goes down while Alice speaks, and up again:
+    // it's said at once each time, without a pause.
+    track.play().unwrap();
+    say(&microphone, 5).await;
+    yapfast_discord::voice::set_priority(true);
+    say(&microphone, 5).await;
+    yapfast_discord::voice::set_priority(false);
+    say(&microphone, 5).await;
+    track.pause().unwrap();
+    until("Alice spoke with priority for a while", || {
+        let said = call_audio(server, "fake-voice-token-moved")["speaking"].clone();
+        let said: Vec<u64> = serde_json::from_value(said).unwrap();
+        said.ends_with(&[1, 5, 1, 0])
+    })
+    .await;
     // The call measures its connection, as Discord's voice panel shows it:
     // the heartbeats' round trips, and the share of this account's audio
     // Discord's receiver reports say was lost.
@@ -1655,21 +1673,28 @@ async fn a_call_follows_a_move_to_another_voice_server() {
 #[ignore = "starts testing/fake_discord.ts with bun; run scripts/test-fake-discord"]
 async fn a_call_disconnected_from_voice_ends_after_the_grace() {
     let fixture = Fixture::start("a_call_disconnected_from_voice_ends_after_the_grace").await;
-    let listener = Arc::new(Dropping::default());
-    let (assigned, mut call) = join_lounge(&fixture, listener.clone()).await;
-    // Someone disconnects Alice from voice: 4014, and no new server.
-    let kicked = std::time::Instant::now();
-    post_control(fixture.server, "/_control/voice-kick", "");
-    until("the connection closed", || {
-        !listener.dropped.lock().unwrap().is_empty()
-    })
-    .await;
-    assert!(kicked.elapsed() >= yapfast_discord::voice::MOVE_GRACE);
-    let late = call.move_to(&assigned, &fixture.lounge).await.unwrap_err();
-    assert_eq!(late.to_string(), "the call has ended");
-    let reasons = listener.dropped.lock().unwrap();
-    assert_eq!(reasons.len(), 1);
-    assert!(reasons[0].contains("4014"));
+    // Someone disconnects Alice from voice, 4014, or the call ends for
+    // everyone in it, 4022, and no new server is named.
+    for code in ["4014", "4022"] {
+        let listener = Arc::new(Dropping::default());
+        let (assigned, mut call) = join_lounge(&fixture, listener.clone()).await;
+        let kicked = std::time::Instant::now();
+        post_control(
+            fixture.server,
+            &format!("/_control/voice-kick?code={code}"),
+            "",
+        );
+        until("the connection closed", || {
+            !listener.dropped.lock().unwrap().is_empty()
+        })
+        .await;
+        assert!(kicked.elapsed() >= yapfast_discord::voice::MOVE_GRACE);
+        let late = call.move_to(&assigned, &fixture.lounge).await.unwrap_err();
+        assert_eq!(late.to_string(), "the call has ended");
+        let reasons = listener.dropped.lock().unwrap();
+        assert_eq!(reasons.len(), 1);
+        assert!(reasons[0].contains(code));
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

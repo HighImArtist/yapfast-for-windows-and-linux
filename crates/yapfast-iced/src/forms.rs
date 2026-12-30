@@ -30,6 +30,8 @@ pub struct Wires {
     /// Opens the dropdown of this [`key`], or closes it.
     pub drop: fn(u64) -> Message,
     pub copy: fn(String) -> Message,
+    /// Opens the menu of the row this item is, by its place in the form.
+    pub menu: fn(usize) -> Message,
 }
 
 /// What names an item's dropdown among the open ones.
@@ -82,7 +84,7 @@ pub fn view<'a>(
     let ready = !shown.busy;
     let input = wires.input;
     let mut parts: Vec<Element<'a, Message>> = Vec::with_capacity(shown.items.len() + 1);
-    for item in &shown.items {
+    for (place, item) in shown.items.iter().enumerate() {
         parts.push(match item {
             FormItem::Title(words) => form::title(theme, words.as_str()),
             FormItem::Heading(words) => form::heading(theme, words.as_str()),
@@ -166,6 +168,7 @@ pub fn view<'a>(
                 title,
                 detail,
                 buttons,
+                menu,
             } => {
                 let surface = theme.raised;
                 let mut words = column![
@@ -180,7 +183,7 @@ pub fn view<'a>(
                 if !detail.is_empty() {
                     words = words.push(text(detail.as_str()).size(12).color(theme.muted));
                 }
-                container(
+                let card = container(
                     row![
                         words,
                         form::buttons(
@@ -194,8 +197,12 @@ pub fn view<'a>(
                 )
                 .padding([10, 12])
                 .width(Length::Fill)
-                .style(move |_| rounded(surface, 8))
-                .into()
+                .style(move |_| rounded(surface, 8));
+                if menu.is_empty() || !ready {
+                    card.into()
+                } else {
+                    crate::widgets::RightPress::new(card, move |_| (wires.menu)(place)).into()
+                }
             }
         });
     }

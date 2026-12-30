@@ -11,7 +11,7 @@ use iced::{
 use yapfast_core::{
     application::{Action, AppState, POLL_HOURS, Place, PollEdit, QUESTION_LIMIT},
     chat::Contact,
-    i18n::{later, tr},
+    i18n::{self, later, tr},
 };
 
 use crate::{
@@ -60,6 +60,8 @@ pub enum Event {
     OpenNewDm,
     NewDmQuery(String),
     Start(Contact),
+    Choose(Contact),
+    Create,
     CloseNewDm,
     // Create a Poll.
     OpenPoll,
@@ -169,6 +171,11 @@ impl Quick {
             }
             Event::NewDmQuery(query) => cx.dispatch(Action::NewDmQuery(query)),
             Event::Start(contact) => cx.dispatch(Action::StartDm(contact)),
+            Event::Choose(contact) => {
+                cx.dispatch(Action::ChooseNewDm(contact));
+                return operation::focus(NEW_DM);
+            }
+            Event::Create => cx.dispatch(Action::CreateNewDm),
             Event::CloseNewDm => {
                 cx.dispatch(Action::CloseNewDm);
                 cx.request(Request::Focus(Focus::Default));
@@ -530,20 +537,55 @@ impl<'a> View<'a> {
         let head = self
             .cx
             .look
-            .dialog_head(tr("New message"), message(Event::CloseNewDm));
+            .dialog_head(tr("New Message"), message(Event::CloseNewDm));
         let placeholder = if cfg!(feature = "matrix") {
             tr("Find a friend, or type a Matrix id")
         } else {
             tr("Find a friend")
         };
+        // Enter chooses the first found, and with nothing typed goes on with
+        // those chosen.
+        let first = new_dm.discord.first().filter(|first| {
+            !new_dm.query.trim().is_empty() && !new_dm.is_chosen(&first.id) && !new_dm.full()
+        });
+        let create =
+            (!new_dm.chosen.is_empty() && !new_dm.starting).then(|| message(Event::Create));
+        let enter = first
+            .map(|first| message(Event::Choose(first.clone())))
+            .or_else(|| create.clone().filter(|_| new_dm.query.trim().is_empty()));
         let field = form::field(theme, NEW_DM, placeholder, &new_dm.query)
             .padding(10)
-            .on_input(|query| message(Event::NewDmQuery(query)));
+            .on_input(|query| message(Event::NewDmQuery(query)))
+            .on_submit_maybe(enter);
+        let limit = i18n::fill(
+            tr("Group DMs can have up to {} members."),
+            &[&yapfast_core::application::GROUP_LIMIT],
+        );
+        let mut chosen = row![].spacing(6);
+        for person in &new_dm.chosen {
+            let name = row![
+                self.cx.cover(
+                    crate::privacy::Detail::DisplayNames,
+                    text(person.name.as_str()).size(13).color(theme.text)
+                ),
+                self.cx.look.glyph(Icon::X, 12, theme.muted),
+            ]
+            .spacing(6)
+            .align_y(Alignment::Center);
+            chosen = chosen.push(
+                button(name)
+                    .padding([4, 8])
+                    .on_press_maybe(
+                        (!new_dm.starting).then(|| message(Event::Choose(person.clone()))),
+                    )
+                    .style(controls::lit_style(Some(theme.hover), theme.selection, 6.0)),
+            );
+        }
         let mut list = column![].spacing(2);
         let mut found = 0;
         for person in new_dm.people() {
             found += 1;
-            list = list.push(self.new_dm_row(person, new_dm.starting));
+            list = list.push(self.new_dm_row(person, new_dm));
         }
         let note = if let Some(error) = &new_dm.error {
             error.as_str()
@@ -569,14 +611,25 @@ impl<'a> View<'a> {
         if !note.is_empty() {
             list = list.push(container(form::note(theme, note)).padding(8));
         }
-        let height = (self.cx.look.window.height - 48.0).min(520.0) - 40.0 - 28.0 - 36.0 - 24.0;
-        let body = column![
-            head,
-            field,
-            scroll_view(list).height(height).style(scrollbar(theme)),
-        ]
-        .spacing(12)
-        .padding(20);
+        let label = if new_dm.chosen.len() > 1 {
+            tr("Create Group Message")
+        } else {
+            tr("Create Message")
+        };
+        let mut body = column![head, form::note(theme, limit), field].spacing(12);
+        if !new_dm.chosen.is_empty() {
+            body = body.push(chosen.wrap());
+        }
+        let height = (self.cx.look.window.height - 48.0).min(520.0);
+        let body = body
+            .push(
+                scroll_view(list)
+                    .height(Length::Fill)
+                    .style(scrollbar(theme)),
+            )
+            .push(action(theme, label, Kind::Primary, create).wide(38.0))
+            .height(height)
+            .padding(20);
         let width = 440.0_f32.min(self.cx.look.window.width - 48.0);
         Some(dialog(
             theme,
@@ -586,9 +639,14 @@ impl<'a> View<'a> {
         ))
     }
 
-    /// Someone New message found: their picture (with Discord's badge),
-    /// name and who they are, and Message.
-    fn new_dm_row(self, person: &'a Contact, starting: bool) -> Element<'a, Message> {
+    /// Someone New Message found: their picture (with Discord's badge),
+    /// name and who they are, and a box to choose them; or Message for
+    /// someone on Matrix, where a DM starts at once.
+    fn new_dm_row(
+        self,
+        person: &'a Contact,
+        new_dm: &yapfast_core::application::NewDm,
+    ) -> Element<'a, Message> {
         let theme = self.cx.look.theme;
         let mut face =
             stack![
@@ -612,7 +670,22 @@ impl<'a> View<'a> {
                 16.0,
             ));
         }
-        let start = (!starting).then(|| message(Event::Start(person.clone())));
+        let chosen = new_dm.is_chosen(&person.id);
+        let start =
+            (!new_dm.starting && (chosen || !person.discord || !new_dm.full())).then(|| {
+                message(if person.discord {
+                    Event::Choose(person.clone())
+                } else {
+                    Event::Start(person.clone())
+                })
+            });
+        let end: Element<'a, Message> = if person.discord {
+            self.cx.look.checkbox(chosen, false).into()
+        } else {
+            action(theme, tr("Message"), Kind::Plain, start.clone())
+                .small()
+                .into()
+        };
         let line = row![
             container(face).width(36),
             column![
@@ -634,7 +707,7 @@ impl<'a> View<'a> {
             ]
             .width(Length::Fill)
             .clip(true),
-            action(theme, tr("Message"), Kind::Plain, start.clone()).small(),
+            end,
         ]
         .spacing(12)
         .align_y(Alignment::Center);

@@ -631,7 +631,7 @@ fn the_composer_sends_on_enter() {
 /// The window on #general of a Discord server whose app, Status Bot, has
 /// `ping` (no options), `echo` (a text option) and `extra` more commands
 /// named `cmd0`, `cmd1`…, with `/` typed in the composer.
-fn with_commands(extra: usize) -> (crate::app::App, tempfile::TempDir) {
+pub(super) fn with_commands(extra: usize) -> (crate::app::App, tempfile::TempDir) {
     use std::sync::Arc;
     use yapfast_core::{
         application::{Action, Navigation},

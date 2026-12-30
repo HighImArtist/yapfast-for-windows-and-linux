@@ -189,11 +189,137 @@ fn a_plugin_that_missed_a_deadline_is_started_again_but_not_for_ever() {
             message(&next_frame(&written)),
             ToHelper::Activate { .. }
         ));
+        // It came up, and ran past its deadline later.
+        session.pending.clear();
     }
-    session.on_fault(&shared, plugin, slow());
+    session.on_fault(&shared, plugin.clone(), slow());
     assert!(
         written.try_recv().is_err(),
         "a fourth fault leaves it down with its status showing"
+    );
+    // It was only slow, as anything is on a busy computer: what would wake it
+    // may after a while.
+    assert_eq!(session.activate(&shared, &plugin), Started::Refused);
+    let down = shared
+        .registry()
+        .entry(&plugin)
+        .and_then(|entry| entry.down);
+    assert!(matches!(down, Some(Down::Until(end)) if end > Instant::now()));
+    shared
+        .registry_mut()
+        .keep_down(&plugin, Down::Until(Instant::now()));
+    assert!(matches!(
+        session.activate(&shared, &plugin),
+        Started::Asked(_)
+    ));
+}
+
+/// The rows of a server's members each wake a plugin that marks them. One that
+/// throws every time went down and up again for each row, with a line in the
+/// log for each, and half a minute later another for every start whose failure
+/// had been its answer.
+#[test]
+fn a_plugin_that_throws_every_time_stays_down_until_it_is_turned_on() {
+    use yapfast_plugin_api::message::FaultKind;
+    let directory = tempfile::tempdir().expect("a temporary directory");
+    let plugin = installed(directory.path(), HOOK_MANIFEST);
+    let shared = shared(directory.path(), Arc::new(|_| {}));
+    let (mut session, written, _frames) = session_stub();
+    // The helper throws the instance away, says so, and answers the start.
+    let fails = |session: &mut Session, id: u64, kinds: &[FaultKind]| {
+        for (at, kind) in kinds.iter().enumerate() {
+            let fault = yapfast_plugin_api::message::Fault {
+                kind: kind.clone(),
+                reason: "it threw".to_owned(),
+            };
+            let plugin = plugin.clone();
+            let (frame, id) = if at == 0 {
+                (FrameKind::Report, 0)
+            } else {
+                (FrameKind::Reply, id)
+            };
+            let frame = Frame {
+                kind: frame,
+                id,
+                payload: serde_json::to_vec(&FromHelper::Fault { plugin, fault }).expect("a fault"),
+            };
+            assert!(session.on_frame(&shared, frame).is_none());
+        }
+    };
+    let mut starts = 0;
+    for _ in 0..100 {
+        let Started::Asked(id) = session.activate(&shared, &plugin) else {
+            continue;
+        };
+        // Every row that comes while it starts waits for that start.
+        assert_eq!(session.activate(&shared, &plugin), Started::Asked(id));
+        starts += written
+            .try_iter()
+            .filter(|frame| matches!(message(frame), ToHelper::Activate { .. }))
+            .count();
+        fails(
+            &mut session,
+            id,
+            &[FaultKind::Trap, FaultKind::ActivateFailed],
+        );
+    }
+    assert_eq!(starts, 1 + RESTARTS);
+    assert!(session.pending.is_empty(), "each start was answered");
+    let status = |shared: &Shared| {
+        shared
+            .registry()
+            .entry(&plugin)
+            .map(|entry| entry.status.clone())
+    };
+    assert!(matches!(
+        status(&shared),
+        Some(PluginStatus::Suspended { reason }) if reason == "it threw"
+    ));
+    // Restart turns it off and on, which gives it its tries again.
+    let store = shared.store();
+    for on in [false, true] {
+        shared
+            .registry_mut()
+            .set_enabled(&plugin, on, &store)
+            .expect("it turns off and on");
+    }
+    drop(store);
+    session.deactivate(&plugin);
+    assert!(session.recent_restarts(&plugin).is_empty());
+    assert!(matches!(
+        session.activate(&shared, &plugin),
+        Started::Asked(_)
+    ));
+}
+
+/// The start a fault answers is done: its deadline used to fault the plugin
+/// once more half a minute later, and take away what it drew, up or not.
+#[test]
+fn a_fault_answers_the_start_it_was_for() {
+    let directory = tempfile::tempdir().expect("a temporary directory");
+    let plugin = installed(directory.path(), HOOK_MANIFEST);
+    let shared = shared(directory.path(), Arc::new(|_| {}));
+    let (mut session, _written, _frames) = session_stub();
+    let Started::Asked(id) = session.activate(&shared, &plugin) else {
+        panic!("it starts");
+    };
+    let refused = FromHelper::Fault {
+        plugin: plugin.clone(),
+        fault: yapfast_plugin_api::message::Fault {
+            kind: yapfast_plugin_api::message::FaultKind::ActivateFailed,
+            reason: "the helper's memory is taken".to_owned(),
+        },
+    };
+    let frame = Frame {
+        kind: FrameKind::Reply,
+        id,
+        payload: serde_json::to_vec(&refused).expect("a fault"),
+    };
+    assert!(session.on_frame(&shared, frame).is_none());
+    assert!(session.pending.is_empty());
+    assert!(
+        matches!(session.activate(&shared, &plugin), Started::Asked(next) if next != id),
+        "the next trigger tries again"
     );
 }
 

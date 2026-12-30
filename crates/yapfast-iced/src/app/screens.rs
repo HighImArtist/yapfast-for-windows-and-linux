@@ -181,6 +181,7 @@ impl App {
             Event::Menu(item, index, video) => {
                 crate::image_viewer::media_menu(self, item, index, video)
             }
+            Event::NameMenu(item, index) => crate::image_viewer::name_menu(self, &item, index),
             event => {
                 let mut cx = cx!(self);
                 self.viewer.update(event, &mut cx)

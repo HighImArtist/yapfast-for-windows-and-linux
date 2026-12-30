@@ -55,7 +55,7 @@ pub fn lit(ctx: crate::ctx::Ctx<'_>, item: &str) -> bool {
 
 /// A message's hover bar: the three reactions this device uses most and Add
 /// reaction, Edit on one's own message or Reply on someone else's, Forward,
-/// and More, which opens its menu. Holding Shift swaps the reactions for
+/// View Thread, Publish, and More, which opens its menu. Holding Shift swaps the reactions for
 /// Pin, Create Thread (where one may start and the message has none) and,
 /// on one's own message, Reply, and More for a Delete that doesn't
 /// ask, as Discord's client does; not while the message's menu or picker is
@@ -89,20 +89,39 @@ pub fn hover_bar<'a>(ctx: crate::ctx::Ctx<'a>, index: usize) -> Option<Element<'
         bar_button(ctx.look, icon, label, message)
     };
     let mut buttons = row![].align_y(Alignment::Center);
+    // Shift's own buttons, in Discord's order.
+    if quick && ctx.state.message_link(item).is_some() {
+        if ctx.layout.developer_mode {
+            buttons = buttons.push(button(
+                Icon::Id,
+                tr("Copy Message ID"),
+                act(MenuAct::CopyId),
+            ));
+        }
+        buttons = buttons.push(button(Icon::Chain, tr("Copy Link"), act(MenuAct::CopyLink)));
+    }
+    if quick && ctx.app.marks_unread(item) {
+        buttons = buttons.push(button(
+            Icon::MessageCircle,
+            tr("Mark Unread"),
+            act(MenuAct::MarkUnread),
+        ));
+    }
     if quick && message.can_pin {
         buttons = buttons.push(if message.pinned {
-            button(Icon::PinOff, tr("Unpin"), act(MenuAct::Pin))
+            button(Icon::PinOff, tr("Unpin Message"), act(MenuAct::Pin))
         } else {
-            button(Icon::Pin, tr("Pin"), act(MenuAct::Pin))
+            button(Icon::Pin, tr("Pin Message"), act(MenuAct::Pin))
         });
     }
-    // Not in the thread beside, where no thread starts.
-    if quick
-        && index < crate::timeline::ASIDE
+    // Not in the thread beside, where no thread starts. On a message that
+    // can't be forwarded it shows without Shift.
+    let forwards = message.can_forward && crate::forward::allowed(ctx.state);
+    let starts = index < crate::timeline::ASIDE
         && ctx.app.can_start_threads()
         && message.can_reply
-        && message.thread.is_none()
-    {
+        && message.thread.is_none();
+    if quick && forwards && starts {
         buttons = buttons.push(button(
             Icon::Thread,
             tr("Create Thread"),
@@ -146,7 +165,7 @@ pub fn hover_bar<'a>(ctx: crate::ctx::Ctx<'a>, index: usize) -> Option<Element<'
         }
         buttons = buttons.push(button(
             Icon::SmilePlus,
-            tr("Add reaction"),
+            tr("Add Reaction"),
             act(MenuAct::AddReaction),
         ));
     }
@@ -156,8 +175,36 @@ pub fn hover_bar<'a>(ctx: crate::ctx::Ctx<'a>, index: usize) -> Option<Element<'
         buttons = buttons.push(button(Icon::Reply, tr("Reply"), act(MenuAct::Reply)));
     }
     // Beside Reply, as in Discord, whether or not Shift is held.
-    if message.can_forward && crate::forward::allowed(ctx.state) {
+    if forwards {
         buttons = buttons.push(button(Icon::Forward, tr("Forward"), act(MenuAct::Forward)));
+    }
+    if starts && !forwards {
+        buttons = buttons.push(button(
+            Icon::Thread,
+            tr("Create Thread"),
+            act(MenuAct::NewThread),
+        ));
+    }
+    if index < crate::timeline::ASIDE && message.thread.is_some() {
+        buttons = buttons.push(button(
+            Icon::Thread,
+            tr("View Thread"),
+            act(MenuAct::ViewThread),
+        ));
+    }
+    if message.can_publish {
+        buttons = buttons.push(button(
+            Icon::Announcement,
+            tr("Publish"),
+            act(MenuAct::Publish),
+        ));
+    } else if message.can_delete && message.flags & chat::CROSSPOSTED != 0 {
+        buttons = buttons.push(ctx.look.face_button(
+            ctx.look.glyph(Icon::Announcement, 20, theme.faint),
+            BAR_BUTTON,
+            tr("Published"),
+            None,
+        ));
     }
     // The buttons plugins put before More, about this message. Not in the
     // thread beside, which no plugin draws in.

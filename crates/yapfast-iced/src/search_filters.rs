@@ -309,6 +309,19 @@ fn channel(state: &AppState, typed: &str) -> Chosen {
         .trim_matches('"')
         .replace("\\\"", "\"")
         .replace("\\\\", "\\");
+    // Of every DM, by the username or the group's name.
+    if state.search_place().as_deref() == Some(discord::EVERY_DM) {
+        let known = crate::search_popout::channels(state, "@me", &name, OPTIONS)
+            .into_iter()
+            .find(|(value, _)| value == typed);
+        return Chosen {
+            value: typed.to_owned(),
+            label: known
+                .as_ref()
+                .map_or(name, |(value, face)| face_label(face, value)),
+            face: known.map(|(_, face)| face),
+        };
+    }
     let icon = state
         .rooms
         .iter()
@@ -531,12 +544,15 @@ pub fn view<'a>(ctx: Ctx<'a>) -> Option<Element<'a, Message>> {
     let server = server_of(ctx.state);
     let in_server = server.is_some();
     let own = ctx.account.username.clone();
+    let every_dm = server.as_deref() == discord::parse_server(discord::EVERY_DM);
     let here = ctx
         .state
         .selected_room()
-        .filter(|room| !room.direct)
-        .map(|room| room.name.clone())
-        .unwrap_or_else(|| "general".to_owned());
+        .and_then(|room| match room.direct {
+            true => room.username.clone(),
+            false => Some(room.name.clone()),
+        });
+    let here = here.unwrap_or_else(|| if every_dm { "wumpus" } else { "general" }.to_owned());
     let mut fields = column![].spacing(20);
     let multi = |field: Field,
                  label: &'static str,
@@ -571,7 +587,11 @@ pub fn view<'a>(ctx: Ctx<'a>) -> Option<Element<'a, Message>> {
         fields = fields.push(multi(
             Field::In,
             "In",
-            "Sent in any of the selected channels",
+            if every_dm {
+                "Sent in any of the selected DMs"
+            } else {
+                "Sent in any of the selected channels"
+            },
             format!("ex. {here}"),
             filters.channels.clone(),
         ));
@@ -958,6 +978,7 @@ fn dates<'a>(ctx: Ctx<'a>, filters: &'a Filters) -> Element<'a, Message> {
             let calendar = crate::search_popout::calendar(
                 ctx,
                 filters.month,
+                crate::search_popout::searched_days(),
                 move |day| message(FiltersEvent::Day(index, day)),
                 |by| message(FiltersEvent::Month(by)),
             );

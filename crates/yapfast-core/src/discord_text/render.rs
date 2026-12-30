@@ -170,6 +170,7 @@ pub(super) fn found(
         // Shown, not voted in: its author can't end it from here either.
         poll: message.poll.as_ref().map(|poll| chat_poll(poll, false)),
         voice: chat_voice(message),
+        stream_request: requested_game(message),
         notice,
         used: used_command(discord, guild, server, message).map(Box::new),
         app_use: app_use(discord, guild, message).map(Box::new),
@@ -251,6 +252,16 @@ pub(super) fn app_use(
         installer: installer.map(|id| (id.clone(), named(id))),
         user: (interaction.user_id.clone(), named(&interaction.user_id)),
     })
+}
+
+/// The game a message asks someone to stream.
+pub(super) fn requested_game(message: &Message) -> Option<Box<crate::chat::RequestedGame>> {
+    let game = message.stream_request.as_deref()?;
+    Some(Box::new(crate::chat::RequestedGame {
+        application: game.application.clone(),
+        name: game.name.clone(),
+        icon: game.icon.clone(),
+    }))
 }
 
 /// A Discord voice message's recording, as its card shows it.
@@ -960,6 +971,7 @@ pub(super) fn chat_profile(
             .collect(),
         tag: discord::server_tag(profile.tag),
         badges: chat_badges(profile.badges),
+        application: profile.application,
         bio_emoji,
         // The note comes with its own request; see `fill_profile`.
         note: String::new(),

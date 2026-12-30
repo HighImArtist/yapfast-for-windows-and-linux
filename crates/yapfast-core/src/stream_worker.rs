@@ -716,6 +716,7 @@ impl Video {
             keyframe_requests: sent.keyframe_requests,
             packets: sent.video_packets,
             resent: sent.resent,
+            privacy_code: self.sender.privacy_code(),
         })
     }
 }
@@ -1191,6 +1192,7 @@ fn watch(
                 repaired: received.repaired,
                 keyframe_requests: received.keyframe_requests,
                 dropped: failures + received.unreadable + received.behind,
+                privacy_code: receiver.privacy_code(),
             }));
             measured = (now, received);
             decoded = 0;

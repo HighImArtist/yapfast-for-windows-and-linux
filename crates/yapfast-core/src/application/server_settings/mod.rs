@@ -45,7 +45,7 @@ pub use expressions::{
     StickersPage, emoji_name,
 };
 pub use extras::{IntegrationsPage, ServerExtraInput, TemplatePage};
-pub use invites::{InviteInput, InvitesPage, PAUSE_HOURS, SecurityDraft};
+pub use invites::{InviteInput, InvitesPage, PAUSE_HOURS, SecurityDraft, ServerSecurity};
 pub use members::{MEMBER_PAGE_SIZES, MEMBER_SORTS, MEMBERS_CHUNK, MemberInput, MembersPage};
 pub use ownership::{DeleteAsk, Ownership, OwnershipInput, TransferAsk};
 pub use permissions::{PermissionGroup, PermissionInfo, ROLE_PERMISSIONS};

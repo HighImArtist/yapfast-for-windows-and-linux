@@ -12,13 +12,20 @@ impl Session {
         }
         // A trigger can outlive the plugin it was for — a queued event, a
         // timer that fired a moment before the person turned it off. Starting
-        // it here would run a plugin nothing says should run.
-        if !shared
-            .registry()
-            .entry(plugin)
-            .is_some_and(|entry| entry.enabled)
-        {
+        // it here would run a plugin nothing says should run. Nor does a trigger
+        // wake one that is down after failing again and again: every row on
+        // screen is a trigger, and each would start it only to fail once more.
+        if !shared.registry().entry(plugin).is_some_and(Entry::wakes) {
             return Started::Refused;
+        }
+        // One start answers every trigger that came while it was on its way. A
+        // module that has to be handed over again needs a start of its own.
+        if self.loaded.contains(plugin)
+            && let Some((&id, _)) = self.pending.iter().find(|(_, pending)| {
+                matches!(&pending.purpose, Purpose::Agent { what: ACTIVATION, plugin: starting, .. } if starting == plugin)
+            })
+        {
+            return Started::Asked(id);
         }
         // It runs: what it draws shows.
         shared.unsilence(plugin);
@@ -58,7 +65,7 @@ impl Session {
             &message,
             ACTIVATE_TIMEOUT,
             Purpose::Agent {
-                what: "activation",
+                what: ACTIVATION,
                 plugin: plugin.clone(),
                 budget: ACTIVATE_TIMEOUT,
             },
@@ -162,6 +169,8 @@ impl Session {
         // Before the early return: a plugin that faulted or was evicted is off
         // already, and its timers still have to go.
         self.forget_timers(plugin);
+        // Turned on again, it gets its tries again.
+        self.restarted.remove(plugin);
         if !self.active.contains(plugin) {
             return;
         }

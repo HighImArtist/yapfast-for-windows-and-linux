@@ -1184,6 +1184,107 @@ fn the_filters_dialog_writes_the_box_in_discords_order_and_searches() {
     );
 }
 
+/// A search from a DM through all of them: `in:` answers with the DMs by
+/// username, the results say which DM they're from, and the button over them
+/// chooses this DM or all, from then on.
+#[test]
+fn a_search_through_all_dms_names_each_and_its_menu_goes_back_to_one() {
+    use crate::search::Event;
+    use crate::search_popout::{self, Row, Shown};
+    use std::sync::Arc;
+    use yapfast_core::{
+        chat::{ChatRoom, Command, DiscordCommand},
+        network::{Capabilities, Network},
+    };
+    let (mut app, _folder) = preview();
+    let some = ChatRoom::clone(&app.client.state().rooms[0]);
+    let dm = |id: &str, name: &str, username: Option<&str>| {
+        Arc::new(ChatRoom {
+            id: format!("discord:@me:{id}"),
+            name: name.into(),
+            username: username.map(str::to_owned),
+            person: username.map(|_| id.to_owned()),
+            network: Network::Discord,
+            direct: true,
+            capabilities: Capabilities {
+                search: true,
+                ..Capabilities::default()
+            },
+            ..some.clone()
+        })
+    };
+    change(&mut app, |state| {
+        state.preview = false;
+        state.account = Some("1".into());
+        state.discord_user = Some("1".into());
+        state.discord_online = true;
+        state.searches_all_dms = true;
+        state.rooms = vec![
+            dm("31", "Weekend plans", None),
+            dm("30", "Annie", Some("annie.b")),
+        ];
+        state.selected = Some("discord:@me:30".into());
+    });
+    assert_eq!(app.header.search.as_deref(), Some("Search in DMs"));
+    let rows = |app: &crate::app::App| -> Vec<String> {
+        let shown = search_popout::shown(&app.searching, app.client.state(), &[]);
+        let Some(Shown::Rows(groups)) = shown else {
+            panic!("rows");
+        };
+        let rows = groups.into_iter().flat_map(|group| group.rows);
+        rows.filter_map(|row| match row {
+            Row::FindIn { value, .. } => Some(format!("Find in {value}")),
+            Row::Answer { value, .. } => Some(value),
+            _ => None,
+        })
+        .collect()
+    };
+    in_search_box(&mut app, &|_| {});
+    assert_eq!(rows(&app), ["Find in annie.b"], "the open DM first");
+    in_search_box(&mut app, &|ui| {
+        ui.typewrite("in:");
+    });
+    assert_eq!(rows(&app), ["annie.b", "\"Weekend plans\""]);
+    assert!(shows(&app, "Annie"), "by the name shown");
+
+    app.searching.text = "trip".into();
+    let _ = app.update(Message::Search(Event::Search));
+    change(&mut app, |state| {
+        let search = state.search.as_mut().expect("a search");
+        assert_eq!(search.place, "discord:@me");
+        search.loading = false;
+        search.total = 2;
+        search.results = [("discord:@me:30", "d:1"), ("discord:@me:31", "d:2")]
+            .map(|(room, item)| SearchHit {
+                room: room.into(),
+                message: said(item, "The trip is on"),
+                thread: None,
+            })
+            .into();
+    });
+    app.searching.focused = false;
+    assert_eq!(crate::search::headings(&app), ["Annie", "Weekend plans"]);
+
+    let _ = app.update(Message::Search(Event::DmsMenu));
+    let menu = app.win.menu.as_ref().expect("the menu");
+    let labels: Vec<_> = menu.rows.iter().map(|row| row.label.to_string()).collect();
+    assert_eq!(labels, ["Search this DM", "Search all DMs"]);
+    app.client.sent.clear();
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(0)));
+    let asked: Vec<String> = app
+        .client
+        .sent
+        .iter()
+        .filter_map(|command| match command {
+            Command::Discord(DiscordCommand::SearchAllDms(all)) => Some(format!("all: {all}")),
+            Command::Discord(DiscordCommand::Search { place, .. }) => Some(place.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(asked, ["all: false", "discord:@me:30"]);
+    assert_eq!(app.searching.text, "trip", "the box keeps its words");
+}
+
 #[test]
 fn clicking_a_group_dm_header_opens_edit_group() {
     use std::sync::Arc;

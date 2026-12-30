@@ -95,6 +95,7 @@ pub mod session;
 #[cfg(feature = "discord")]
 pub mod soundboard;
 pub mod sounds;
+pub mod spell;
 pub mod spoiler;
 pub mod startup;
 #[cfg(feature = "discord")]

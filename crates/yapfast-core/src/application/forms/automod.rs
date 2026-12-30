@@ -350,10 +350,25 @@ impl AutoMod {
                 "Delete",
                 FormLook::Danger,
             ));
+            let mut menu = vec![];
+            if edits {
+                menu.push(button(
+                    format!("edit:{}", rule.id),
+                    "Edit Rule",
+                    FormLook::Plain,
+                ));
+            }
+            menu.push(button(
+                format!("delete:{}", rule.id),
+                "Delete Rule",
+                FormLook::Plain,
+            ));
+            menu.push(copy("Copy AutoMod Rule ID", rule.id.as_str()));
             FormItem::Card {
                 title: rule.name.clone(),
                 detail: rule.summary(),
                 buttons,
+                menu,
             }
         };
         for (kind, name, about, most) in KINDS {

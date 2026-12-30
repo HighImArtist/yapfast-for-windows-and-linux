@@ -68,6 +68,63 @@ fn new_dms_find_people_on_both_networks_and_open_once_listed() {
 }
 
 #[test]
+fn new_message_starts_a_dm_with_one_and_a_group_with_several() {
+    let mut app = connected();
+    app.dispatch(Action::OpenNewDm);
+    let contact = |id: usize| Contact {
+        id: id.to_string(),
+        name: format!("Friend {id}"),
+        avatar: None,
+        detail: String::new(),
+        discord: true,
+    };
+    assert!(app.dispatch(Action::CreateNewDm).is_empty(), "with no one");
+    app.dispatch(Action::NewDmQuery("fr".into()));
+    // What was typed to find them goes.
+    assert!(matches!(
+        app.dispatch(Action::ChooseNewDm(contact(1))).as_slice(),
+        [Effect::Backend(Command::FindPeople { query })] if query.is_empty()
+    ));
+    assert!(matches!(
+        app.dispatch(Action::CreateNewDm).as_slice(),
+        [Effect::Backend(Command::StartDm { id, discord: true })] if id == "1"
+    ));
+    app.apply(Event::DmStarted(Err("offline".into())));
+    for id in 2..=12 {
+        app.dispatch(Action::ChooseNewDm(contact(id)));
+    }
+    let chosen = |app: &Application| app.state.new_dm.as_ref().map(|new| new.chosen.len());
+    assert_eq!(chosen(&app), Some(9), "ten with this account");
+    for id in 3..=9 {
+        app.dispatch(Action::ChooseNewDm(contact(id)));
+    }
+    assert!(matches!(
+        app.dispatch(Action::CreateNewDm).as_slice(),
+        [Effect::Backend(Command::Discord(DiscordCommand::AddToGroup { room: None, users }))]
+            if users == &["1", "2"]
+    ));
+    assert!(app.dispatch(Action::CreateNewDm).is_empty(), "once");
+    app.apply(Event::GroupChanged(Err("no".into())));
+    let new_dm = app.state.new_dm.as_ref().expect("still open");
+    assert!(!new_dm.starting && new_dm.error.as_deref() == Some("no"));
+    app.dispatch(Action::CreateNewDm);
+    app.apply(Event::GroupChanged(Ok("discord:@me:70".into())));
+    assert!(app.state.new_dm.is_none());
+    let mut rooms = owned(&app.state.rooms);
+    rooms.push(preview_room(
+        "discord:@me:70",
+        "Friend 1, Friend 2",
+        true,
+        3,
+    ));
+    app.apply(Event::Rooms(RoomIndex {
+        rooms,
+        servers: owned(&app.state.servers),
+    }));
+    assert_eq!(app.state.selected.as_deref(), Some("discord:@me:70"));
+}
+
+#[test]
 #[cfg(feature = "discord")]
 fn discord_text_channels_write_without_matrix_trust_and_read_once_read() {
     use yapfast_discord::{
@@ -958,6 +1015,72 @@ fn a_dm_search_loads_its_results_a_page_at_a_time() {
     app.apply(indexing(false));
     let search = app.state.search.as_ref().unwrap();
     assert!(search.indexing && !search.loading && search.results.is_empty());
+}
+
+/// The account's settings have a search from a DM look through all of them,
+/// and changing that moves the search shown, as Discord's client does.
+#[test]
+#[cfg(feature = "discord")]
+fn a_dm_search_looks_through_all_of_them_when_the_account_has_it_so() {
+    use yapfast_discord::service::{Account, Snapshot, Status};
+    let mut app = discord_dms(vec![]);
+    let dm = "discord:@me:30".to_owned();
+    app.dispatch(Action::SelectRoom(dm.clone()));
+    app.dispatch(Action::Search("trip".into()));
+    let searched = |effects: &[Effect]| -> Vec<String> {
+        effects
+            .iter()
+            .filter_map(|effect| match effect {
+                Effect::Backend(Command::Discord(DiscordCommand::Search {
+                    place, query, ..
+                })) => Some(format!("{query} in {place}")),
+                Effect::Backend(Command::Discord(DiscordCommand::SearchAllDms(all))) => {
+                    Some(format!("all: {all}"))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let moved = app.dispatch(Action::SearchAllDms(true));
+    assert_eq!(searched(&moved), ["all: true", "trip in discord:@me"]);
+    assert!(app.dispatch(Action::SearchAllDms(true)).is_empty());
+    // The results stay beside whichever DM is opened from them.
+    app.dispatch(Action::SelectRoom("discord:@me:31".into()));
+    assert!(app.state.search_shown().is_some());
+    let moved = app.dispatch(Action::SearchAllDms(false));
+    assert_eq!(searched(&moved), ["all: false", "trip in discord:@me:31"]);
+
+    // Refused, it's as it was, and says so.
+    app.dispatch(Action::Search(String::new()));
+    let alone = app.dispatch(Action::SearchAllDms(true));
+    assert_eq!(searched(&alone), ["all: true"], "no search is shown");
+    app.apply(Event::SearchesAllDmsSet(Err("Discord is busy.".into())));
+    assert!(!app.state.searches_all_dms);
+    let notice = app.state.notice.take().unwrap();
+    assert!(notice.ends_with("Discord is busy."), "{notice}");
+
+    // Changed on another device, it follows; the same settings again leave
+    // a change made here alone.
+    let says = |all: bool| {
+        let account: Account = serde_json::from_value(serde_json::json!({
+            "name": "Me", "avatar": "", "premium_type": 0, "searches_all_dms": all,
+        }))
+        .unwrap();
+        discord_event(Snapshot {
+            status: Status::Online,
+            user_id: Some("1".into()),
+            account: Some(account),
+            ..Default::default()
+        })
+    };
+    app.apply(says(true));
+    assert!(app.state.searches_all_dms);
+    app.dispatch(Action::SearchAllDms(false));
+    app.apply(says(true));
+    assert!(!app.state.searches_all_dms);
+    app.apply(says(false));
+    app.apply(says(true));
+    assert!(app.state.searches_all_dms);
 }
 
 #[test]

@@ -747,3 +747,113 @@ fn server_mute_deafen_move_and_disconnect_change_straight_from_the_menu() {
         "Cara isn't in voice"
     );
 }
+
+/// `app` after `change` to what Discord says of the server and the calls.
+fn told(
+    mut app: Application,
+    change: impl FnOnce(&mut yapfast_discord::service::Snapshot),
+) -> Application {
+    let mut snapshot = (**app.discord.as_ref().unwrap()).clone();
+    change(&mut snapshot);
+    app.apply(Event::Discord(Arc::new(snapshot)));
+    app
+}
+
+#[test]
+fn a_stage_brings_people_up_to_speak_and_back_to_the_audience() {
+    const LOUNGE: &str = "discord:10:12";
+    let staged = |app: Application, dave: bool, alice: bool, invite: Option<&str>| {
+        told(app, |snapshot| {
+            let server = Arc::make_mut(&mut snapshot.servers[0].server);
+            let lounge = server.voice_channels.iter_mut();
+            lounge
+                .filter(|channel| channel.id == "12")
+                .for_each(|channel| channel.stage = true);
+            let people = snapshot.voice.get_mut("12").unwrap();
+            for person in people {
+                person.speaking_blocked = match person.user_id.as_str() {
+                    "4" => !dave,
+                    _ => !alice,
+                };
+            }
+            snapshot.stage_invite = invite.map(str::to_owned);
+        })
+    };
+    let stage = |app: &Application, user: &str| -> Vec<MenuChoice> {
+        let rows = [SpeakOnStage, LeaveStage, InviteToSpeak, MoveToAudience];
+        app.person_choices(user)
+            .into_iter()
+            .filter(|choice| rows.contains(choice))
+            .collect()
+    };
+    // Nothing of it in a voice channel.
+    assert!(stage(&staff(), "4").is_empty());
+    let mut app = staged(staff(), false, true, None);
+    assert_eq!(stage(&app, "4"), [InviteToSpeak]);
+    assert_eq!(stage(&app, "1"), [LeaveStage]);
+    // Nobody hears the audience, so there's nothing to mute.
+    assert!(!app.person_choices("4").contains(&MenuChoice::ServerMute));
+    let speak = |own, speak| MemberChange::Speak {
+        room: LOUNGE.into(),
+        own,
+        speak,
+    };
+    let mut change = |user: &str, change| {
+        app.dispatch(Action::ChangeMember {
+            place: LOUNGE.into(),
+            user: user.into(),
+            change,
+        })
+        .len()
+    };
+    assert_eq!(change("4", speak(false, true)), 1);
+    assert_eq!(change("4", speak(false, false)), 0, "in it already");
+    assert_eq!(change("4", speak(true, true)), 0, "not this account");
+    assert_eq!(change("1", speak(true, false)), 1);
+    let app = staged(staff(), true, false, None);
+    assert_eq!(stage(&app, "4"), [MoveToAudience]);
+    assert_eq!(stage(&app, "1"), [SpeakOnStage], "a moderator");
+    assert!(app.person_choices("4").contains(&MenuChoice::ServerMute));
+    // Without Mute Members, only once invited, and only for oneself.
+    let app = staged(server(&[]), false, false, None);
+    assert!(stage(&app, "4").is_empty() && stage(&app, "1").is_empty());
+    let app = staged(server(&[]), false, false, Some("12"));
+    assert_eq!(stage(&app, "1"), [SpeakOnStage]);
+}
+
+#[test]
+fn a_member_is_let_past_verification_where_onboarding_was_ever_on() {
+    let verify = |app: &Application, user: &str| -> Vec<MenuChoice> {
+        app.person_choices(user)
+            .into_iter()
+            .filter(|choice| [Verify, Unverify].contains(choice))
+            .collect()
+    };
+    let onboarding = |app| {
+        told(app, |snapshot| {
+            Arc::make_mut(&mut snapshot.servers[0].server).onboarding_ever = true;
+        })
+    };
+    assert!(verify(&staff(), "4").is_empty());
+    let mut app = onboarding(staff());
+    assert_eq!(verify(&app, "4"), [Verify]);
+    assert!(verify(&app, "1").is_empty(), "not oneself");
+    assert!(verify(&app, "3").is_empty(), "above her");
+    let mut change = |verified| {
+        app.dispatch(Action::ChangeMember {
+            place: GENERAL.into(),
+            user: "4".into(),
+            change: MemberChange::Verified(verified),
+        })
+        .len()
+    };
+    assert_eq!((change(true), change(false)), (1, 0));
+    let app = told(app, |snapshot| {
+        let mut names = yapfast_discord::message::Names::default();
+        names.learn_member("10", &serde_json::json!({"user": {"id": "4"}, "flags": 6}));
+        let names = Arc::new(std::sync::RwLock::new(names));
+        snapshot.names = yapfast_discord::service::SharedNames::new(names);
+    });
+    assert_eq!(verify(&app, "4"), [Unverify]);
+    assert!(verify(&onboarding(server(&[])), "4").is_empty());
+}

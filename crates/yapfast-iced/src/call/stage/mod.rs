@@ -216,6 +216,12 @@ pub fn keep_focus(app: &mut App) {
     }
 }
 
+/// Whether this account's own shared screen stands still in its tile: the
+/// window hasn't the focus, unless its menu says to go on.
+fn pauses_own_screen(app: &App) -> bool {
+    !app.shell.focused && app.layout.voice.pause_own_screen.unwrap_or(true)
+}
+
 /// Tells each camera where its tile shows, or that it doesn't, so frames
 /// are made only for tiles in sight, at their size, and whether it's
 /// large; and has [`video::frames`] look for frames from those that
@@ -339,7 +345,7 @@ pub fn place_videos(app: &mut App) {
         let visible = !app.call.hide_own_screen && (in_sight || corner == Pip::Shared || window);
         sharing
             .frames
-            .set_preview_paused(!visible || !(app.shell.focused || window));
+            .set_preview_paused(!visible || pauses_own_screen(app) && !window);
         // Keep the last frame in the visible tile while the window is unfocused.
         if visible {
             sources
@@ -925,7 +931,7 @@ fn stage_tile(
             let note = (!live && framed.is_some()).then_some(status);
             viewers = sharing.and_then(|sharing| stream_viewers(app, &sharing.viewers, None));
             let content = framed.unwrap_or_else(|| own_screen_note(app, size.height));
-            let content = if live && !app.shell.focused && !app.call.hide_own_screen {
+            let content = if live && pauses_own_screen(app) && !app.call.hide_own_screen {
                 paused_share_preview(content)
             } else {
                 content

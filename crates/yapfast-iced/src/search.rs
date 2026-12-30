@@ -113,6 +113,9 @@ pub enum Event {
     /// The Sort menu opened, or one of its orders chosen.
     SortMenu,
     Sort(SearchSort),
+    /// Where a search from a DM looks by default: its menu opened, or one
+    /// of its two chosen.
+    DmsMenu,
     /// The results from people blocked or ignored shown, or hidden again.
     ShowHidden(bool),
     /// A filter added at the end of the box, which then searches, as the
@@ -190,7 +193,7 @@ impl Searching {
             }
             Event::Sort(sort) => cx.dispatch(Action::SearchSort(sort)),
             // The window opens the menus, which need their point.
-            Event::SortMenu | Event::Menu(_) => {}
+            Event::SortMenu | Event::DmsMenu | Event::Menu(_) => {}
             Event::ShowHidden(shown) => cx.dispatch(Action::ShowHiddenResults(shown)),
             Event::Append(filter) => {
                 if !self.text.ends_with(' ') {
@@ -417,9 +420,11 @@ pub(crate) fn parse(text: &str, state: &AppState) -> search::Query {
             self.rooms
                 .iter()
                 .filter(|room| {
-                    !room.direct
-                        && room.name == name
-                        && discord::parse_room(&room.id).map(|(server, _)| server) == self.server
+                    let named = match &room.username {
+                        Some(username) => username == name,
+                        None => room.name == name,
+                    };
+                    named && discord::parse_room(&room.id).map(|(server, _)| server) == self.server
                 })
                 .map(|room| room.id.clone())
                 .collect()
@@ -495,12 +500,27 @@ pub fn focus(app: &mut App, channel: bool) -> Task<Message> {
 /// writes it: its name in quotes when it has a space, a quote or a
 /// backslash, those escaped, and `#` first unless it's a thread.
 pub(crate) fn in_channel(name: &str, thread: bool) -> String {
-    let name = if name.contains([' ', '"', '\\']) {
+    let name = quoted(name);
+    if thread { name } else { format!("#{name}") }
+}
+
+/// A DM as the box fills it in: the person's username, or a group's name;
+/// none for someone whose username isn't known yet.
+pub(crate) fn in_dm(room: &yapfast_core::chat::ChatRoom) -> Option<String> {
+    let name = if room.person.is_some() {
+        room.username.as_ref()?
+    } else {
+        &room.name
+    };
+    room.direct.then(|| quoted(name))
+}
+
+fn quoted(name: &str) -> String {
+    if name.contains([' ', '"', '\\']) {
         format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""))
     } else {
         name.to_owned()
-    };
-    if thread { name } else { format!("#{name}") }
+    }
 }
 
 /// Keeps each search as it starts in its place's history, as Discord's
@@ -570,6 +590,14 @@ pub fn searching_messages(
         .map(|result| &result.found.message)
 }
 
+/// The channel or DM said over each result that has it said.
+#[cfg(test)]
+pub fn headings(app: &App) -> Vec<&str> {
+    let results = app.searching.results.iter();
+    let headings = results.filter_map(|result| result.heading.as_ref());
+    headings.map(|heading| heading.name.as_str()).collect()
+}
+
 /// Whether the search's results show beside the conversation.
 pub fn search_shown(app: &App) -> bool {
     app.client.state().search_shown().is_some()
@@ -600,6 +628,7 @@ pub fn search_sync(app: &mut App) {
         return;
     }
     let words = Words::of(&search.words);
+    // Which channel, or of every DM which one, is said over its results.
     let server = discord::parse_server(&search.place).is_some();
     let results: Vec<Result> = hits
         .iter()
@@ -661,6 +690,27 @@ pub fn open_sort_menu(app: &mut App, at: iced::Point) -> Task<Message> {
         ..MenuRow::plain(MenuAct::SearchSort, label).key(key)
     })
     .collect();
+    app.win.menu = Some(Menu::new(at, rows));
+    operation::focus(crate::app::NOBODY)
+}
+
+/// Opens the menu of where a search from a DM looks, now and from then on:
+/// that DM, or all of them.
+pub fn open_dms_menu(app: &mut App, at: iced::Point) -> Task<Message> {
+    use crate::menus::{Menu, MenuAct, MenuRow};
+    let every = app.client.state().searches_all_dms;
+    let row = |all: bool, label, key| MenuRow {
+        check: if every == all {
+            crate::controls::Check::Current
+        } else {
+            crate::controls::Check::None
+        },
+        ..MenuRow::plain(MenuAct::SearchDms, label).key(key)
+    };
+    let rows = vec![
+        row(false, "Search this DM", "one"),
+        row(true, "Search all DMs", "all"),
+    ];
     app.win.menu = Some(Menu::new(at, rows));
     operation::focus(crate::app::NOBODY)
 }
@@ -844,7 +894,7 @@ pub fn view<'a>(searching: &'a Searching, cx: Ctx<'a>) -> Option<Element<'a, Mes
     let state = cx.state;
     let search = state.search_shown()?;
     let theme = cx.look.theme;
-    let server = discord::parse_server(&search.place).is_some();
+    let direct = state.selected_room().is_some_and(|room| room.direct);
     let mut title = row![
         elide(theme.heading(&count(search)).into_owned())
             .size(theme.header_size(15.0))
@@ -890,12 +940,21 @@ pub fn view<'a>(searching: &'a Searching, cx: Ctx<'a>) -> Option<Element<'a, Mes
         ))),
     )
     .small();
+    // In a DM, whether searches look through all of them.
+    let every = (direct && discord::parse_room(&search.place).is_some()
+        || search.place == discord::EVERY_DM)
+        .then(|| {
+            let open = Message::Search(Event::DmsMenu);
+            let settings = cx.look.icon_button(Icon::Settings, tr("Settings"), open);
+            settings.below()
+        });
     let head = column![
         container(
             row![
                 container(title).width(Length::Fill),
                 filters,
                 sort,
+                every,
                 cx.look
                     .icon_button(Icon::X, tr("Close search"), Message::Search(Event::Clear))
                     .below(),
@@ -911,10 +970,10 @@ pub fn view<'a>(searching: &'a Searching, cx: Ctx<'a>) -> Option<Element<'a, Mes
     let note = match &search.error {
         Some(_) => Some("We dropped the magnifying glass. Can you try searching again?"),
         // Discord's words while it indexes, before it finds anything.
-        None if search.indexing && search.results.is_empty() => Some(if server {
-            "Before searching, we need to index this server. Give us a bit."
-        } else {
+        None if search.indexing && search.results.is_empty() => Some(if direct {
             "Before searching, we need to index this DM. Give us a bit."
+        } else {
+            "Before searching, we need to index this server. Give us a bit."
         }),
         None if !search.loading && search.results.is_empty() => {
             Some("We searched far and wide. Unfortunately, no results were found.")

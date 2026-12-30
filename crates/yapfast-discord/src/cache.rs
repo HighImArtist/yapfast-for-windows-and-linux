@@ -1356,6 +1356,7 @@ mod tests {
                 has_email: true,
                 nsfw_allowed: false,
                 nsfw_commands_in_dms: false,
+                searches_all_dms: false,
             }),
             servers: vec![MarkedServer::marked(
                 Server {

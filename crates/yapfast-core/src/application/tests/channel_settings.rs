@@ -322,3 +322,102 @@ fn a_draft_waits_while_discord_reconnects() {
     assert!(input(&mut app, ChannelInput::Confirm).is_empty());
     assert!(screen(&app).permissions.confirm.is_some());
 }
+
+/// The body of the save Discord would get, besides the name.
+fn patch(app: &mut Application) -> serde_json::Value {
+    let effects = input(app, ChannelInput::Save);
+    let [Effect::Backend(Command::Discord(DiscordCommand::EditChannel { settings, .. }))] =
+        effects.as_slice()
+    else {
+        panic!("a save");
+    };
+    let patch = settings.patch.clone().unwrap_or_default();
+    app.apply(Event::ChannelSaved(Ok(None)));
+    patch
+}
+
+fn load(app: &mut Application, settings: chat::ChannelSettings) {
+    let room = screen(app).room.clone();
+    let name = "news".into();
+    app.apply(Event::ChannelLoaded {
+        room,
+        result: Ok(chat::ChannelSettings { name, ..settings }),
+    });
+}
+
+fn manages_channels(app: &mut Application) {
+    change_server(app, |server| {
+        let bits = permission::MANAGE_CHANNELS.to_string();
+        server.put_role(
+            &serde_json::json!({"id": "20", "name": "Mods", "position": 2, "permissions": bits}),
+        );
+    });
+}
+
+#[test]
+fn a_forums_options_save_what_changed_and_a_switch_goes_back_off() {
+    let mut app = discord_server();
+    manages_channels(&mut app);
+    app.dispatch(Action::OpenChannelSettings(NEWS.into()));
+    load(
+        &mut app,
+        chat::ChannelSettings {
+            extras: chat::ChannelExtras {
+                kind: 16,
+                forum: Some(chat::ForumOptions::default()),
+                flags: 1 << 1,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    input(&mut app, ChannelInput::MatchAll(true));
+    input(&mut app, ChannelInput::PostSlowmode(47));
+    input(&mut app, ChannelInput::MediaOptions(false));
+    input(&mut app, ChannelInput::Shows(ChannelShows::Spoilers));
+    let flags = 1 << 1 | 1 << 15 | 1 << 21;
+    assert_eq!(
+        patch(&mut app),
+        serde_json::json!({
+            "default_tag_setting": "match_all",
+            "default_thread_rate_limit_per_user": 47,
+            "flags": flags,
+        })
+    );
+    // Off again after the save.
+    input(&mut app, ChannelInput::MediaOptions(true));
+    input(&mut app, ChannelInput::Shows(ChannelShows::Always));
+    assert_eq!(patch(&mut app), serde_json::json!({"flags": 1 << 1}));
+    // As long as Discord's longest, and no longer.
+    input(&mut app, ChannelInput::Slowmode(21_601));
+    assert!(!screen(&app).changed());
+    let guide = "a".repeat(4096);
+    input(&mut app, ChannelInput::Topic(guide.clone()));
+    assert_eq!(screen(&app).problem(), None, "guidelines are longer");
+    input(&mut app, ChannelInput::Topic(guide + "a"));
+    assert!(screen(&app).problem().is_some());
+}
+
+#[test]
+fn an_announcement_channel_is_offered_where_discord_does() {
+    let news = NEWS.rsplit(':').next().unwrap();
+    for (announces, rules, updates, offered) in [
+        (false, None, None, false),
+        (true, None, None, true),
+        (true, Some(news), None, false),
+        (true, None, Some(news), false),
+    ] {
+        let mut app = discord_server();
+        manages_channels(&mut app);
+        change_server(&mut app, |server| {
+            server.announces = announces;
+            server.rules_channel = rules.map(str::to_owned);
+            server.updates_channel = updates.map(str::to_owned);
+        });
+        app.dispatch(Action::OpenChannelSettings(NEWS.into()));
+        load(&mut app, Default::default());
+        assert_eq!(screen(&app).announces, offered);
+        input(&mut app, ChannelInput::Announcement(true));
+        assert_eq!(screen(&app).changed(), offered);
+    }
+}

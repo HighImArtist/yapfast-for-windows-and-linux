@@ -37,7 +37,8 @@ pub const VIEW_AVATAR: &str = "#avatar-view";
 /// status, shared as the gateway parsed it.
 #[cfg(feature = "discord")]
 pub use yapfast_discord::activity::{
-    Activities, Activity, ActivityButton, Kind as ActivityKind, RichButtons,
+    Activities, Activity, ActivityButton, Console as ActivityConsole, Kind as ActivityKind,
+    RichButtons,
 };
 
 /// Only Discord says what people are doing.
@@ -46,6 +47,15 @@ pub use yapfast_discord::activity::{
 pub enum Activity {}
 #[cfg(not(feature = "discord"))]
 pub type Activities = Arc<[Activity]>;
+
+/// The game a message asks someone to stream.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RequestedGame {
+    pub application: String,
+    pub name: String,
+    /// The address of its icon.
+    pub icon: Option<String>,
+}
 
 /// Where a member list's members fall in a list sized to its full count,
 /// as Discord's client lays out a server channel's: a heading over each
@@ -154,6 +164,9 @@ pub struct ChatRoom {
     pub request: bool,
     /// The other person in a one-to-one DM: their Discord user id or Matrix ID.
     pub person: Option<String>,
+    /// The username of the person a Discord DM is with, which a search's
+    /// `in:` names it by.
+    pub username: Option<String>,
     /// Who is in a Discord voice channel or DM call, known without joining it.
     pub people: Vec<VoicePerson>,
     /// Whom a Discord DM call here is ringing, other than this account.
@@ -212,6 +225,8 @@ pub struct ChatRoom {
     /// When the session of a Discord voice channel with people in it
     /// started, in Unix seconds, as Discord says; its row counts from it.
     pub voice_started: Option<u64>,
+    /// The words someone put under a Discord voice channel.
+    pub voice_status: Option<Arc<str>>,
 }
 
 impl ChatRoom {
@@ -265,6 +280,8 @@ pub struct ChannelMark {
     pub private: bool,
     /// Age-restricted, which a warning sign on the icon shows.
     pub age_restricted: bool,
+    /// Marked as holding spoilers, which an eye on the icon shows.
+    pub spoiler: bool,
 }
 
 /// The kinds of Discord channel with an icon of their own.
@@ -617,6 +634,8 @@ pub struct ChatServer {
     /// A Discord Community server, whose channel list opens Browse
     /// Channels.
     pub community: bool,
+    /// Age-restricted as a whole, so each of its channels asks first.
+    pub age_restricted: bool,
     /// Server onboarding is enabled with prompts (`GUILD_ONBOARDING_HAS_PROMPTS`).
     pub onboarding: bool,
     /// This account has not yet completed the server's onboarding prompts.
@@ -674,8 +693,174 @@ pub struct ServerEvent {
     pub stage: bool,
     /// How it repeats, as calendars write it.
     pub rule: Option<String>,
-    /// This account may start, end and cancel it.
+    /// This account may start, end, change and cancel it.
     pub manages: bool,
+    /// How it repeats, and its dates that were moved or canceled.
+    #[cfg(feature = "discord")]
+    pub repeats: Option<Recurrence>,
+    #[cfg(feature = "discord")]
+    pub exceptions: Vec<EventException>,
+    /// The address of its cover.
+    pub cover: Option<String>,
+    /// Who made it, by their Discord id.
+    pub creator: Option<String>,
+}
+
+/// How a scheduled event repeats, what's different about one of its dates,
+/// and what this account and others said about it.
+#[cfg(feature = "discord")]
+pub use yapfast_discord::scheduled_event::{
+    Answer as EventAnswer, Counts as EventCounts, DateChange as EventDateChange,
+    Exception as EventException, Recurrence, Repeat,
+};
+
+/// One date of a repeating event.
+#[cfg(feature = "discord")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EventDate {
+    pub id: String,
+    /// When it starts and ends, in seconds since the epoch.
+    pub start: i64,
+    pub end: Option<i64>,
+    pub canceled: bool,
+}
+
+#[cfg(feature = "discord")]
+impl ServerEvent {
+    /// What's different about the date with this id.
+    pub fn exception(&self, date: &str) -> Option<&EventException> {
+        self.exceptions.iter().find(|known| known.id == date)
+    }
+
+    /// The id of the date it's at now, for one that repeats.
+    pub fn date_id(&self) -> Option<String> {
+        self.repeats.as_ref()?;
+        Some(yapfast_discord::scheduled_event::date_id(self.start))
+    }
+
+    /// The date with this id: when its rule has it, or when it was moved to.
+    pub fn date(&self, id: &str) -> Option<EventDate> {
+        let start = yapfast_discord::scheduled_event::date_start(id)?;
+        let moved = self.exception(id);
+        Some(EventDate {
+            id: id.to_owned(),
+            start: moved.and_then(|moved| moved.start).unwrap_or(start),
+            end: moved
+                .and_then(|moved| moved.end)
+                .or_else(|| self.end.map(|end| start + (end - self.start))),
+            canceled: moved.is_some_and(|moved| moved.canceled),
+        })
+    }
+
+    /// Its next `count` dates from `now` on, for one that repeats.
+    pub fn dates(&self, now: u64, count: usize) -> Vec<EventDate> {
+        let Some(rule) = &self.repeats else {
+            return Vec::new();
+        };
+        let from = self.start.max(i64::try_from(now).unwrap_or(0));
+        rule.dates(from, count)
+            .into_iter()
+            .filter_map(|start| self.date(&yapfast_discord::scheduled_event::date_id(start)))
+            .collect()
+    }
+}
+
+/// An event as its dialog makes or changes it. One in a channel has its
+/// room id, and one somewhere else says where.
+#[cfg(feature = "discord")]
+#[derive(Clone, Debug, Default)]
+pub struct EventDraft {
+    pub name: String,
+    pub about: String,
+    /// When it starts and ends, in seconds since the epoch.
+    pub start: i64,
+    pub end: Option<i64>,
+    pub room: Option<String>,
+    pub stage: bool,
+    pub location: String,
+    pub repeats: Option<Recurrence>,
+    /// Its cover: none leaves it as it is, and `None` within removes it.
+    pub cover: Option<Option<PickedPicture>>,
+}
+
+/// Someone who is interested in an event.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EventGuest {
+    /// Their Discord id.
+    pub user: String,
+    pub name: String,
+    pub username: String,
+    pub avatar: Option<String>,
+}
+
+/// What a server's events window asks of Discord.
+#[cfg(feature = "discord")]
+#[derive(Clone, Debug)]
+pub enum EventAsk {
+    /// What this account answered the server's events.
+    Answers,
+    /// How many are interested in an event, and in each of these dates.
+    Counts { event: String, dates: Vec<String> },
+    /// Who is interested in an event, or in one date of it.
+    Guests { event: String, date: Option<String> },
+    /// This account's answer, none to take it back, and the one before it.
+    Answer {
+        event: String,
+        date: Option<String>,
+        interested: Option<bool>,
+        before: Option<bool>,
+    },
+    /// Read a picture for an event's cover.
+    Cover(std::path::PathBuf),
+    /// Make an event, or change the one `event` names, and invite people to
+    /// a new one: into this room, for so many seconds.
+    Save {
+        event: Option<String>,
+        draft: Box<EventDraft>,
+        invite: Option<(String, u32)>,
+    },
+    /// Move, cancel or restore one date of a repeating event, of which
+    /// `known` already is different.
+    Date {
+        event: String,
+        date: String,
+        known: Option<EventException>,
+        change: EventDateChange,
+    },
+}
+
+/// What Discord answered an [`EventAsk`].
+#[cfg(feature = "discord")]
+#[derive(Clone, Debug)]
+pub enum EventTold {
+    Answers(Vec<EventAnswer>),
+    Counts {
+        event: String,
+        counts: EventCounts,
+    },
+    Guests {
+        event: String,
+        date: Option<String>,
+        result: Result<Vec<EventGuest>, String>,
+    },
+    /// The answer reached Discord, or why it didn't, with the one before it.
+    Answered {
+        event: String,
+        date: Option<String>,
+        before: Option<bool>,
+        error: Option<String>,
+    },
+    Cover(Result<PickedPicture, String>),
+    /// The event was made or changed: a new one's link, or why not.
+    Saved {
+        event: Option<String>,
+        result: Result<Option<String>, String>,
+    },
+    DateChanged {
+        event: String,
+        date: String,
+        error: Option<String>,
+    },
 }
 
 /// What an event's menu does to it for everyone.
@@ -747,6 +932,8 @@ pub enum Permission {
     ManageThreads,
     /// Join a voice channel.
     Connect,
+    /// Put words under a voice channel.
+    SetVoiceStatus,
     /// Any permission that opens the server's settings: Manage Server,
     /// Manage Roles, Ban Members and more, as Discord's client has them.
     Settings,
@@ -770,6 +957,9 @@ pub enum Permission {
     /// Create scheduled events, as Discord's client asks before showing its
     /// Events row: managing them all isn't enough on its own.
     CreateEvents,
+    ViewInsights,
+    /// Change and cancel others' scheduled events.
+    ManageEvents,
     /// Administrator, which Discord's client asks before showing its
     /// Server Boosts row.
     Administrator,
@@ -877,7 +1067,6 @@ impl NotificationChange {
 /// A change to a Discord thread's shared metadata.
 #[derive(Clone, Debug)]
 pub enum ThreadEdit {
-    Name(String),
     Tags(Vec<String>),
 }
 
@@ -896,13 +1085,15 @@ pub enum ThreadChange {
     Invitable(bool),
 }
 
-/// What a Discord channel is: a text or voice channel, or a category.
+/// What a Discord channel is: a text or voice channel, a category, or a
+/// thread, a forum's post among them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ChannelKind {
     #[default]
     Text,
     Voice,
     Category,
+    Thread,
 }
 
 /// A voice datacenter Discord offers for manual selection.
@@ -950,6 +1141,24 @@ pub struct ChannelExtras {
     pub archive: Option<u32>,
     /// A forum's or media channel's options.
     pub forum: Option<ForumOptions>,
+    /// A thread's own.
+    pub thread: Option<ThreadOptions>,
+    /// Marked as holding spoilers, one of its `flags`.
+    pub spoiler: bool,
+    /// A media channel without the options to save and copy its media,
+    /// another of them.
+    pub hides_media: bool,
+    /// The channel's flags as Discord sent them.
+    pub flags: u64,
+}
+
+/// A thread's or post's options.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ThreadOptions {
+    /// How many minutes of quiet hide it from the channel list.
+    pub archive: u32,
+    /// Whether anyone in it may add people: a private thread's.
+    pub invitable: Option<bool>,
 }
 
 /// A forum channel's options.
@@ -964,11 +1173,10 @@ pub struct ForumOptions {
     pub sort: Option<u8>,
     /// A post must carry a tag.
     pub require_tag: bool,
+    /// Its default tag setting keeps the posts with all of them, not some.
+    pub match_all: bool,
     /// Seconds between messages in a new post.
     pub post_slowmode: u32,
-    /// The channel's flags as Discord sent them, which `require_tag` is
-    /// one of.
-    pub flags: u64,
 }
 
 /// A tag a forum's posts may carry, as the channel's settings edit it.
@@ -1253,6 +1461,8 @@ pub struct Profile {
     pub tag: Option<ServerTag>,
     /// The badges their Discord profile shows, in Discord's order.
     pub badges: Vec<ProfileBadge>,
+    /// The id of the application they are the bot of, on Discord.
+    pub application: Option<String>,
     /// The custom emoji in their bio, which show as their pictures once
     /// those arrive; the bio names each as `:name:`.
     pub bio_emoji: Vec<CustomEmoji>,
@@ -2683,6 +2893,8 @@ pub struct ChatMessage {
     /// A Discord voice message's recording, its first attachment, which
     /// plays in place of a file card: [`Command::PlayVoiceMessage`].
     pub voice: Option<VoiceMessage>,
+    /// The game it asks someone in a Discord voice channel to stream.
+    pub stream_request: Option<Box<RequestedGame>>,
     /// What it tells of, when it's a notice in place of a message, such as
     /// Discord's that someone pinned one; its body says it after its
     /// author's name.
@@ -4048,7 +4260,8 @@ pub enum DiscordCommand {
         verification: Option<Box<VerificationForm>>,
     },
     /// Look for messages a search box's `query`, filters and all, finds: in
-    /// a Discord DM, by its room id, or a server, by its server id; a page
+    /// a Discord DM, by its room id, every DM, by [`crate::discord::EVERY_DM`],
+    /// or a server, by its server id; a page
     /// in `sort`'s order from the `offset`th found. [`Event::Found`]
     /// follows, more than once while Discord indexes what's searched.
     Search {
@@ -4155,6 +4368,19 @@ pub enum DiscordCommand {
         room: String,
         item: String,
         change: MessageChange,
+    },
+    /// Ring one person for a DM or group call, or stop ringing them; a
+    /// failure comes back as [`Event::Error`].
+    RingPerson {
+        room: String,
+        user: String,
+        ring: bool,
+    },
+    /// Put words under a Discord voice channel, or with empty ones take
+    /// them off; a failure comes back as [`Event::Error`].
+    VoiceStatus {
+        room: String,
+        status: String,
     },
     /// Take someone out of a Discord thread, by its room id; a failure
     /// comes back as [`Event::Error`].
@@ -4315,6 +4541,27 @@ pub enum DiscordCommand {
         room: String,
         edit: ThreadEdit,
     },
+    /// Something a server's events window asks, by the server's Discord id;
+    /// [`Event::ServerEvents`] follows.
+    #[cfg(feature = "discord")]
+    ServerEvents {
+        guild: String,
+        ask: Box<EventAsk>,
+    },
+    /// Ask someone in a voice channel to stream the game they play; a
+    /// failure comes back as [`Event::Error`].
+    #[cfg(feature = "discord")]
+    AskToStream {
+        room: String,
+        user: String,
+        game: yapfast_discord::api::GameAsked,
+    },
+    /// Work out the code this account and `user` compare in a call from
+    /// their keys; [`Event::VerificationCode`] follows.
+    VerificationCode {
+        user: String,
+        keys: [Vec<u8>; 2],
+    },
     /// Start, end or cancel a server's scheduled event: `stage` has its
     /// stage channel and what it's called, which opens a stage. Snapshots
     /// show it once Discord confirms it, and a failure comes back as
@@ -4424,6 +4671,9 @@ pub enum DiscordCommand {
     /// Share the game the Discord account plays, or stop;
     /// [`Event::ShowGameSet`] follows.
     ShowGame(bool),
+    /// Has a search from a Discord DM look through all of them, or only that
+    /// one; [`Event::SearchesAllDmsSet`] follows.
+    SearchAllDms(bool),
     /// The user who opted in to Recent Activity on this device, or none.
     ActivityHistory(Option<String>),
     /// Set how loud the soundboard plays, as Discord keeps it, from 0 to
@@ -5428,6 +5678,15 @@ pub enum MemberChange {
     /// Mute or deafen them in the server's voice channels, or undo it.
     ServerMute(bool),
     ServerDeafen(bool),
+    /// Let them past the server's verification, or no longer.
+    Verified(bool),
+    /// Bring them up to speak in the stage channel `room`, or move them to
+    /// its audience; `own` for this account.
+    Speak {
+        room: String,
+        own: bool,
+        speak: bool,
+    },
     /// Move them to another voice channel of the server, by its room id,
     /// or with none disconnect them from voice.
     Move(Option<String>),
@@ -5785,6 +6044,8 @@ pub enum Event {
     ChannelFavorited(Result<(), String>),
     /// Whether [`DiscordCommand::ShowGame`] changed it, or why not.
     ShowGameSet(Result<(), String>),
+    /// Whether [`DiscordCommand::SearchAllDms`] changed it, or why not.
+    SearchesAllDmsSet(Result<(), String>),
     /// Whether [`DiscordCommand::SoundboardVolume`] changed it, or why not.
     SoundboardVolumeSet(Result<(), String>),
     /// [`DiscordCommand::SoundCatalog`]'s sounds, in groups as the
@@ -6241,6 +6502,18 @@ pub enum Event {
     EventResolved {
         event: String,
         result: Result<EventPreview, String>,
+    },
+    /// The code this account and `user` compare in a call; none when it
+    /// can't be worked out.
+    VerificationCode {
+        user: String,
+        code: Option<String>,
+    },
+    /// What Discord answered [`DiscordCommand::ServerEvents`].
+    #[cfg(feature = "discord")]
+    ServerEvents {
+        guild: String,
+        told: Box<EventTold>,
     },
     /// Whether [`DiscordCommand::SetEventInterest`] marked this account
     /// `interested` in the event with this id, or why it didn't.

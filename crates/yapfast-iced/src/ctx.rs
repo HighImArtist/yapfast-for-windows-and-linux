@@ -90,6 +90,7 @@ pub struct Ctx<'a> {
     /// The composer and the edit in its row, and what the timeline's voice
     /// messages and videos show of their playing.
     pub composer: &'a crate::composer::Composer,
+    pub spelling: &'a crate::spell::Spelling,
     pub playback: &'a crate::playback::Playback,
     /// The keys held, which a message's hover bar swaps its actions by.
     pub modifiers: iced::keyboard::Modifiers,

@@ -1436,7 +1436,10 @@ fn run_action<'a, P, C>(
             }
             window::Action::Drag(id) => {
                 if let Some(window) = window_manager.get_mut(id) {
-                    let _ = window.raw.drag_window();
+                    // Without this a refused move leaves no trace.
+                    if let Err(error) = window.raw.drag_window() {
+                        log::warn!("the window can't be moved: {error}");
+                    }
                 }
             }
             window::Action::DragResize(id, direction) => {

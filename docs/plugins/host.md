@@ -173,8 +173,11 @@ plugin is instantiated fresh next time, so its memory and its state are both
 new.
 
 A fault is a strike. Three strikes within a minute suspend the plugin for the
-session: it stays off, its row says why, and it starts again only when the person
-enables it. Three is enough for a plugin that dies on one odd message to recover,
+session, and so does a fourth trap or missed deadline within ten: it stays off,
+whatever would wake it, its row says why, and it starts again only when the
+person enables it. One whose last strike was a missed deadline may wake again
+after ten minutes, because a busy computer alone can make a healthy plugin miss
+one. Three is enough for a plugin that dies on one odd message to recover,
 and few enough that a plugin that dies on every message stops costing anything
 within seconds.
 

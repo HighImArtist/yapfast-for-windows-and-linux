@@ -114,6 +114,8 @@ pub struct Uploads {
     /// length: the channel's, the thread's and the New Thread form's.
     pub staged_seen: [usize; 6],
     pub drop: Drop,
+    /// The messages made files, until Yapfast closes.
+    written: Option<tempfile::TempDir>,
 }
 
 #[derive(Default)]
@@ -368,6 +370,73 @@ pub fn attach(app: &App) -> Task<Message> {
         |files| Message::Write(Write::Uploads(Event::Chosen(files))),
         Message::Nothing,
     )
+}
+
+/// The composer's message as a file to go with it, in place of its text: a
+/// code block in it alone, named for its language, and what's round it
+/// stays, as Discord's client splits them.
+pub fn draft_as_file(app: &mut App) -> Task<Message> {
+    let text = app.composer.draft.text();
+    if text.is_empty() || !app.client.state().can_attach() {
+        return Task::none();
+    }
+    let (left, name, body) = split_code(&text);
+    let kept = (|| {
+        let folder = match &app.uploads.written {
+            Some(folder) => folder,
+            None => app.uploads.written.insert(
+                tempfile::Builder::new()
+                    .prefix("yapfast-message-")
+                    .tempdir()?,
+            ),
+        };
+        // Two messages' files have the same name.
+        let path = tempfile::tempdir_in(folder.path())?.keep().join(name);
+        std::fs::write(&path, body)?;
+        Ok::<_, std::io::Error>(path)
+    })();
+    let Ok(path) = kept else {
+        return Task::none();
+    };
+    app.client
+        .dispatch(yapfast_core::application::Action::Stage(vec![path]));
+    app.composer.draft.replace(&left, left.len());
+    let caret = left.len();
+    crate::composer::edited(app, Writing::Draft, left, caret);
+    Task::batch([
+        app.sync(),
+        iced::widget::operation::focus(crate::composer::COMPOSER),
+    ])
+}
+
+/// What stays of a message made a file, the file's name and its text: the
+/// last code block that names its language, or else the whole message.
+fn split_code(text: &str) -> (String, String, String) {
+    const FENCE: &str = "```";
+    let fences: Vec<usize> = text.match_indices(FENCE).map(|(at, _)| at).collect();
+    if let Some(&end) = fences.last() {
+        for &start in fences.iter().rev().skip(1) {
+            let inside = &text[start + FENCE.len()..];
+            let Some(line) = inside.find('\n') else {
+                continue;
+            };
+            let language = &inside[..line];
+            let body = start + FENCE.len() + line + 1;
+            let named = !language.is_empty()
+                && language.len() <= 16
+                && language
+                    .chars()
+                    .all(|letter| letter.is_ascii_alphanumeric() || letter == '_');
+            if named && body <= end {
+                return (
+                    format!("{}{}", &text[..start], &text[end + FENCE.len()..]),
+                    format!("message.{language}"),
+                    text[body..end].to_owned(),
+                );
+            }
+        }
+    }
+    (String::new(), "message.txt".into(), text.to_owned())
 }
 
 /// Makes the previews of staged pictures that have none yet, off the
@@ -750,4 +819,30 @@ pub fn drop_view<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
         .on_press(Message::Write(Write::Uploads(Event::Understood)))
         .into(),
     )
+}
+
+#[cfg(test)]
+mod split_tests {
+    use super::split_code;
+
+    #[test]
+    fn a_message_made_a_file_keeps_what_is_round_its_code() {
+        let split = |text| {
+            let (left, name, body) = split_code(text);
+            [left, name, body]
+        };
+        assert_eq!(split("just words"), ["", "message.txt", "just words"]);
+        assert_eq!(
+            split("look: ```rs\nfn main() {}\n``` nice"),
+            ["look:  nice", "message.rs", "fn main() {}\n"]
+        );
+        // No language, no closing fence, or a name that isn't one.
+        for text in ["```\nplain\n```", "```rs\nopen", "```../x\nbad\n```"] {
+            assert_eq!(split(text), ["", "message.txt", text]);
+        }
+        assert_eq!(
+            split("```a\n1\n``` and ```b\n2\n```"),
+            ["```a\n1\n``` and ", "message.b", "2\n"]
+        );
+    }
 }

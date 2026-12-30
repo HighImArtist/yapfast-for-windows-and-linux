@@ -93,6 +93,9 @@ pub struct Layout {
     /// The one folder open in a theme's server tree that opens one at a
     /// time (`expand: "one"`), kept apart so the rail's stay as they were.
     pub tree_folder: Option<String>,
+    /// The channels with spoilers and the age-restricted servers each
+    /// account agreed to see (`gates`).
+    pub gates_passed: BTreeSet<String>,
     /// Each server's collapsed categories, by server id: a Discord category
     /// by its room id, any other by its heading.
     pub collapsed: HashMap<String, BTreeSet<String>>,
@@ -392,6 +395,15 @@ pub struct Prefs {
     pub reply_ping: Option<bool>,
     pub strip_tracking: Option<bool>,
     pub split_long_messages: bool,
+    /// Spelling is checked as messages are written, until it's turned off;
+    /// the languages it's checked in, once chosen; this person's own words.
+    pub spellcheck: Option<bool>,
+    pub spell_languages: Option<Vec<String>>,
+    pub dictionary: BTreeSet<String>,
+    /// The Send button in the composer, and the commands' list that opens
+    /// with `/`.
+    pub send_button: bool,
+    pub command_suggestions: Option<bool>,
     pub share_typing: Option<bool>,
     pub animate: Animate,
     pub animate_gifs: Option<bool>,
@@ -977,6 +989,13 @@ pub struct Voice {
     pub soundboard_muted_people: BTreeSet<String>,
     /// Whose camera this account has disabled.
     pub video_disabled_people: BTreeSet<String>,
+    /// A watched stream plays softer while people talk, on unless turned
+    /// off, and by how many percent.
+    pub stream_attenuation: Option<bool>,
+    pub stream_attenuation_strength: Option<u8>,
+    /// The own screen's tile pauses while the window hasn't the focus, on
+    /// unless turned off.
+    pub pause_own_screen: Option<bool>,
     /// Encoding a shared screen on the GPU; on unless turned off.
     pub gpu_encoding: Option<bool>,
     /// Shows the local stream preview at the outgoing resolution.
@@ -1034,6 +1053,7 @@ impl Voice {
                 .min(push_to_talk::MOST_RELEASE_DELAY),
         );
         self.play_volumes();
+        volume::set_attenuation(self.attenuation());
         self.apply_rings();
         for (person, gain) in &self.volumes {
             volume::set(volume::Kind::Voice, person, *gain);
@@ -1053,6 +1073,21 @@ impl Voice {
         yapfast_core::stream_worker::set_hardware_encoding(self.gpu_encoding.unwrap_or(true));
         yapfast_core::stream_worker::set_enhanced_preview(self.enhanced_live_preview);
         yapfast_core::stream_worker::set_hide_cursor(self.hide_share_cursor);
+    }
+
+    /// The strength of Stream Attenuation, whether or not it's on.
+    pub fn attenuation_strength(&self) -> u8 {
+        let default = yapfast_core::volume::ATTENUATION_STRENGTH;
+        self.stream_attenuation_strength.unwrap_or(default).min(100)
+    }
+
+    /// How many percent softer a stream plays while people talk.
+    pub fn attenuation(&self) -> u8 {
+        if self.stream_attenuation.unwrap_or(true) {
+            self.attenuation_strength()
+        } else {
+            0
+        }
     }
 
     /// Calls send the microphone and play at the volume sliders' values.
@@ -1202,6 +1237,7 @@ impl Layout {
             Action::StripTracking(self.prefs.strip_tracking.unwrap_or(true)),
             Action::SplitLongMessages(self.prefs.split_long_messages),
             Action::HideNameplates(!self.prefs.nameplates.unwrap_or(true)),
+            Action::GatesPassed(self.gates_passed.clone()),
         ]
     }
 }

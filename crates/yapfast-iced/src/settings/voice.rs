@@ -812,7 +812,25 @@ impl<'a> Page<'a> {
             preview = preview.below(container(self.camera_preview()).max_width(PREVIEW.0 as f32));
         }
         let encode = voice.gpu_encoding.unwrap_or(true);
-        self.card(Card::Video)
+        let softer = voice.stream_attenuation.unwrap_or(true);
+        let strength = voice.attenuation_strength();
+        let strength = self.end_slider(
+            crate::controls::slider(
+                tr("Stream Attenuation Strength"),
+                u32::from(strength),
+                100,
+                |percent| {
+                    let percent = percent.min(100) as u8;
+                    pref_message(Pref::StreamAttenuationStrength(percent, false))
+                },
+            )
+            .shown(format!("{strength}%"))
+            .on_release(pref_message(Pref::StreamAttenuationStrength(
+                strength, true,
+            ))),
+        );
+        let mut card = self
+            .card(Card::Video)
             .push(
                 self.row(Key::Camera)
                     .off(
@@ -848,7 +866,22 @@ impl<'a> Page<'a> {
                 voice.hide_share_cursor,
                 Pref::HideShareCursor,
             ))
-            .view(look)
+            .push(
+                self.switch(
+                    Key::StreamAttenuation,
+                    softer,
+                    Some(pref_message(Pref::StreamAttenuation(!softer))),
+                )
+                .view(look),
+            );
+        if softer {
+            card = card.push(
+                self.row(Key::StreamAttenuationStrength)
+                    .end(strength)
+                    .view(look),
+            );
+        }
+        card.view(look)
     }
 
     /// The camera's preview, 16:9 at the column's width: black in every

@@ -836,6 +836,8 @@ pub enum Asking {
         repeats: bool,
         stage: bool,
         change: EventChange,
+        /// The date of a repeating event it's about, rather than all of it.
+        date: Option<String>,
     },
 }
 
@@ -901,6 +903,7 @@ pub fn suppress_view<'a>(asked: Option<&'a Asking>, cx: Ctx<'a>) -> Option<Eleme
             change,
             name,
             repeats,
+            date,
             ..
         } => match change {
             EventChange::Start { .. } => (
@@ -920,11 +923,11 @@ pub fn suppress_view<'a>(asked: Option<&'a Asking>, cx: Ctx<'a>) -> Option<Eleme
             EventChange::Cancel => (
                 tr("Cancel Event?"),
                 tr("Are you sure you want to cancel this event?"),
-                repeats.then(|| {
+                (*repeats && date.is_none()).then(|| {
                     tr("Canceling this event will also cancel all events in this series.")
                 }),
                 tr("Never Mind"),
-                if *repeats {
+                if *repeats && date.is_none() {
                     tr("Cancel all Events")
                 } else {
                     tr("Cancel Event")
@@ -1043,6 +1046,17 @@ pub fn suppress(app: &mut App, remove: bool) -> Task<Message> {
                     room,
                     item: found.message.item.clone(),
                     change,
+                },
+                Asking::Event {
+                    server,
+                    event,
+                    date: Some(date),
+                    ..
+                } => Action::ChangeEventDate {
+                    server,
+                    event,
+                    date,
+                    change: yapfast_core::chat::EventDateChange::Cancel,
                 },
                 Asking::Event {
                     server,

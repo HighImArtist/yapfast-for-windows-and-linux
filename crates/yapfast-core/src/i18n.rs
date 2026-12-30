@@ -194,6 +194,11 @@ pub fn pin_language(language: Option<Language>) {
     PINNED.set(language);
 }
 
+/// Whether [`pin_language`] pinned one here.
+pub(crate) fn pinned() -> bool {
+    PINNED.get().is_some()
+}
+
 pub fn set_language(language: Language) {
     if PINNED.get().is_some() {
         PINNED.set(Some(language));

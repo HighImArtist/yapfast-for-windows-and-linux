@@ -41,13 +41,23 @@ fn groups(kind: Kind) -> &'static [&'static [MenuChoice]] {
     match kind {
         Kind::Person => &[
             &[
+                SpeakOnStage,
+                InviteToSpeak,
+                LeaveStage,
+                AskToStream,
+                MoveToAudience,
+            ],
+            &[
                 Profile,
                 Mention,
                 Message,
                 Call,
+                Ring,
+                StopRinging,
                 AddNote,
                 AddNickname,
                 EditNickname,
+                WatchStream,
                 CloseDm,
             ],
             &[RemoveFromGroup, TransferGroupOwnership],
@@ -59,6 +69,7 @@ fn groups(kind: Kind) -> &'static [&'static [MenuChoice]] {
                 SelfMute,
                 SelfDeafen,
                 DisableVideo,
+                VerificationCode,
                 EditServerProfile,
                 ServerNickname,
             ],
@@ -71,6 +82,8 @@ fn groups(kind: Kind) -> &'static [&'static [MenuChoice]] {
                 ServerMute,
                 ServerDeafen,
                 Disconnect,
+                Verify,
+                Unverify,
                 Timeout,
                 RemoveTimeout,
                 Kick,
@@ -82,7 +95,17 @@ fn groups(kind: Kind) -> &'static [&'static [MenuChoice]] {
         Kind::Dm => &[
             &[MarkRead, MarkUnread],
             &[Pin, Unpin, AddFavorite],
-            &[Profile, Call, AddNote, AddNickname, EditNickname, CloseDm],
+            &[
+                Profile,
+                Call,
+                Ring,
+                StopRinging,
+                AddNote,
+                AddNickname,
+                EditNickname,
+                WatchStream,
+                CloseDm,
+            ],
             &STANDING,
             &[Mute, Unmute],
             &[RemoveFavorite],
@@ -107,8 +130,15 @@ fn groups(kind: Kind) -> &'static [&'static [MenuChoice]] {
                 UnfollowCategory,
                 CopyLink,
             ],
-            &[OpenChat],
+            &[
+                OpenChat,
+                JoinQuietly,
+                SetVoiceStatus,
+                ClearVoiceStatus,
+                TransferVoice,
+            ],
             &[ChannelMute, ChannelNotifications],
+            &[RehideSpoilers],
             &[MoveChannel],
             &[EditChannel, DuplicateChannel, CreateChannel, DeleteChannel],
             &[RemoveFavorite],
@@ -156,17 +186,26 @@ fn groups(kind: Kind) -> &'static [&'static [MenuChoice]] {
                 ShowAllChannels,
             ],
             &[ServerSettings, ServerPrivacy, EditServerProfile],
-            &[CreateChannel, CreateCategory],
+            &[CreateChannel, CreateCategory, CreateEvent],
             &[MoveServer],
-            &[LeaveServer],
+            &[SecurityActions, EditSecurityActions, LeaveServer],
             &[CopyId],
         ],
         Kind::Header => &[
-            &[ServerBoost],
-            &[Invite, ServerSettings, CreateChannel, CreateCategory],
+            &[ServerBoost, ServerTag],
+            &[
+                Invite,
+                ServerSettings,
+                ServerInsights,
+                CreateChannel,
+                CreateCategory,
+                CreateEvent,
+                ActiveThreads,
+                AppDirectory,
+            ],
             &[ShowAllChannels, ServerNotifications, ServerPrivacy],
             &[EditServerProfile, HideMuted],
-            &[LeaveServer],
+            &[SecurityActions, EditSecurityActions, LeaveServer],
             &[CopyId],
         ],
         Kind::Blank => &[&[HideMuted], &[CreateChannel, CreateCategory, Invite]],
@@ -195,7 +234,7 @@ pub fn spot(kind: Kind, choice: MenuChoice) -> (usize, usize) {
         None if kind == Kind::Person => STANDING
             .iter()
             .position(|listed| *listed == choice)
-            .map_or((groups.len(), 0), |at| (3, 100 + at)),
+            .map_or((groups.len(), 0), |at| (4, 100 + at)),
         found => found.unwrap_or((groups.len(), 0)),
     }
 }
@@ -203,10 +242,10 @@ pub fn spot(kind: Kind, choice: MenuChoice) -> (usize, usize) {
 /// Where the rows of a call go in someone's menu, among [`spot`]'s groups:
 /// their volume over the mutes, whether they're large among those, and the
 /// stage's own over the moderation.
-pub const VOLUME: (usize, usize) = (2, 0);
-/// Right under Disable Video, whose spot it shares.
-pub const FOCUS: (usize, usize) = (3, 4);
-pub const STAGE: (usize, usize) = (6, 0);
+pub const VOLUME: (usize, usize) = (3, 0);
+/// Right under View Verification Code, whose spot it shares.
+pub const FOCUS: (usize, usize) = (4, 5);
+pub const STAGE: (usize, usize) = (7, 0);
 /// Yapfast's own, under Discord's.
 pub const OWN: (usize, usize) = (100, 0);
 

@@ -445,10 +445,13 @@ errors make it taller than the minimum window. SSO and OAuth are still pending.
   pointer becomes the primary selection, which a middle click pastes at the
   pointer, as on Linux desktops, and a click with Shift held extends the
   selection. A right click in the
-  composer opens Discord's menu for the field, without its spelling
-  suggestions: Cut and Copy while text is selected, Paste, which pastes as
-  Ctrl+V does, and Select All, which Discord's lacks. A thread's composer
-  has the menu too, and pastes text only, as it holds no files. In Matrix the SDK encrypts
+  composer puts the caret there, unless it's on the selection, and opens
+  Discord's menu for the field: Suggestions, with whether `/` opens the
+  commands' list, and Send Message Button; corrections of the misspelt word
+  clicked; Add to or Remove from Dictionary, Spellcheck and Languages; Cut and
+  Copy while text is selected, Paste, which pastes as Ctrl+V does, Paste as
+  Plain Text, and Select All, which Discord's lacks. A thread's composer, an
+  edit and a new post have the menu too. In Matrix the SDK encrypts
   and uploads each file through its send queue, up to 50 MB, then sends the
   text after them. Images show a decoded preview of up to
   360×270, decoded with dimension and memory limits, with a save button over the
@@ -457,6 +460,17 @@ errors make it taller than the minimum window. SSO and OAuth are still pending.
   them as square tiles, two to a row. Where the timeline is narrower than a
   message's pictures, or a link preview's, they shrink to its width, keeping
   their shape, as in Discord's client; they never grow past their size.
+- Misspelt words are underlined in the message fields until Spellcheck is
+  turned off, the word being typed once it's finished. Code, links, mentions,
+  emoji, commands and file names aren't checked. A word is right when any
+  language chosen has it, and is only checked against languages in its own
+  script. The languages start as the window's, the system's and English; the
+  menu's Languages has them all. The text is checked on the computer
+  (`yapfast-core/src/spell.rs`), with the system's Hunspell dictionary where it
+  has one and else LibreOffice's, fetched from GitHub at one commit as a field
+  is first typed in, checked against the digests in the program, and kept in
+  `dictionaries` in the data folder (see
+  [Dictionaries](third-party/dictionaries.md)).
 - Click an image to see it large over the window. It opens at the image's full
   proportions with the preview, then sharpens when Yapfast has downloaded it at up
   to 1920×1200. The left and right arrow keys or the side buttons step through
@@ -772,7 +786,7 @@ The window follows Discord's arrangement:
   plugins add; so has a role's More menu in Server Settings, which a right
   click on its row opens too. A right click on a mention in a message adds
   Copy User ID, Copy Role ID or Copy Channel ID above Copy Message ID, and an
-  event in a server's Events menu opens Copy Event ID.
+  event in a server's events window has Copy Event ID.
 - A voice stage with participant tiles, a green border while someone speaks,
   and round mute, deafen and leave controls.
 
