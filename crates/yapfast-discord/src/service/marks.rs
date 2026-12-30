@@ -54,6 +54,7 @@ impl ServerMarks {
                 unread,
                 mentions: kinds.total(),
                 kinds,
+                written: unreads.last_message(&channel.id) != 0,
                 last_read: unreads.last_read(&server.id, &channel.id),
                 quiet: false,
                 opened: false,
@@ -69,6 +70,7 @@ impl ServerMarks {
                 unread,
                 mentions: kinds.total(),
                 kinds,
+                written: unreads.last_message(&thread.id) != 0,
                 last_read: unreads.last_read(&server.id, &thread.id),
                 quiet: quiet(thread, now),
                 opened: unreads.opened(&thread.id),
@@ -105,6 +107,7 @@ impl ServerMarks {
             (marks.muted, marks.unread, marks.kinds) =
                 unreads.channel(&server.id, channel, was.access);
             marks.mentions = marks.kinds.total();
+            marks.written = unreads.last_message(&channel.id) != 0;
             marks.last_read = unreads.last_read(&server.id, &channel.id);
             marks.quiet = quiet(channel, now);
             marks.opened = channel.thread.is_some() && unreads.opened(&channel.id);

@@ -321,6 +321,10 @@ msgstr "メンバーがDiscordサーバーをサポートしていることを�
 msgid "A light line along the top and left, and a soft shadow inside the edges, as themes' glass has."
 msgstr "上部と左側に軽い線と、テーマのガラスに似た内側のソフトな影"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A limiter keeps the loudest from clipping."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "A mention"
 msgstr "メンション"
@@ -369,6 +373,10 @@ msgstr "音が消えました"
 msgid "A theme's fade or dissolve when you change channel or server, at Full."
 msgstr "チャンネルまたはサーバーを変更したときにテーマがフェードまたは溶解する、フルモード。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A window of the desktop's own, above fullscreen games, that takes no clicks. Nothing is added to the game."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "About"
 msgstr "このアプリについて"
@@ -389,12 +397,8 @@ msgstr "アクセント"
 msgid "Accept"
 msgstr "承認"
 
-#: crates/yapfast-iced/src/profile/look.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Accept Friend Request"
-msgstr "フレンド申請を受け取りました"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Accept friend request"
 msgstr "フレンド申請を受け取りました"
 
 #: crates/yapfast-iced/src/timeline/view.rs
@@ -501,16 +505,12 @@ msgstr "Botを追加"
 msgid "Add date"
 msgstr "日付を追加"
 
-#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Add Friend"
 msgstr "フレンドに追加"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend"
-msgstr "フレンドに追加"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend nickname"
+msgid "Add Friend Nickname"
 msgstr "フレンドのニックネームを追加"
 
 #: crates/yapfast-iced/src/header.rs
@@ -537,21 +537,33 @@ msgstr "メンバーを追加"
 msgid "Add members"
 msgstr "メンバーを追加"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Add nickname"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add note"
+msgid "Add Note"
 msgstr "メモを追加"
 
 #: crates/yapfast-iced/src/profile/editor/card.rs
 msgid "Add pronouns"
 msgstr "代名詞を追加"
 
-#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Add Reaction"
+msgstr "リアクションを付ける"
+
+#: crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Add reaction"
 msgstr "リアクションを付ける"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Add Reactions"
 msgstr "リアクションの追加"
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Add role"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "Add someone with their Discord username."
@@ -562,20 +574,36 @@ msgid "Add tags"
 msgstr "タグを追加"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add to channel list"
+msgid "Add to Calendar"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Channel List"
 msgstr "チャンネルリストに追加"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Google Calendar"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Add to Group"
 msgstr "グループに追加"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Outlook"
+msgstr ""
+
 #: crates/yapfast-iced/src/link_dialogs.rs
 msgid "ADD TO SERVER"
 msgstr "サーバーに追加"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Yahoo"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Add up to {} custom emojis that anyone can use in this server. Animated GIF emojis may be used by members with Discord Nitro. Emoji names must be at least 2 characters long and can only contain alphanumeric characters and underscores. Emoji must be under 256 KB in size."
@@ -653,12 +681,8 @@ msgstr "全ての操作"
 msgid "All Friends"
 msgstr "すべてのフレンド"
 
-#: crates/yapfast-iced/src/server_settings/profile.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "All Messages"
-msgstr "すべてのメッセージ"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "All messages"
 msgstr "すべてのメッセージ"
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
@@ -1229,6 +1253,10 @@ msgstr "常に表示"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "アニメーションアイコンはブーストレベル1で解錠されます。"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "An update is ready."
+msgstr ""
+
 #: crates/yapfast-iced/src/sidebar/voice.rs
 msgid "and {} more"
 msgstr "さらに {} 件"
@@ -1269,6 +1297,10 @@ msgstr "アニメサーバーバナー"
 msgid "Animated server icon"
 msgstr "アニメ化されたサーバーアイコン"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Another post is pinned already. Pinning this one unpins it."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "ANSWERS"
 msgstr "回答"
@@ -1276,6 +1308,10 @@ msgstr "回答"
 #: crates/yapfast-iced/src/thread.rs
 msgid "Any changes you made will be lost if you exit now."
 msgstr "今中止すると、変更は失われます。"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Anyone can invite"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Anyone with your token can use your account. Paste it only here, and never share it."
@@ -1337,6 +1373,10 @@ msgstr "Discordアカウントを使用できるアプリとボット"
 msgid "Apps Permissions"
 msgstr "アプリの権限"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to cancel this event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/mod.rs
 msgid "Are you sure you want to delete the {} role? This action cannot be undone."
 msgstr "{} のロールを削除してもよろしいですか？この操作は取り消せません。"
@@ -1357,6 +1397,10 @@ msgstr "{} を削除してもよろしいですか？この操作は取り消せ
 msgid "Are you sure you want to delete {}? This cannot be undone."
 msgstr "{}を削除してもよろしいですか？削除は取り消せません。"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to end the event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/thread.rs
 msgid "Are you sure you want to go?"
 msgstr "取り止めてもよろしいですか？"
@@ -1368,6 +1412,14 @@ msgstr "{}から退出してもよろしいですか？再参加するには再�
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Are you sure you want to leave {}? You won't be able to rejoin this server unless you are re-invited."
 msgstr "{}を退出してもよろしいですか？再び参加するには再招待が必要です。"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all of the reactions for this emoji from this message?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all reactions from this message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Are you sure?"
@@ -1417,6 +1469,10 @@ msgstr "自動にするとシステムの時刻形式に従います。"
 msgid "Automatic"
 msgstr "自動"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Automatic gain control"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Automatically move members to this channel and mute them when they have been idle for longer than the inactive timeout. This does not affect browsers."
 msgstr "指定された非アクティブタイムアウト時間より長く放置したメンバーは、このチャンネルに自動的に移動され、 ミュート状態になります。これはブラウザ版には影響しません。"
@@ -1424,6 +1480,10 @@ msgstr "指定された非アクティブタイムアウト時間より長く放
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Automatically open Yapfast when your computer starts up"
 msgstr "コンピュータの起動時にYapfastを自動で開く"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "AutoMod"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "AutoMod Block Message"
@@ -1484,6 +1544,10 @@ msgstr "BANされた理由"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}"
 msgstr "{}をBAN"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Ban {} from Server"
+msgstr ""
 
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}?"
@@ -1621,6 +1685,18 @@ msgstr "Bot"
 msgid "Bot Invite"
 msgstr "Botを招待"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom right"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Brings your quiet and loud moments closer together."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Browse"
 msgstr "閲覧"
@@ -1705,21 +1781,33 @@ msgstr "キャンセル"
 msgid "cancel"
 msgstr "キャンセル"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel all Events"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Cancel AutoMod Rule"
 msgstr "AutoModルールをキャンセル"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Cancel Event"
 msgstr "イベントをキャンセル"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel Event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Cancel friend request"
+msgid "Cancel Friend Request"
 msgstr "フレンド申請をキャンセル"
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cancel reply"
 msgstr "返信をキャンセル"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Canceling this event will also cancel all events in this series."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Cards for links, videos and bots under messages. Linked pictures still show."
@@ -1728,6 +1816,10 @@ msgstr "メッセージの下にリンク、動画、ボットのカードを表
 #: crates/yapfast-iced-kit/src/form.rs
 msgid "Careful — you have unsaved changes!"
 msgstr "注意：保存していない変更があります！"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "category"
@@ -1758,16 +1850,16 @@ msgid "Change Display Name Style"
 msgstr "表示名スタイルを変更"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Change friend nickname"
+msgid "Change Friend Nickname"
 msgstr "フレンドのニックネームを変更"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Change local nickname"
+msgstr ""
+
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Change Nickname"
 msgstr "ニックネームの変更"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Change nickname"
-msgstr "ニックネームを変更する"
 
 #: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Change Server Icon"
@@ -1981,6 +2073,10 @@ msgstr "検索履歴の消去"
 msgid "Clear status"
 msgstr "ステータスを消去"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Clear voice"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/stickers.rs
 msgid "Click a sticker to send it."
 msgstr "ステッカーをクリックして送信します。"
@@ -2009,12 +2105,12 @@ msgstr "新しい内容を確認するためにはクリック"
 msgid "Clicks, hovers, menus and send. Only while Yapfast is in front, never in Do Not Disturb."
 msgstr "クリック、ホバー、メニュー、送信。Yapfastが前面に表示されているときのみ、Do Not Disturbモードでは実行しません。"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced-kit/src/dialog.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced/src/whats_new.rs crates/yapfast-iced-kit/src/dialog.rs
 msgid "Close"
 msgstr "閉じる"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close all folders"
+msgid "Close All Folders"
 msgstr "全てのフォルダを閉じる"
 
 #: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/rows.rs
@@ -2022,7 +2118,7 @@ msgid "Close DM"
 msgstr "DMを閉じる"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close post"
+msgid "Close Post"
 msgstr "投稿をクローズ"
 
 #: crates/yapfast-iced/src/search.rs
@@ -2033,7 +2129,11 @@ msgstr "検索を閉じる"
 msgid "Close Settings"
 msgstr "設定を閉じる"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/thread.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Close Thread"
+msgstr "スレッドをクローズ"
+
+#: crates/yapfast-iced/src/thread.rs
 msgid "Close thread"
 msgstr "スレッドをクローズ"
 
@@ -2041,7 +2141,7 @@ msgstr "スレッドをクローズ"
 msgid "Close to tray"
 msgstr "システムトレイに近づく"
 
-#: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced-kit/src/sheet.rs
+#: crates/yapfast-iced-kit/src/sheet.rs
 msgid "Close {}"
 msgstr "{}を閉じる"
 
@@ -2052,6 +2152,14 @@ msgstr "ウィンドウを閉じてもYapfastはシステムトレイで実行�
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Collapse"
 msgstr "折りたたみ"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse All Categories"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Collapse long messages"
@@ -2073,6 +2181,18 @@ msgstr "色や効果はサーバーでは表示されず、Discord によって�
 msgid "Colours, fonts, shapes and spacing only: no theme animation, effect or motion."
 msgstr "色、フォント、形状、間隔のみ：アニメーション、効果、動きは含まない"
 
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "COMMUNITY"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Community"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Community Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Compact"
 msgstr "コンパクト"
@@ -2084,6 +2204,10 @@ msgstr "コンパクトモードでは各メッセージが1行に表示され�
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Complete"
 msgstr "完了"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Compressor"
+msgstr ""
 
 #: crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs
 msgid "Confirm"
@@ -2153,29 +2277,61 @@ msgstr "コピーされました"
 msgid "Copied the theme to the clipboard."
 msgstr "テーマをクリップボードにコピーしました。"
 
-#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Copy"
 msgstr "コピー"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Copy Attachment ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Category ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Channel ID"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Copy diagnostics"
 msgstr "ディアグノスティクスをコピー"
 
+#: crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy ID"
-msgstr "IDをコピー"
+msgid "Copy Event ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Event Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Copy Image"
 msgstr "画像をコピー"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Link"
 msgstr "リンクをコピー"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy link"
-msgstr "リンクをコピー"
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Media Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "Copy Message ID"
@@ -2185,19 +2341,47 @@ msgstr "メッセージIDをコピー"
 msgid "Copy Message Link"
 msgstr "メッセージリンクをコピー"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Copy selection"
-msgstr "選択内容をコピー"
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+msgid "Copy Role ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Banner Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Icon Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Copy Sound ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Copy text"
+msgid "Copy Text"
 msgstr "テキストをコピー"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy thread ID"
+msgid "Copy Thread ID"
 msgstr "スレッドIDをコピー"
 
-#: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
 msgid "Copy User ID"
 msgstr "ユーザーIDをコピー"
 
@@ -2257,6 +2441,10 @@ msgstr "選択したファイルを読み込めません。{}"
 msgid "Couldn't remove the sound. {}"
 msgstr "音を削除できませんでした。{}"
 
+#: crates/yapfast-iced/src/app/mod.rs
+msgid "Couldn't save the file: {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Couldn't save the sound. {}"
 msgstr "音を保存できませんでした。{}"
@@ -2264,6 +2452,10 @@ msgstr "音を保存できませんでした。{}"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Couldn't save the theme file: {}"
 msgstr "テーマファイルを保存できません: {}"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "Couldn't speak the message: {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Couldn't update: {}"
@@ -2289,6 +2481,10 @@ msgstr "投票の作成"
 msgid "Create a Server"
 msgstr "サーバーを作成"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Create a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Create a theme"
 msgstr "サブテーマを作成"
@@ -2302,14 +2498,14 @@ msgid "Create AutoMod Rule"
 msgstr "AutoModルールを作成"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create category"
+msgid "Create Category"
 msgstr "カテゴリーを作成"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Create Channel"
 msgstr "チャンネルを作成"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create channel"
 msgstr "チャンネルを作成"
 
@@ -2394,7 +2590,7 @@ msgid "Create Sticker"
 msgstr "スタンプを作成"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create text channel"
+msgid "Create Text Channel"
 msgstr "テキストチャンネルを作成"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/thread.rs
@@ -2402,7 +2598,7 @@ msgid "Create Thread"
 msgstr "スレッドを作成"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create voice channel"
+msgid "Create Voice Channel"
 msgstr "ボイスチャンネルを作成"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2429,6 +2625,10 @@ msgstr "作成中..."
 msgid "Credentials are stored in the OS credential store."
 msgstr "認証情報はOSの認証ストアに保存されています。"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Crisp"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Current activity"
 msgstr "現在のアクティビティ"
@@ -2441,13 +2641,17 @@ msgstr "現在のパスワード"
 msgid "Current: {}"
 msgstr "現在のテーマ: {}"
 
-#: crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/settings/pages/sounds.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Custom"
 msgstr "カスタム"
 
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Custom games"
 msgstr "カスタムゲーム"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Custom Invite Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/boosts.rs
 msgid "Custom invite link"
@@ -2496,6 +2700,10 @@ msgstr "サーバーをカスタマイズ"
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cut"
 msgstr "切り取り"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Cuts what's below your voice, such as desk thumps and fans."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Dark"
@@ -2553,6 +2761,10 @@ msgstr "認証を解除中..."
 msgid "Decline"
 msgstr "拒否"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Deep"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "DeepFilterNet"
 msgstr "DeepFilterNet"
@@ -2593,20 +2805,12 @@ msgstr "削除"
 msgid "Delete '{}'"
 msgstr "「{}」を削除"
 
-#: crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Category"
 msgstr "カテゴリーを削除"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete category"
-msgstr "カテゴリーを削除"
-
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Channel"
-msgstr "チャンネルを削除"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete channel"
 msgstr "チャンネルを削除"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2621,6 +2825,10 @@ msgstr "カスタマイズの質問を削除する"
 msgid "Delete Emoji"
 msgstr "絵文字を削除"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Delete folder"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Delete Integration"
 msgstr "連携を削除"
@@ -2633,12 +2841,8 @@ msgstr "招待を削除"
 msgid "Delete it for good"
 msgstr "永久に削除する"
 
-#: crates/yapfast-iced/src/dialogs.rs
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
 msgid "Delete Message"
-msgstr "メッセージを削除"
-
-#: crates/yapfast-iced/src/menus.rs
-msgid "Delete message"
 msgstr "メッセージを削除"
 
 #: crates/yapfast-iced/src/dialogs.rs
@@ -2654,7 +2858,7 @@ msgid "Delete Permission Settings"
 msgstr "許諾設定を削除する"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete post"
+msgid "Delete Post"
 msgstr "投稿を削除"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/server_settings/roles/mod.rs
@@ -2681,12 +2885,8 @@ msgstr "メッセージを削除する"
 msgid "Delete theme"
 msgstr "テーマを削除"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Thread"
-msgstr "スレッドを削除"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete thread"
 msgstr "スレッドを削除"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2708,6 +2908,10 @@ msgstr "削除中..."
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "DESCRIPTION"
 msgstr "概要"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Description (Alt Text)"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Descriptions are optional but must be more than 1 character."
@@ -2849,7 +3053,7 @@ msgstr "閉じる"
 msgid "Dismiss message"
 msgstr "メッセージを閉じる"
 
-#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs
+#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Display"
 msgstr "表示"
 
@@ -2901,6 +3105,18 @@ msgstr "完了"
 msgid "Download"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Download ICS file"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Download Sound"
+msgstr ""
+
+#: src/desktop.rs
+msgid "Downloaded. Yapfast restarts into it in a few seconds."
+msgstr ""
+
 #: src/desktop.rs
 msgid "Downloading"
 msgstr "ダウンロード中"
@@ -2933,11 +3149,19 @@ msgstr "ロールの色グラデーションを描画"
 msgid "Draw text glow"
 msgstr "テキストの光を描画"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Draws with the graphics card, for smooth movement on fast screens."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Drop-down lists and scroll bars draw dark to match."
 msgstr "ドロップダウンリストとスクロールバーは暗い色で統一されます"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Duplicate Channel"
+msgstr "チャンネルの複製"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Duplicate channel"
 msgstr "チャンネルの複製"
 
@@ -2973,6 +3197,10 @@ msgstr "Discord サーバーの通知設定が決定します"
 msgid "Each is numbered in its corner."
 msgstr "各項目は隅に番号が表示されます。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Each person is turned up or down by at most 12 dB, before the volume you chose for them. Only you hear it."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Each sound"
 msgstr "各音"
@@ -2981,24 +3209,24 @@ msgstr "各音"
 msgid "Earlier messages"
 msgstr "過去のメッセージ"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Echo cancellation"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Edit"
 msgstr "編集"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit category"
+msgid "Edit Category"
 msgstr "カテゴリーの編集"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit channel"
+msgid "Edit Channel"
 msgstr "チャンネルの編集"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit Group"
-msgstr "グループを編集"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit group"
 msgstr "グループを編集"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3010,11 +3238,19 @@ msgid "Edit keybind"
 msgstr "キー割り当てを変更"
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Edit message"
+msgid "Edit Message"
 msgstr "メッセージを編集"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Note"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit post"
+msgid "Edit Per-server Profile"
+msgstr "サーバーのプロフィールを編集"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Post"
 msgstr "投稿を編集"
 
 #: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/status.rs
@@ -3029,11 +3265,7 @@ msgstr "プロフィールを編集"
 msgid "Edit Role — {}"
 msgstr "ロールを編集 – {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit server profile"
-msgstr "サーバーのプロフィールを編集"
-
-#: crates/yapfast-iced/src/server_settings/soundboard.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "Edit Sound"
 msgstr "編集サウンド"
 
@@ -3041,12 +3273,16 @@ msgstr "編集サウンド"
 msgid "Edit Sticker"
 msgstr "ステッカーを編集"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Tags"
+msgstr "タグを編集"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit tags"
 msgstr "タグを編集"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit thread"
+msgid "Edit Thread"
 msgstr "スレッドを編集"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3073,7 +3309,7 @@ msgstr "どちらにせよ、外出中も携帯電話に通知が届きます。
 msgid "Embed Links"
 msgstr "埋め込みリンク"
 
-#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "絵文字"
 
@@ -3092,6 +3328,10 @@ msgstr "視差効果を減らす"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Encode streams with the GPU"
 msgstr "GPUでストリームをエンコード"
+
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "End Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/polls.rs
 msgid "End Poll Now"
@@ -3181,6 +3421,14 @@ msgstr "エントレース音"
 msgid "Entrance sounds play to everyone as you join a voice channel. They need Nitro."
 msgstr "音声チャンネルに参加した際に、すべてのユーザーに入室音が再生されます。Nitroが必要です。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer and dynamics"
+msgstr ""
+
 #: crates/yapfast-iced-kit/src/sheet.rs
 msgid "ESC"
 msgstr "Esc"
@@ -3192,6 +3440,10 @@ msgstr "エスケープして"
 #: crates/yapfast-iced/src/tag_card.rs
 msgid "Est. {}"
 msgstr "創設：{}"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Even out other people's voices"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Even out your voice"
@@ -3315,6 +3567,14 @@ msgstr "{} に保存されました。"
 msgid "EXPRESSION"
 msgstr "エクスプレッション"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Sticker"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/emoji.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/rail.rs crates/yapfast-iced/src/sidebar/rows.rs
 msgid "Favorites"
 msgstr "お気に入り"
@@ -3334,6 +3594,10 @@ msgstr "ファイル"
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "File should be APNG, JPG, PNG or GIF (512 KB max)"
 msgstr "ファイルはAPNG、JPG、PNG、またはGIFで、512KBまでです"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Filename"
+msgstr ""
 
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "Filter"
@@ -3411,6 +3675,18 @@ msgstr "ブラウザで {} をリンクを完了してください。Discord に
 msgid "Finish this server's onboarding questions to customize your channels and roles."
 msgstr "このサーバーのオンボーディング質問を完了して、チャンネルとロールをカスタマイズしてください。"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in List"
+msgstr ""
+
 #: crates/yapfast-core/src/emoji.rs
 msgid "Flags"
 msgstr "国旗"
@@ -3419,13 +3695,41 @@ msgstr "国旗"
 msgid "Flash the taskbar"
 msgstr "タスクバーをフラッシュ"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Flat"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Flute"
 msgstr "フルート"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Focus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Fold down"
 msgstr "抜き出し"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER COLOR"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER NAME"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder Settings"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Folder settings"
+msgstr ""
 
 #: crates/yapfast-iced/src/forum.rs
 msgid "Follow"
@@ -3436,7 +3740,7 @@ msgid "Follow category"
 msgstr "カテゴリーをフォロー"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Follow post"
+msgid "Follow Post"
 msgstr "投稿をフォロー"
 
 #: crates/yapfast-iced/src/settings/appearance.rs
@@ -3468,11 +3772,11 @@ msgid "Food & drink"
 msgstr "フード・ドリンク"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 1 hour"
+msgid "For 1 Hour"
 msgstr "1時間"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 15 minutes"
+msgid "For 15 Minutes"
 msgstr "15分"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -3500,7 +3804,7 @@ msgid "for {} d"
 msgstr "{} 日で"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} hours"
+msgid "For {} Hours"
 msgstr "{}時間"
 
 #: crates/yapfast-iced/src/members.rs
@@ -3512,7 +3816,7 @@ msgid "for {} min"
 msgstr "{} 分で"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} minutes"
+msgid "For {} Minutes"
 msgstr "{}分"
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/window_bar.rs
@@ -3530,6 +3834,10 @@ msgstr "転送済み"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "Frame rate"
 msgstr "フレームレート"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Frame rate limit"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Free Slots"
@@ -3731,10 +4039,6 @@ msgstr "グリューブ"
 msgid "Happening now"
 msgstr "現在開催中"
 
-#: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Hardware acceleration. Off, Yapfast draws on the processor, which uses about half the memory."
-msgstr "ハードウェアアクセラレーション。オフの場合、Yapfastはプロセッサ上で描画され、約半分のメモリを使用します。"
-
 #: crates/yapfast-iced/src/looks.rs crates/yapfast-iced/src/profile/name_style.rs
 msgid "Headbang"
 msgstr "ヘッドバンク"
@@ -3751,7 +4055,15 @@ msgstr "ヘルプ"
 msgid "here's a link "
 msgstr "ここにリンクがあります "
 
-#: crates/yapfast-iced/src/settings/pages/account.rs
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to #{} for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to the current channel for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Hidden by streamer mode"
 msgstr "ストリーミングモードで隠されています"
 
@@ -3776,7 +4088,7 @@ msgid "Hide messages from people you blocked"
 msgstr "ブロックした人のメッセージを非表示にする"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Hide muted channels"
+msgid "Hide Muted Channels"
 msgstr "通知オフのチャンネルを非表示"
 
 #: crates/yapfast-iced/src/forum.rs
@@ -3826,6 +4138,10 @@ msgstr "埋め込みをクリアするときにShiftを押したままにする�
 #: crates/yapfast-iced/src/signin.rs
 msgid "HOMESERVER"
 msgstr "HOMESERVER"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "How far apart left and right sound."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "How far the mouse wheel or touchpad moves lists and message fields."
@@ -3979,6 +4295,10 @@ msgstr "{} で音声中"
 msgid "In {}"
 msgstr "{}内"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "In-game overlay"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "INACTIVE CHANNEL"
 msgstr "休止チャンネル"
@@ -4047,6 +4367,10 @@ msgstr "インストール完了"
 msgid "Installed themes"
 msgstr "インストール済みテーマ"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Installed {}"
+msgstr ""
+
 #: src/update/install.rs
 msgid "Installers are for Windows."
 msgstr "インストーラーは Windows 用です。"
@@ -4059,7 +4383,7 @@ msgstr "連携"
 msgid "Integration"
 msgstr "連携"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Integrations"
 msgstr "連携サービス"
 
@@ -4096,11 +4420,11 @@ msgid "Invite people"
 msgstr "友達を招待"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to channel"
+msgid "Invite to Channel"
 msgstr "チャンネルに招待"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to server"
+msgid "Invite to Server"
 msgstr "サーバーに招待"
 
 #: crates/yapfast-iced/src/call/popups/mod.rs
@@ -4111,7 +4435,7 @@ msgstr "ボイスに招待"
 msgid "INVITER"
 msgstr "作成者"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "Invites"
 msgstr "招待"
 
@@ -4122,6 +4446,10 @@ msgstr "パフォーマンス設定に従って保持されます。"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
 msgstr "プロセッサの負荷はほとんどかかりません。低ビットレートでもより良好な視覚表現になります。オフまたは設定がなければ、Yapfastはプロセッサ上でエンコードします。"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It works on the raw and stereo microphone too."
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "It's quiet for now..."
@@ -4147,12 +4475,16 @@ msgstr "参加"
 msgid "Join a Server"
 msgstr "サーバーに参加"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Join a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Join and hang out."
 msgstr "加入しておしゃべりしましょう"
 
 #: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Join call"
+msgid "Join Call"
 msgstr "通話に参加"
 
 #: crates/yapfast-iced/src/account.rs
@@ -4188,8 +4520,12 @@ msgid "Join the call"
 msgstr "通話に参加する"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Join thread"
+msgid "Join Thread"
 msgstr "スレッドに参加"
+
+#: crates/yapfast-iced/src/header.rs
+msgid "Join Video Call"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Join Voice"
@@ -4312,6 +4648,10 @@ msgid "Kick {}"
 msgstr "{}を追放"
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Kick {} from Server"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Kick {}?"
 msgstr "{} を離脱しますか？"
 
@@ -4331,6 +4671,18 @@ msgstr "言語と時刻"
 msgid "Last active {}"
 msgstr "最終アクティブ日時：{}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in List"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Last ping:"
 msgstr "最近のping："
@@ -4339,16 +4691,24 @@ msgstr "最近のping："
 msgid "Last {weekday} at {time}"
 msgstr "先週の{weekday} {time}"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Later"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Leans your voice to the left or the right."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Leave '{}'"
 msgstr "「{}」から脱退"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave group"
+msgid "Leave Group"
 msgstr "グループから脱退する"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave server"
+msgid "Leave Server"
 msgstr "サーバーから脱退"
 
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/account.rs
@@ -4356,7 +4716,7 @@ msgid "Leave this account on this device."
 msgstr "このデバイス上でこのアカウントを残す"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave thread"
+msgid "Leave Thread"
 msgstr "スレッドを退出"
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
@@ -4386,6 +4746,10 @@ msgstr "Yapfastを離れます"
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Less"
 msgstr "少ない"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Less boom"
+msgstr ""
 
 #: crates/yapfast-iced/src/status.rs
 msgid "less than a minute"
@@ -4587,6 +4951,14 @@ msgstr "ローカルのみ"
 msgid "Local preview: sample data. Nothing leaves this computer."
 msgstr "ローカルプレビュー：サンプルデータ。このコンピュータから何も出ません。"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Log"
 msgstr "ログ"
@@ -4626,6 +4998,10 @@ msgstr "このプロフィールはまだ作成中のようです。メッセー
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Low"
 msgstr "低"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Low delay"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/styles.rs crates/yapfast-iced/src/settings/pages/profiles.rs
 msgid "Main Profile"
@@ -4739,23 +5115,23 @@ msgstr "すべて既読にする"
 msgid "Mark all as read?"
 msgstr "すべて既読にしますか？"
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Mark As Read"
 msgstr "既読にする"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/timeline/view.rs
 msgid "Mark as read"
 msgstr "既読にする"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mark folder as read"
+msgid "Mark Folder As Read"
 msgstr "フォルダを既読にマークする"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mark messages read on Discord"
 msgstr "Discord でメッセージを読了する"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mark Unread"
 msgstr "未読にする"
 
@@ -4766,6 +5142,18 @@ msgstr "{} をスパロールに設定"
 #: crates/yapfast-iced/src/settings/theme_page.rs
 msgid "Marketplace"
 msgstr "マーケットプレイス"
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match All"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match Some"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Match the application icon to the theme"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "MATRIX ID"
@@ -4799,7 +5187,7 @@ msgstr "中"
 msgid "Mellow Rhodes"
 msgstr "メロウ・ローズ"
 
-#: crates/yapfast-iced/src/tag_card.rs
+#: crates/yapfast-iced/src/shell.rs crates/yapfast-iced/src/tag_card.rs
 msgid "Member"
 msgstr "メンバー"
 
@@ -4867,7 +5255,7 @@ msgstr "この権限を持つメンバーはすべての権限を持ち、チャ
 msgid "Membership Permissions"
 msgstr "メンバーシップ権限"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mention"
 msgstr "メンション"
 
@@ -4910,6 +5298,10 @@ msgstr "#{} にメッセージを送信"
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Message @{}"
 msgstr "@{}へメッセージを送信"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Message Details"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Message requests"
@@ -4959,6 +5351,14 @@ msgstr "マイク強化"
 msgid "Microphone volume"
 msgstr "マイク音量"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Middle"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mobile Push Notifications"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "MODERATION"
 msgstr "管理"
@@ -4995,7 +5395,7 @@ msgstr "その他アクション"
 msgid "More channels with mentions"
 msgstr "メンション付きのチャンネルをさらに表示"
 
-#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "More Options"
 msgstr "他のオプション"
 
@@ -5035,6 +5435,10 @@ msgstr "ロールを移動"
 msgid "Move to"
 msgstr "移動先を指定"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Move to..."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs
 msgid "Move Up"
 msgstr "優先する"
@@ -5067,17 +5471,21 @@ msgstr "メール認証がされているアカウントのみ"
 msgid "Must have a verified phone on their Discord account."
 msgstr "電話認証がされているアカウントのみ"
 
-#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
+#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
 msgid "Mute"
 msgstr "ミュート"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute category"
+msgid "Mute Category"
 msgstr "カテゴリーを通知オフ"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute channel"
+msgid "Mute Channel"
 msgstr "チャンネルを通知オフ"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute folder"
@@ -5088,24 +5496,36 @@ msgid "Mute Members"
 msgstr "メンバーをミュート"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute post"
+msgid "Mute New Events"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Post"
 msgstr "投稿をミュート"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute server"
+msgid "Mute Server"
 msgstr "サーバー通知オフ"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Soundboard"
 msgstr "サウンドボードをミュート"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Stream"
 msgstr "ストリーミングをミュート"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute thread"
+msgid "Mute Thread"
 msgstr "スレッドを通知オフ"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Mute Voice"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Mute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mute, deafen or talk from any app."
@@ -5175,6 +5595,10 @@ msgstr "一切しない"
 msgid "never expires"
 msgstr "無期限"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Never Mind"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Never show"
 msgstr "表示しない"
@@ -5211,6 +5635,10 @@ msgstr "新しいメッセージ"
 msgid "New Post"
 msgstr "新しい投稿"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "New Posts Created"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "New theme"
 msgstr "新しいテーマ"
@@ -5238,6 +5666,10 @@ msgstr "{} のニックネーム"
 #: src/build_info.rs
 msgid "Nightly"
 msgstr "夜間版"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "No"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "NO ACTIVE INVITE LINKS"
@@ -5269,6 +5701,10 @@ msgstr "カメラが見つかりません。接続した後、再読み込みし
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "No cameras found. Connect one, then reopen this menu."
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Category"
 msgstr ""
 
 #: crates/yapfast-iced/src/browse_channels.rs
@@ -5306,6 +5742,10 @@ msgstr "検索に一致するお気に入りのGIFがありません。"
 #: crates/yapfast-iced/src/sidebar/rows.rs
 msgid "No Favorites yet. Right-click a Discord channel or DM to add one."
 msgstr "ファvoriteがまだありません。DiscordチャンネルまたはDMを右クリックして追加できます。"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "No friend's name matches that."
@@ -5447,6 +5887,10 @@ msgstr "一致する結果はありません"
 msgid "No roles"
 msgstr "ロールがありません"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "No roles found"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/menus.rs
 msgid "No Server Tag"
 msgstr "サーバータグなし"
@@ -5539,10 +5983,6 @@ msgstr "色指定できません"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "全メンバーが表示されていません。検索を使用して特定メンバーを探しましょう"
 
-#: crates/yapfast-iced/src/settings/pages/about.rs
-msgid "Not available yet."
-msgstr "まだ入手できません"
-
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "ステージチャンネル外です。サーバーごとの音がすべてのサーバーの音の前に来ます。選択するにはNitroが必要です。"
@@ -5615,11 +6055,11 @@ msgstr "あなたのワイリストにまだ何もありません。"
 msgid "Nothing to complete right now."
 msgstr "今すぐ完了できる項目はありません。"
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Notification Settings"
 msgstr "通知設定"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/header.rs
 msgid "Notification settings"
 msgstr "通知設定"
 
@@ -5638,6 +6078,10 @@ msgstr "通知"
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Notifications disabled"
 msgstr "通知が無効です"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Notify @everyone"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Number keys for quick reactions"
@@ -5716,6 +6160,10 @@ msgid "Off, the tray icon has its own choice."
 msgstr "オフ、トレイアイコンで設定できます。"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Off, Yapfast draws on the processor, which uses about half the memory."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Off, you join muted and unmute when you're ready."
 msgstr "オフ、準備ができたらミュート・アンミュートします。"
 
@@ -5734,6 +6182,10 @@ msgstr "オフライン"
 #: crates/yapfast-iced/src/account.rs
 msgid "Offline, sync paused"
 msgstr "オフライン（同期中止）"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Oh yeah. Pin it"
+msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Okay"
@@ -5758,6 +6210,10 @@ msgstr "ポインターを合わせたとき"
 #: crates/yapfast-iced/src/signin.rs
 msgid "On your phone, open Discord, go to Settings, tap Scan QR Code, and point the camera here. A new code replaces this one after a couple of minutes."
 msgstr "スマホでDiscordを開き、設定 > QRコードをスキャン > カメラをこちらに向けます。数分後、新しいコードに置き換えられます。"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Onboarding"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Once moderators begin moderating, you can moderate the moderation here."
@@ -5800,6 +6256,10 @@ msgid "Only you see the nickname you give a friend. Leave it empty to remove it.
 msgstr "友達にニックネームを表示します。空欄にすると削除されます。"
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Only you see this nickname. Leave it empty to remove it."
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Only you see your note, in Discord too."
 msgstr "ノートはあなただけが見ます。Discordでも同じです。"
 
@@ -5815,7 +6275,11 @@ msgstr "開く"
 msgid "Open beside"
 msgstr "開く（側面）"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Chat"
+msgstr "チャットを開く"
+
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Open chat"
 msgstr "チャットを開く"
 
@@ -5823,9 +6287,17 @@ msgstr "チャットを開く"
 msgid "Open Discord links in Yapfast"
 msgstr "Yapfast で Discord リンクを開く"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open GIF picker"
 msgstr "GIFピッカーを開く"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/components.rs
 msgid "Open in Discord"
@@ -5835,13 +6307,25 @@ msgstr "ディスコールで開く"
 msgid "Open in full view"
 msgstr "最大サイズで表示"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open in Server Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/signin.rs
 msgid "Open it again"
 msgstr "再度開く"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
 msgid "Open Link"
 msgstr "リンクを開く"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Media Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Post"
+msgstr "記事の開閉"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Open Server"
@@ -5850,6 +6334,10 @@ msgstr "サーバーを開く"
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Open Soundboard"
 msgstr "サウンドボードを開く"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open sticker picker"
@@ -5866,6 +6354,10 @@ msgstr "CMD+I を押して受信ボックスを開きます。CMD+Shift+E でト
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Open the Inbox by pressing CTRL+I, and mark your top message as read with CTRL+Shift+E."
 msgstr "CTRL+I を押して受信ボックスを開きます。CTRL+Shift+E でトップメッセージを既読にします。"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Thread"
+msgstr "テーマの開閉"
 
 #: crates/yapfast-iced/src/friends/requests.rs
 msgid "Open to read their message"
@@ -5915,6 +6407,10 @@ msgstr "出力"
 msgid "Output options"
 msgstr "出力設定"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Overlay corner"
+msgstr ""
+
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Overview"
 msgstr "概要"
@@ -5946,6 +6442,10 @@ msgstr "貼り付け"
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Paste an invite link or code to join a server you were invited to."
 msgstr "サーバーへの招待リンクまたはコードを貼り付けてください。"
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Paste as Plain Text"
+msgstr ""
 
 #: crates/yapfast-iced/src/playback.rs
 msgid "Pause"
@@ -6041,20 +6541,28 @@ msgid "Pin"
 msgstr "ピン留め"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Pin channel to top"
+msgid "Pin Channel to Top"
 msgstr "チャンネルを上部にピン留め"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
-msgid "Pin Message"
-msgstr "メッセージをピン留め"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Pin It. Pin It Good."
+msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Pin message"
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/menus.rs
+msgid "Pin Message"
 msgstr "メッセージをピン留め"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Pin Messages"
 msgstr "メッセージをピン留め"
+
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin this post?"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/channels.rs
 msgid "PINNED CHANNELS"
@@ -6200,6 +6708,10 @@ msgstr "プレビュー"
 msgid "Preview"
 msgstr "プレビュー"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Preview Camera"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Preview formatting"
 msgstr "フォーマットプレビュー"
@@ -6248,7 +6760,11 @@ msgstr "プライバシーと同期"
 msgid "Privacy Policy"
 msgstr "プライバシーポリシー"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Privacy Settings"
+msgstr "プライバシー設定"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy settings"
 msgstr "プライバシー設定"
 
@@ -6368,6 +6884,10 @@ msgstr "{0} / {1} の質問"
 msgid "Quick switcher results"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Quiet and loud friends come out at the same level."
+msgstr ""
+
 #: src/tray.rs
 msgid "Quit"
 msgstr "閉じる"
@@ -6379,6 +6899,14 @@ msgstr "システムトレイメニューから退出"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raises a quiet microphone before anything else hears it."
 msgstr "他の誰かが聞く前にマイクを静かに上げる"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises and lowers your microphone for you."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises or lowers parts of your voice, from the lows to the highs."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raw microphone"
@@ -6516,6 +7044,10 @@ msgstr "削除"
 msgid "Remove All Embeds"
 msgstr "すべての埋め込みを削除"
 
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
+msgid "Remove All Reactions"
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Remove answer"
 msgstr "回答を削除"
@@ -6532,25 +7064,25 @@ msgstr "背景を削除"
 msgid "Remove Banner"
 msgstr "バナー削除"
 
-#: crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Remove Friend"
 msgstr "フレンドを削除"
 
-#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Remove friend"
-msgstr "フレンドを削除"
-
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Remove from channel list"
+msgid "Remove from Channel List"
 msgstr "チャンネルリストから削除"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Remove from Favorites"
 msgstr "お気に入りから削除"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove From Group"
 msgstr "グループから削除"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Remove from Thread"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popout.rs
 msgid "Remove From Top"
@@ -6559,6 +7091,10 @@ msgstr "背面に表示"
 #: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Remove Icon"
 msgstr "アイコンを削除"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove it please!"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Remove Item from Home"
@@ -6576,9 +7112,25 @@ msgstr "メンバーを削除"
 msgid "Remove Reaction"
 msgstr "リアクションを削除"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Remove Reactions"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove Reactions for Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Remove role"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove timeout"
 msgstr "タイムアウトを解除"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove Timeout From {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Remove tracking from links you send"
@@ -6604,21 +7156,17 @@ msgstr "{}を削除"
 msgid "Remove {} as a friend?"
 msgstr "{} を友達から削除しますか？"
 
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Render with the GPU"
 msgstr "GPUでレンダリング"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen post"
-msgstr "記事の開閉"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen thread"
-msgstr "テーマの開閉"
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Reopen {}"
-msgstr "開く {}"
 
 #: crates/yapfast-iced/src/settings/desktop_icons.rs
 msgid "Replace"
@@ -6676,7 +7224,7 @@ msgstr "アバターをリセット"
 msgid "Reset Banner"
 msgstr "バナーをリセット"
 
-#: crates/yapfast-iced/src/settings/font.rs
+#: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/settings/font.rs
 msgid "Reset to default"
 msgstr "初期設定に戻す"
 
@@ -6687,6 +7235,10 @@ msgstr "解像度"
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "RESOLVING INVITE"
 msgstr "招待を開いています"
+
+#: crates/yapfast-iced/src/banners.rs
+msgid "Restart"
+msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Restart Yapfast"
@@ -6760,7 +7312,7 @@ msgstr "ロール／メンバー"
 msgid "ROLES"
 msgstr "ロール"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "Roles"
 msgstr "ロール"
 
@@ -6771,6 +7323,10 @@ msgstr "ロール – {}"
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "ROLES/MEMBERS"
 msgstr "ロール/メンバー"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Rumble filter"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Runs the effects Windows and your sound driver add to the microphone."
@@ -6804,6 +7360,10 @@ msgstr "付属ファイルを保存"
 msgid "Save Changes"
 msgstr "変更を保存する"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Save File"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Save game"
 msgstr "ゲームを保存"
@@ -6815,6 +7375,10 @@ msgstr "画像を保存"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Save or cancel the theme being edited first."
 msgstr "変更中のテーマを保存するか、キャンセルするかを選択してください。"
+
+#: crates/yapfast-iced/src/message/attachments.rs
+msgid "Save the file to see the rest"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Save Video"
@@ -6928,9 +7492,17 @@ msgstr "検索結果"
 msgid "Search Roles"
 msgstr "ロールを検索"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search roles"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Search settings"
 msgstr "設定を検索"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search with Google"
+msgstr ""
 
 #: crates/yapfast-iced/src/header.rs
 msgid "Search {}"
@@ -6940,7 +7512,7 @@ msgstr "{}を検索"
 msgid "Searching..."
 msgstr "検索中…"
 
-#: crates/yapfast-iced/src/search.rs
+#: crates/yapfast-iced/src/search.rs crates/yapfast-iced/src/suggest.rs
 msgid "Searching…"
 msgstr "検索中…"
 
@@ -7157,12 +7729,16 @@ msgid "Server Boosts"
 msgstr "サーバーブースト"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server deafen"
+msgid "Server Deafen"
 msgstr "サーバー側スピーカーミュート"
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Server Discovery"
 msgstr "サーバーディスカバリー"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Server Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "SERVER INVITE BACKGROUND"
@@ -7173,7 +7749,7 @@ msgid "Server Members"
 msgstr "サーバーのメンバー"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server mute"
+msgid "Server Mute"
 msgstr "サーバーミュート"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -7192,7 +7768,11 @@ msgstr "サーバーニックネーム"
 msgid "Server Profile"
 msgstr "サーバープロフィール"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Server Settings"
+msgstr "サーバー設定"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Server settings"
 msgstr "サーバー設定"
 
@@ -7215,6 +7795,14 @@ msgstr "ブーストレベル1以上に達したサーバーには、カスタ�
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/status.rs
 msgid "Set a custom status"
 msgstr "カスタムステータスの設定"
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Global Entrance Sound"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Server Entrance Sound"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Set how loud each one is, as a share of the event volume. 0% turns a sound off."
@@ -7277,7 +7865,7 @@ msgid "Show All"
 msgstr "全て表示"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Show all channels"
+msgid "Show All Channels"
 msgstr "全てのチャンネルを表示"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -7328,7 +7916,7 @@ msgstr "Discordのバーを下に表示"
 msgid "Show it"
 msgstr "表示する"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show less"
 msgstr "表示を減らす"
 
@@ -7348,11 +7936,11 @@ msgstr "メンバーリストを表示"
 msgid "Show Members"
 msgstr "メンバーの表示"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show more"
 msgstr "もっと表示"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show My Own Camera"
 msgstr "自分自身のカメラを表示"
 
@@ -7368,7 +7956,7 @@ msgstr "名前スタイルを表示"
 msgid "Show nameplates"
 msgstr "名前プレートを表示"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show Non-Video Participants"
 msgstr "ビデオ不使用の参加者を表示"
 
@@ -7403,6 +7991,10 @@ msgstr "サーバータグを表示"
 #: crates/yapfast-iced/src/profile/editor/styles.rs
 msgid "Show Styles"
 msgstr "スタイルを表示"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Show the call over your games"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Show the code"
@@ -7475,6 +8067,10 @@ msgstr "シグナル"
 #: crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Signs Yapfast out of Discord on this computer."
 msgstr "このコンピュータで Discord から Yapfast をログアウトします。"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Size"
+msgstr ""
 
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Skip"
@@ -7632,6 +8228,10 @@ msgstr "スパム — {}"
 msgid "Speak"
 msgstr "発言"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Speak Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Speaker volume"
 msgstr "スピーカー音量"
@@ -7664,6 +8264,10 @@ msgstr "Discordの長いメッセージを分割する"
 msgid "SPOILER"
 msgstr "ネタバレ"
 
+#: crates/yapfast-iced/src/speak.rs
+msgid "Spoiler"
+msgstr ""
+
 #: src/build_info.rs
 msgid "Stable"
 msgstr "ステーブル版"
@@ -7676,6 +8280,10 @@ msgstr "ステージチャンネルの権限"
 msgid "Start"
 msgstr "開始"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Start a Call"
+msgstr "通話を開始"
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Start a search with @ for people, # for text channels, ! for voice channels or * for servers."
 msgstr "@ でユーザー、# でテキストチャンネル、! で音声チャンネル、* でサーバーで検索を開始"
@@ -7684,9 +8292,9 @@ msgstr "@ でユーザー、# でテキストチャンネル、! で音声チャ
 msgid "Start Call"
 msgstr "通話を開始"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Start call"
-msgstr "通話を開始"
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Start Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "START FROM"
@@ -7753,8 +8361,16 @@ msgid "Stay On Top"
 msgstr "最前面に表示"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo balance"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Stereo microphone"
 msgstr "ステレオマイク"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo width"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "STICKER NAME"
@@ -7784,10 +8400,6 @@ msgstr "停止"
 msgid "Stop covering {}"
 msgstr "{} の隠し内容を解除"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Stop ignoring"
-msgstr "忽略を解除"
-
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Stop recording"
 msgstr "記録を中止"
@@ -7795,6 +8407,14 @@ msgstr "記録を中止"
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/dock.rs
 msgid "Stop sharing"
 msgstr "共有を停止"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Stop Speaking Message"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Streaming"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Stop testing"
@@ -7804,6 +8424,10 @@ msgstr "テストを中止"
 msgid "Stop video"
 msgstr "ビデオを停止"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Watching"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stop watching"
 msgstr "視聴を中止"
@@ -7812,13 +8436,17 @@ msgstr "視聴を中止"
 msgid "Stream"
 msgstr "配信する"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stream Quality"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stream Settings"
 msgstr "配信設定"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "Stream volume"
-msgstr "配信の音量"
+msgid "Stream Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
@@ -7869,8 +8497,12 @@ msgid "Suppress @everyone and @here"
 msgstr "@everyone および @here を抑制"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Suppress all role @mentions"
+msgid "Suppress All Role @mentions"
 msgstr "すべてのロール@mentionsを非表示にする"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Suppress Highlights"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/name_style.rs
 msgid "Surprise Me"
@@ -7895,6 +8527,10 @@ msgstr "音声チャンネルを切り替え"
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "Switch voice channel?"
 msgstr "音声チャンネルを切り替えますか？"
+
+#: crates/yapfast-iced/src/call/dm.rs
+msgid "Switch with your camera on?"
+msgstr ""
 
 #: crates/yapfast-core/src/emoji.rs
 msgid "Symbols"
@@ -7933,6 +8569,10 @@ msgid "SYSTEM MESSAGES CHANNEL"
 msgstr "システムのメッセージチャンネル"
 
 #: crates/yapfast-iced/src/forum.rs
+msgid "TAG MATCHING"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
 msgid "TAGS"
 msgstr "タグ"
 
@@ -7951,6 +8591,10 @@ msgstr "マイクから背景ノイズを除去"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Takes out tags like utm_source and fbclid, and share ids from YouTube, Spotify and X."
 msgstr "utm_sourceやfbclidなどのタグ、YouTube、Spotify、XからのシェアIDを削除"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Takes what your speakers play out of your microphone."
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Tell everyone a bit about yourself"
@@ -8069,6 +8713,10 @@ msgid "The Discord token is stored in the OS credential store."
 msgstr "Discordのトークンは、OSの認証ストアに保存されています。"
 
 #: src/update/install.rs
+msgid "The download is too large."
+msgstr ""
+
+#: src/update/install.rs
 msgid "The download of {} couldn't be verified, so it wasn't installed."
 msgstr "{} のダウンロードが検証できなかったため、インストールされませんでした。"
 
@@ -8132,6 +8780,10 @@ msgstr "追加したメッセージは、スローモードチャンネルには
 msgid "the Microsoft Store"
 msgstr "Microsoft Store"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The most frames a second Yapfast draws. Your screen's refresh rate is the ceiling."
+msgstr ""
+
 #: src/update/install.rs
 msgid "The new version didn't pass its start-up check."
 msgstr "新しいバージョンが起動チェックに通らなかったです。"
@@ -8151,6 +8803,10 @@ msgstr "日・月・年の表示順序です。"
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "the other channel"
 msgstr "他のチャンネル"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "The overlay is off."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The pictures around people's avatars."
@@ -8199,6 +8855,10 @@ msgstr "サーバーのチャンネル上のブースト進行バー"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The soft edge a theme puts round text."
 msgstr "テーマがテキストの周りに施すソフトなエッジ"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The start of a sentence plays a little faster for a moment, to catch up. It takes about 65 MB more memory in a call. Turn it off if voices stutter."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The tag and its badge beside people's names."
@@ -8424,6 +9084,10 @@ msgstr "こちらのリンクは以下へ移動します"
 msgid "This link {0}{1}."
 msgstr "このリンク {0}{1}"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "This message will be deleted in all servers following this channel. It may take some time before it’s removed from all servers."
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "This one only shows in Discord for now."
 msgstr "今はDiscordでのみ表示されます。"
@@ -8524,10 +9188,6 @@ msgstr "時刻の形式"
 msgid "Time out"
 msgstr "タイムアウト"
 
-#: crates/yapfast-iced/src/person_menu.rs
-msgid "Time out {}"
-msgstr "タイムアウト {}"
-
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Time to impress them with your taste...drop an invite link to your favorite server"
 msgstr "あなたのセンスで感服させてやりましょう...お気に入りのサーバーへの招待リンクを送信するのです"
@@ -8539,6 +9199,10 @@ msgstr "{} でタイムアウトしました"
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Timeout Members"
 msgstr "メンバーをタイムアウト"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Timeout {}"
+msgstr "タイムアウト {}"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "TITLE"
@@ -8584,6 +9248,14 @@ msgstr "{} より長すぎます"
 msgid "Toon"
 msgstr "テン"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top right"
+msgstr ""
+
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Transfer Group Ownership"
 msgstr "グループ所有権を譲渡"
@@ -8620,6 +9292,10 @@ msgstr "テラリーアイコン"
 msgid "Trending GIFs"
 msgstr "トレンドのGIF"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Triggered this message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
 msgid "Try again"
 msgstr "やり直す"
@@ -8631,6 +9307,18 @@ msgstr "新しい招待を送信してみる"
 #: crates/yapfast-iced/src/signin.rs
 msgid "Try the layout with sample conversations. Nothing leaves this computer."
 msgstr "サンプル会話でレイアウトを試してみましょう。このコンピュータからは何も出ません。"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off if your voice pumps or background noise swells between words."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off to keep the lows of your voice."
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Turn off"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Turn off camera"
@@ -8655,6 +9343,10 @@ msgstr "カメラをオン"
 #: crates/yapfast-iced/src/call/dock.rs
 msgid "Turn on noise suppression"
 msgstr "音のノイズ除去をオンにする"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Turn on Stereo microphone under Advanced."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
@@ -8728,15 +9420,27 @@ msgstr "静音解除"
 msgid "Unencrypted room. Reading only in this build."
 msgstr "暗号化されていないルーム。このバージョンでは読み取り専用です。"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Sticker"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Unfocus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow channel category"
+msgid "Unfollow Channel Category"
 msgstr "チャンネルカテゴリーをアンフォロー"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow post"
+msgid "Unfollow Post"
 msgstr "投稿をアンフォロー"
 
-#: crates/yapfast-iced/src/settings/pages/discord.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Unignore"
 msgstr "無視を解除"
 
@@ -8764,6 +9468,14 @@ msgstr "Discord リンク解除"
 msgid "Unlink {}"
 msgstr "{}のリンクを解除"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Unlock with Nitro"
 msgstr "Nitroでアンロック"
@@ -8785,28 +9497,36 @@ msgid "Unmute"
 msgstr "ミュート解除"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute category"
+msgid "Unmute Category"
 msgstr "カテゴリーを通知オン"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute channel"
+msgid "Unmute Channel"
 msgstr "チャンネルを通知オン"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Unmute folder"
 msgstr "フォルダをミュート解除"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute post"
+msgid "Unmute Post"
 msgstr "投稿をミュート解除"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute server"
+msgid "Unmute Server"
 msgstr "サーバーを通知オン"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute thread"
+msgid "Unmute Thread"
 msgstr "スレッドを通知オン"
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Unmuting"
@@ -8817,16 +9537,20 @@ msgid "Unpin"
 msgstr "ピンを外す"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unpin channel"
+msgid "Unpin Channel"
 msgstr "チャンネルのピンを外す"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/found.rs crates/yapfast-iced/src/menus.rs
 msgid "Unpin Message"
 msgstr "メッセージのピン留めを解除"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Unpin message"
-msgstr "メッセージのピン留めを解除"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "unpin message"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unpin Post"
+msgstr ""
 
 #: src/tray.rs
 msgid "Unread messages"
@@ -8948,6 +9672,10 @@ msgstr "スレッドを更新"
 msgid "Update Webhook"
 msgstr "ウェブフックを更新"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Updated to {}."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Updates"
 msgstr "更新"
@@ -9049,11 +9777,11 @@ msgid "Use Application Commands"
 msgstr "アプリコマンドを使う"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use category default"
+msgid "Use Category Default"
 msgstr "カテゴリーのデフォルト設定を使用する"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use channel default"
+msgid "Use Channel Default"
 msgstr "チャンネルのデフォルトを使用"
 
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
@@ -9093,7 +9821,7 @@ msgid "Use roles to group your server members and assign permissions."
 msgstr "ロールを活用してサーバーのメンバーをグループ分けし、権限を割り当てましょう。"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use server default"
+msgid "Use Server Default"
 msgstr "サーバーのデフォルト設定を使用する"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
@@ -9107,6 +9835,10 @@ msgstr "システムトレイにアプリアイコンを表示"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Use the system title bar"
 msgstr "システムタイトルバーを使用"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Use the Yapfast icon for themes without a matching icon."
+msgstr ""
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Use Voice Activity"
@@ -9141,8 +9873,8 @@ msgid "User Settings"
 msgstr "ユーザー設定"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "User volume"
-msgstr "ユーザーの音量"
+msgid "User Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "USERNAME"
@@ -9236,6 +9968,10 @@ msgstr "チャンネルを見る"
 msgid "View Channels"
 msgstr "チャンネルを見る"
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "View Details"
+msgstr ""
+
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "View Friend Requests"
 msgstr "フレンド申請を見る"
@@ -9248,9 +9984,25 @@ msgstr "プロフィールを全表示"
 msgid "View Full Profile"
 msgstr "プロフィール全体を表示"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "View Interaction Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "View More"
+msgstr ""
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "View on GitHub"
+msgstr ""
+
 #: crates/yapfast-iced/src/polls.rs
 msgid "View original message to interact"
 msgstr "インタラクトするにはもとのメッセージを表示してください"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "View Profile"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "View Reactions"
@@ -9292,7 +10044,7 @@ msgstr "音声"
 msgid "Voice & Video"
 msgstr "音声・ビデオ"
 
-#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Voice & Video Settings"
 msgstr "音声・ビデオ設定"
 
@@ -9364,11 +10116,15 @@ msgstr "ボットの検索結果を除外したいですか？"
 msgid "Wants to message you"
 msgstr "メッセージを送りたいと願っています"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Warm"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Watch"
 msgstr "視聴する"
 
-#: crates/yapfast-iced/src/call/popout.rs
+#: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Watch Stream"
 msgstr "配信を見る"
 
@@ -9448,9 +10204,17 @@ msgstr "質問の内容は？"
 msgid "What's happening?"
 msgstr "何が起きている？"
 
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+msgid "What's new"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "WHAT'S NEW IN {}"
 msgstr "{} での新機能"
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "What's new in {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "When a friend starts an activity — like playing a game or hanging out on voice — we'll show it here!"
@@ -9476,6 +10240,10 @@ msgstr "ユーザーをタイムアウトすると、そのユーザーはチャ
 msgid "Whenever someone mentions you it will be saved here for 7 days."
 msgstr "あなたへのメンションがここに7日間保存されます。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Where on the screen it sits."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Where would you like to go?"
 msgstr "どこに行きたいですか？"
@@ -9499,6 +10267,14 @@ msgstr "Yapfastがフォーカスされているとき"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Whispers and shouts still come through as they are."
 msgstr "ワイプとシャウトはそのまま届きます。"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Who's in your call and who's speaking, in a corner of the screen."
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Widget"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Window"
@@ -9648,9 +10424,21 @@ msgstr "Yapfastの音声処理は1チャンネルを認識するため、ステ�
 msgid "Year-Month-Day"
 msgstr "年-月-日"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes, end the event"
+msgstr ""
+
 #: crates/yapfast-core/src/clock.rs
 msgid "Yesterday at {time}"
 msgstr "昨日 {time}"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You are about to start this event"
+msgstr ""
 
 #: crates/yapfast-iced/src/uploads.rs
 msgid "You can add comments before uploading."
@@ -9737,6 +10525,10 @@ msgstr "あなたは誰もBANしていないようです...\nしかし必要に�
 msgid "You haven't blocked anyone."
 msgstr "誰もブロックしていません。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "You hear each other sooner, for more work for your processor."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You installed Yapfast with {}, so update it there."
 msgstr "{} でYapfastをインストールしたため、その場所で更新してください。"
@@ -9776,6 +10568,10 @@ msgstr "招待を送信しましたが"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You skipped {}. We'll tell you about the next one."
 msgstr "{} をスキップしました。次回の更新について通知します。"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You sure you want to remove this pinned message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "You will no longer be able to access features of the \"{}\" connection on your Discord account. You will also be removed from servers that require it."
@@ -10283,6 +11079,14 @@ msgstr "{} 人"
 #: crates/yapfast-iced/src/message/reaction_chips.rs
 msgid "{} people"
 msgstr "{} 人"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} replied to {} {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} said {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "{} The channel stays here when empty."

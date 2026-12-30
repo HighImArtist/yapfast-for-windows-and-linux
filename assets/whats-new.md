@@ -1,3 +1,21 @@
+## 0.5.1-5
+
+### Right-click menus like Discord's
+
+- The right-click menus now have Discord's rows, in Discord's order and with Discord's words. The look stays Yapfast's own, and the extra rows Yapfast had are still there, at the bottom.
+- This goes for messages, people, channels, categories, threads, forum posts, servers, folders, roles, events, pictures, links, emojis, stickers, GIFs, sounds and calls.
+- A row only shows when you're allowed to do it, as in Discord.
+
+### New in those menus
+
+- Mark a channel or a conversation as unread.
+- Move a channel, a category, a server or a folder without dragging it.
+- Lock, close, pin and search a thread or forum post, and take someone out of it.
+- Right-click an @name, an @role or a #channel in a message for its own menu.
+- Search with Google, remove all reactions, or have a message read out loud.
+- Search results and pinned messages have a menu too. Pinning and deleting ask first, and holding Shift skips the question.
+- In a call, or in the list of people in a voice channel, a right-click on someone shows their whole menu: their volume, Roles if you may give them, Move to, Kick and the rest.
+
 ## 0.5.1-4
 
 ### GIFs show faster

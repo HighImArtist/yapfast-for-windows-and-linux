@@ -1038,6 +1038,30 @@ fn dm_room(snapshot: &Snapshot, dm: &Conversation, premium: u8, me: &str) -> Cha
     }
 }
 
+/// Whether `me` may start, end and cancel a server's event: with Manage
+/// Events, or Create Events for one's own, in the channel it's in.
+#[cfg(feature = "discord")]
+fn manages_event(
+    server: &MarkedServer,
+    event: &yapfast_discord::ready::ScheduledEvent,
+    me: &str,
+) -> bool {
+    use yapfast_discord::ready::permission::{CREATE_EVENTS, MANAGE_EVENTS};
+    let roles = &server.marks.roles;
+    let channel = event.channel.as_deref().and_then(|id| {
+        server
+            .server
+            .voice_channels
+            .iter()
+            .find(|channel| channel.id == id)
+    });
+    let may = match channel {
+        Some(channel) => server.channel_permissions(channel, me, roles),
+        None => server.server_permissions(me, roles),
+    };
+    may & MANAGE_EVENTS != 0 || (may & CREATE_EVENTS != 0 && event.creator.as_deref() == Some(me))
+}
+
 /// A server's channels to list, in Discord's order, and the server.
 #[cfg(feature = "discord")]
 fn server_rooms(
@@ -1307,6 +1331,19 @@ fn server_rooms(
                 location: event.location.clone(),
                 active: event.status == 2,
                 interested: event.interested,
+                end: event
+                    .end
+                    .as_deref()
+                    .and_then(yapfast_discord::message::iso_ms)
+                    .and_then(|ms| i64::try_from(ms / 1000).ok()),
+                about: event.about.clone(),
+                room: event
+                    .channel
+                    .as_ref()
+                    .map(|channel| room_id(&server.id, channel)),
+                stage: event.stage,
+                rule: event.rule.clone(),
+                manages: manages_event(server, event, me),
             })
             .collect(),
     };

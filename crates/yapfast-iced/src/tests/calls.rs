@@ -1182,7 +1182,7 @@ fn the_dock_lists_whos_in_the_call_once_turned_on_and_opens_their_menu() {
     interact(&mut app, |ui| super::right_click(ui, "Bobbington"));
     let menu = app.win.menu.as_ref().expect("Bob's menu");
     assert_eq!(menu.voice.as_ref(), Some(&(room, "bob".to_owned())));
-    assert!(shows(&app, "User volume"));
+    assert!(shows(&app, "User Volume"));
     // Nine others: the first eight, and how many more (this account
     // isn't counted).
     super::change(&mut app, |state| {
@@ -1228,19 +1228,38 @@ fn someones_tile_right_clicked_sets_their_volume_and_keeps_it() {
         bob.local = false;
         state.voice.participants.push(bob);
     });
-    // One's own tile has nothing to set in the preview.
-    let you = app.client.state().voice.participants[0].person.clone();
+    // One's own entry has nothing to set in the preview; its tile's short
+    // menu has what this account sends.
+    let you = app.client.state().voice.participants[0].clone();
     let _ = crate::call::update(
         &mut app,
-        Event::Person(room.clone(), you, Point::new(400.0, 300.0)),
+        Event::Person(room.clone(), you.person.clone(), Point::new(400.0, 300.0)),
     );
     assert!(app.win.menu.is_none());
+    let tile = crate::call::stage::Focus::Person(you.id.clone());
+    let _ = crate::call::update(&mut app, Event::TileMore(room.clone(), you.id, tile));
+    let rows = &app.win.menu.as_ref().expect("one's own menu").rows;
+    assert_eq!(
+        rows.iter()
+            .map(|row| row.label.as_ref())
+            .collect::<Vec<_>>(),
+        [
+            "Show My Own Camera",
+            "Voice & Video Settings",
+            "Pop Out User"
+        ]
+    );
+    assert_eq!(rows[0].check, crate::controls::Check::Box(true));
+    let _ = app.update(crate::app::Message::Menu(crate::menus::Event::Choose(0)));
+    assert!(app.call.hide_own_camera);
+    let _ = app.update(crate::app::Message::Menu(crate::menus::Event::Choose(0)));
+    assert!(!app.call.hide_own_camera);
     let _ = crate::call::update(
         &mut app,
         Event::Person(room, "bob".into(), Point::new(400.0, 300.0)),
     );
-    assert!(shows(&app, "User volume"));
-    assert!(!shows(&app, "Stream volume"), "Bob isn't streaming");
+    assert!(shows(&app, "User Volume"));
+    assert!(!shows(&app, "Stream Volume"), "Bob isn't streaming");
     let gain = || yapfast_core::volume::get(yapfast_core::volume::Kind::Voice, "bob");
     let _ = crate::call::update(&mut app, Event::Volume(Kind::Voice, 50, false));
     let halved = gain();
@@ -1286,9 +1305,9 @@ fn a_watched_streams_menu_mutes_its_audio_and_remembers_it() {
         );
     };
     open(&mut app);
-    assert!(shows(&app, "Stream volume"));
-    assert!(shows(&app, "Watch stream"));
-    assert!(!shows(&app, "Mute Stream"), "not watching yet");
+    assert!(shows(&app, "Stream Volume"));
+    assert!(shows(&app, "Watch Stream"));
+    assert!(!shows(&app, "Mute"), "not watching yet");
     app.win.menu = None;
     super::change(&mut app, |state| {
         state.voice.watching.push(voice::Watching {
@@ -1301,7 +1320,7 @@ fn a_watched_streams_menu_mutes_its_audio_and_remembers_it() {
     });
     let click = |app: &mut App| {
         interact(app, |ui| {
-            ui.click("Mute Stream").expect("stream mute");
+            ui.click("Mute").expect("stream mute");
         });
     };
     let saved = || {
@@ -1316,15 +1335,18 @@ fn a_watched_streams_menu_mutes_its_audio_and_remembers_it() {
             .map(|row| row.label.as_ref())
             .collect::<Vec<_>>(),
         [
-            "Stop watching",
+            "Stop Watching",
+            "Mute",
+            "Stream Volume",
             "Pop Out Stream",
-            "Stream volume",
-            "Mute Stream",
-            "User volume",
+            "User Volume",
             "Mute Voice"
         ]
     );
-    assert!(rows[2].separated && rows[4].separated);
+    assert_eq!(
+        rows.iter().map(|row| row.separated).collect::<Vec<_>>(),
+        [false, false, true, true, true, false]
+    );
     // The stream slider takes the arrow keys without closing the menu.
     use iced::keyboard::{Key, key::Named};
     for key in [
@@ -1349,11 +1371,7 @@ fn a_watched_streams_menu_mutes_its_audio_and_remembers_it() {
     assert!(saved().contains("stream-guest"));
     open(&mut app);
     let menu = app.win.menu.as_ref().unwrap();
-    let row = menu
-        .rows
-        .iter()
-        .find(|row| row.label == "Mute Stream")
-        .unwrap();
+    let row = menu.rows.iter().find(|row| row.label == "Mute").unwrap();
     assert_eq!(row.check, Check::Box(true));
     click(&mut app);
     assert!(!volume::muted(Kind::Stream, "stream-guest"));
@@ -2157,7 +2175,8 @@ fn stream_audio_can_change_while_sharing_without_picking_a_new_source() {
 }
 
 #[test]
-fn the_voice_menu_keeps_moderation_in_reach_and_places_the_slider_by_mute() {
+fn a_tiles_short_menu_has_discords_rows_with_the_rest_under_more_options() {
+    use crate::call::stage::Focus;
     use yapfast_core::application::member_server;
     let (mut app, _folder) = preview();
     app.client.app = member_server(&["30"]);
@@ -2166,7 +2185,7 @@ fn the_voice_menu_keeps_moderation_in_reach_and_places_the_slider_by_mute() {
     let lounge = "discord:10:12";
     let _ = crate::call::update(
         &mut app,
-        Event::Person(lounge.into(), "4".into(), Point::new(400.0, 300.0)),
+        Event::TileMore(lounge.into(), "4".into(), Focus::Person("4".into())),
     );
     let menu = app.win.menu.as_ref().expect("Dave's voice menu");
     assert_eq!(
@@ -2175,30 +2194,201 @@ fn the_voice_menu_keeps_moderation_in_reach_and_places_the_slider_by_mute() {
             .map(|row| row.label.as_ref())
             .collect::<Vec<_>>(),
         [
-            "Profile",
+            "View Profile",
             "Message",
-            "User volume",
+            "User Volume",
             "Mute",
             "Mute Soundboard",
             "Disable Video",
-            "Move to",
-            "Server mute",
-            "Server deafen",
-            "Disconnect",
-            "Copy ID"
+            "More Options",
+            "Pop Out User",
+            "Move to"
         ]
     );
-    assert!(menu.rows[7].separated);
+    let lines = |rows: &[crate::menus::MenuRow]| {
+        rows.iter()
+            .enumerate()
+            .filter(|(_, row)| row.separated)
+            .map(|(index, _)| index)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines(&menu.rows), [2, 6, 7]);
+    let more = &menu.rows[6].submenu;
+    assert_eq!(
+        more.iter()
+            .map(|row| row.label.as_ref())
+            .collect::<Vec<_>>(),
+        [
+            "Ignore",
+            "Block",
+            "Server Mute",
+            "Server Deafen",
+            "Disconnect",
+            "Timeout Dave",
+            "Kick Dave",
+            "Ban Dave",
+            "Copy User ID"
+        ]
+    );
+    assert_eq!(lines(more), [2, 8]);
     assert!(
-        menu.rows[7..10]
+        more[1..8]
             .iter()
             .all(|row| row.danger && row.submenu.is_empty())
     );
     assert!(
         menu.rows
             .iter()
+            .chain(more)
             .all(|row| row.icon.is_some() || matches!(row.act, crate::menus::MenuAct::Volume(..)))
     );
+}
+
+#[test]
+fn a_right_click_in_a_call_has_the_whole_member_menu_with_the_calls_rows() {
+    use crate::call::stage::Focus;
+    use yapfast_core::application::member_server;
+    let (mut app, _folder) = preview();
+    app.client.app = member_server(&["30"]);
+    app.layout.developer_mode = true;
+    let _ = app.sync();
+    let lounge = "discord:10:12";
+    let menu = |app: &App| -> Vec<Vec<String>> {
+        let menu = app.win.menu.as_ref().expect("Dave's menu");
+        assert_eq!(menu.voice, Some((lounge.to_owned(), "4".to_owned())));
+        let mut groups: Vec<Vec<String>> = Vec::new();
+        for row in &menu.rows {
+            if groups.is_empty() || row.separated {
+                groups.push(Vec::new());
+            }
+            groups.last_mut().unwrap().push(row.label.to_string());
+        }
+        groups
+    };
+    // From the channel list.
+    let _ = crate::call::update(
+        &mut app,
+        Event::Person(lounge.into(), "4".into(), Point::new(400.0, 300.0)),
+    );
+    let listed = menu(&app);
+    assert_eq!(
+        listed,
+        [
+            vec![
+                "Profile",
+                "Mention",
+                "Message",
+                "Start a Call",
+                "Add Note",
+                "Add Friend Nickname"
+            ],
+            vec!["User Volume"],
+            vec![
+                "Mute",
+                "Mute Soundboard",
+                "Disable Video",
+                "Change Nickname",
+                "Remove Friend",
+                "Ignore",
+                "Block"
+            ],
+            vec!["Roles", "Move to"],
+            vec![
+                "Server Mute",
+                "Server Deafen",
+                "Disconnect",
+                "Timeout Dave",
+                "Kick Dave",
+                "Ban Dave"
+            ],
+            vec!["Copy User ID"],
+            // Yapfast's own, kept on this device.
+            vec!["Add nickname"]
+        ]
+    );
+    // From their tile: no one to mention there, and the stage's own rows.
+    let _ = crate::call::update(
+        &mut app,
+        Event::TileMenu(
+            lounge.into(),
+            "4".into(),
+            Focus::Person("4".into()),
+            Point::new(400.0, 300.0),
+        ),
+    );
+    let tile = menu(&app);
+    assert_eq!(
+        tile[0],
+        [
+            "Profile",
+            "Message",
+            "Start a Call",
+            "Add Note",
+            "Add Friend Nickname"
+        ]
+    );
+    assert_eq!(tile[4], ["Pop Out User", "Show Non-Video Participants"]);
+    assert_eq!(tile[5], listed[4]);
+    let non_video = app
+        .win
+        .menu
+        .as_ref()
+        .unwrap()
+        .rows
+        .iter()
+        .position(|row| row.label == "Show Non-Video Participants")
+        .unwrap();
+    let _ = app.update(crate::app::Message::Menu(crate::menus::Event::Choose(
+        non_video,
+    )));
+    assert!(app.call.hide_non_video);
+}
+
+#[test]
+fn more_options_moderates_someone_in_the_calls_own_server() {
+    use crate::{app::Message, menus::Event as MenuEvent};
+    use yapfast_core::application::{PersonAsk, member_server};
+    // Kick and Ban as well, over someone below this account.
+    let (mut app, _folder) = preview();
+    app.client.app = member_server(&["30"]);
+    let _ = app.sync();
+    let lounge = "discord:10:12";
+    let more = |app: &mut App| {
+        let tile = crate::call::stage::Focus::Person("4".into());
+        let _ = crate::call::update(app, Event::TileMore(lounge.into(), "4".into(), tile));
+        let menu = app.win.menu.as_mut().expect("Dave's voice menu");
+        let row = menu
+            .rows
+            .iter()
+            .position(|row| row.label == "More Options")
+            .expect("More Options");
+        menu.sub = Some(row);
+        menu.rows[row].submenu.clone()
+    };
+    let at = |rows: &[crate::menus::MenuRow], label: &str| {
+        rows.iter()
+            .position(|row| row.label == label)
+            .unwrap_or_else(|| panic!("{label}"))
+    };
+    let rows = more(&mut app);
+    // Blocking asks first, and knows them from the call alone.
+    let _ = app.update(Message::Menu(MenuEvent::SubChoose(at(&rows, "Block"))));
+    let dialog = app
+        .client
+        .state()
+        .person_dialog
+        .clone()
+        .expect("the block dialog");
+    assert_eq!((dialog.user.as_str(), dialog.ask), ("4", PersonAsk::Block));
+    // The server's switches stay open, with their new state: the server
+    // muted Dave.
+    let rows = more(&mut app);
+    let mute = at(&rows, "Server Mute");
+    assert_eq!(rows[mute].check, crate::controls::Check::Box(true));
+    let _ = app.update(Message::Menu(MenuEvent::SubChoose(mute)));
+    let menu = app.win.menu.as_ref().expect("the menu stays");
+    let row = &menu.rows[menu.sub.expect("its list")].submenu[mute];
+    assert_eq!(row.check, crate::controls::Check::Box(false));
 }
 
 #[test]
@@ -2560,9 +2750,13 @@ fn the_own_stream_preview_follows_its_tile_and_the_corner() {
         Event::PopoutMenu(id, room, user, Point::new(40.0, 40.0)),
     );
     let rows = &app.win.menu.as_ref().unwrap().rows;
-    assert_eq!(rows[0].label, "Show My Screen Share");
-    assert_eq!(rows[0].check, crate::controls::Check::Box(true));
-    let _ = app.update(Message::Menu(crate::menus::Event::Choose(0)));
+    assert_eq!(rows[0].label, "Stop Streaming");
+    let show = rows
+        .iter()
+        .position(|row| row.label == "Show My Screen Share")
+        .unwrap();
+    assert_eq!(rows[show].check, crate::controls::Check::Box(true));
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(show)));
     assert!(!app.video.looks_at(OWN_SCREEN));
     assert_eq!(app.call.popouts[0].id, id);
     assert!(app.client.state().voice.sharing.is_some());
@@ -2746,7 +2940,7 @@ fn a_tile_popped_out_shows_alone_in_its_window_and_returns_to_the_call() {
             .iter()
             .all(|row| row.act != crate::menus::MenuAct::PopOut)
     );
-    assert!(!shows(&app, "User volume"), "not in Yapfast's window");
+    assert!(!shows(&app, "User Volume"), "not in Yapfast's window");
     let _ = crate::call::update(&mut app, Event::PopoutOnTop(id));
     assert!(app.call.popouts[0].on_top);
 
@@ -2831,9 +3025,9 @@ fn a_stream_popped_out_takes_its_frames_and_zooms_on_its_own() {
         Event::PopoutMenu(id, room, "preview-ana".into(), Point::new(40.0, 40.0)),
     );
     let rows = &app.win.menu.as_ref().expect("stream menu").rows;
-    assert_eq!(rows[0].label, "Stop watching");
-    assert_eq!(rows[1].label, "Stream volume");
-    assert_eq!(rows[2].label, "Mute Stream");
+    assert_eq!(rows[0].label, "Stop Watching");
+    assert_eq!(rows[1].label, "Mute");
+    assert_eq!(rows[2].label, "Stream Volume");
     app.win.menu = None;
     assert_eq!(ana(&app), None, "no tile in the call shows it");
     assert!(

@@ -47,6 +47,8 @@ const FORWARD: u64 = 1;
 /// The key of `authorizing_integration_owners` for an app installed on a
 /// user's account rather than in a server.
 const USER_INSTALL: &str = "1";
+/// And for one installed in a server.
+const SERVER_INSTALL: &str = "0";
 
 /// The message flag that hides its embeds.
 pub const SUPPRESS_EMBEDS: u64 = 1 << 2;
@@ -275,6 +277,12 @@ pub struct Interaction {
     pub target_message_id: Option<String>,
     /// The message whose button or menu was used.
     pub interacted_message_id: Option<String>,
+    /// Where the app is installed that answered: the server, or whose
+    /// account, by id.
+    #[serde(default)]
+    pub server: Option<String>,
+    #[serde(default)]
+    pub installer: Option<String>,
 }
 
 /// An application command's `command_type`: a slash command.
@@ -321,6 +329,8 @@ impl Interaction {
             }),
             target_message_id: id(&used["target_message_id"]),
             interacted_message_id: id(&used["interacted_message_id"]),
+            server: id(&metadata["authorizing_integration_owners"][SERVER_INSTALL]),
+            installer: id(&metadata["authorizing_integration_owners"][USER_INSTALL]),
         })
     }
 }

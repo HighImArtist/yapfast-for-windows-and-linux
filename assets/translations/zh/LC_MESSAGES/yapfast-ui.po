@@ -321,6 +321,10 @@ msgstr "为每位成员提升 Discord 服务器的宝石"
 msgid "A light line along the top and left, and a soft shadow inside the edges, as themes' glass has."
 msgstr "顶部和左侧的浅线，以及边缘内的柔和阴影，如同主题中的玻璃效果。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A limiter keeps the loudest from clipping."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "A mention"
 msgstr "提及"
@@ -369,6 +373,10 @@ msgstr "已消失的声音"
 msgid "A theme's fade or dissolve when you change channel or server, at Full."
 msgstr "切换频道或服务器时主题的淡出或溶解效果，全屏"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A window of the desktop's own, above fullscreen games, that takes no clicks. Nothing is added to the game."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "About"
 msgstr "关于"
@@ -389,12 +397,8 @@ msgstr "颜色选择器"
 msgid "Accept"
 msgstr "接受"
 
-#: crates/yapfast-iced/src/profile/look.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Accept Friend Request"
-msgstr "接受好友请求"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Accept friend request"
 msgstr "接受好友请求"
 
 #: crates/yapfast-iced/src/timeline/view.rs
@@ -501,16 +505,12 @@ msgstr "添加机器人"
 msgid "Add date"
 msgstr "添加日期"
 
-#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Add Friend"
 msgstr "添加好友"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend"
-msgstr "添加好友"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend nickname"
+msgid "Add Friend Nickname"
 msgstr "添加好友昵称"
 
 #: crates/yapfast-iced/src/header.rs
@@ -537,21 +537,33 @@ msgstr "添加成员"
 msgid "Add members"
 msgstr "添加成员"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Add nickname"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add note"
+msgid "Add Note"
 msgstr "添加备注"
 
 #: crates/yapfast-iced/src/profile/editor/card.rs
 msgid "Add pronouns"
 msgstr "添加人称代词"
 
-#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Add Reaction"
+msgstr "添加反应"
+
+#: crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Add reaction"
 msgstr "添加反应"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Add Reactions"
 msgstr "添加反应"
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Add role"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "Add someone with their Discord username."
@@ -562,20 +574,36 @@ msgid "Add tags"
 msgstr "添加标签"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add to channel list"
+msgid "Add to Calendar"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Channel List"
 msgstr "添加至频道列表"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Add to Favorites"
 msgstr "添加到收藏"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Google Calendar"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Add to Group"
 msgstr "添加至群组"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Outlook"
+msgstr ""
+
 #: crates/yapfast-iced/src/link_dialogs.rs
 msgid "ADD TO SERVER"
 msgstr "添加至服务器"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Yahoo"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Add up to {} custom emojis that anyone can use in this server. Animated GIF emojis may be used by members with Discord Nitro. Emoji names must be at least 2 characters long and can only contain alphanumeric characters and underscores. Emoji must be under 256 KB in size."
@@ -653,12 +681,8 @@ msgstr "所有操作"
 msgid "All Friends"
 msgstr "所有好友"
 
-#: crates/yapfast-iced/src/server_settings/profile.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "All Messages"
-msgstr "所有消息"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "All messages"
 msgstr "所有消息"
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
@@ -1229,6 +1253,10 @@ msgstr "总是"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "角色图标在提升至1级时解锁动画。"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "An update is ready."
+msgstr ""
+
 #: crates/yapfast-iced/src/sidebar/voice.rs
 msgid "and {} more"
 msgstr "以及 {} 个更多"
@@ -1269,6 +1297,10 @@ msgstr "动画服务器横幅"
 msgid "Animated server icon"
 msgstr "动画服务器图标"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Another post is pinned already. Pinning this one unpins it."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "ANSWERS"
 msgstr "回答"
@@ -1276,6 +1308,10 @@ msgstr "回答"
 #: crates/yapfast-iced/src/thread.rs
 msgid "Any changes you made will be lost if you exit now."
 msgstr "若现在退出，您所做的任何更改都将丢失。"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Anyone can invite"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Anyone with your token can use your account. Paste it only here, and never share it."
@@ -1337,6 +1373,10 @@ msgstr "可使用您 Discord 账户的应用和机器人"
 msgid "Apps Permissions"
 msgstr "APP 权限"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to cancel this event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/mod.rs
 msgid "Are you sure you want to delete the {} role? This action cannot be undone."
 msgstr "确定要删除 {} 角色吗？此操作无法撤销。"
@@ -1357,6 +1397,10 @@ msgstr "确认要删除 {} 吗？此操作无法撤销。"
 msgid "Are you sure you want to delete {}? This cannot be undone."
 msgstr "确定要删除{}吗？此操作无法撤销。"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to end the event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/thread.rs
 msgid "Are you sure you want to go?"
 msgstr "您确定要离开吗？"
@@ -1368,6 +1412,14 @@ msgstr "确定要退出{}吗？除非被重新邀请，否则无法重新加入�
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Are you sure you want to leave {}? You won't be able to rejoin this server unless you are re-invited."
 msgstr "你确定要离开 {} 吗？除非被重新邀请，否则无法重新加入该服务器。"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all of the reactions for this emoji from this message?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all reactions from this message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Are you sure?"
@@ -1417,6 +1469,10 @@ msgstr "自动模式使用系统时间格式。"
 msgid "Automatic"
 msgstr "自动"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Automatic gain control"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Automatically move members to this channel and mute them when they have been idle for longer than the inactive timeout. This does not affect browsers."
 msgstr "自动把 不活跃的成员挪到此频道并将他们静音。此功能不会影响到浏览器端。"
@@ -1424,6 +1480,10 @@ msgstr "自动把 不活跃的成员挪到此频道并将他们静音。此功�
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Automatically open Yapfast when your computer starts up"
 msgstr "计算机启动时自动打开 Yapfast"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "AutoMod"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "AutoMod Block Message"
@@ -1484,6 +1544,10 @@ msgstr "封锁原因"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}"
 msgstr "封锁{}"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Ban {} from Server"
+msgstr ""
 
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}?"
@@ -1621,6 +1685,18 @@ msgstr "机器人"
 msgid "Bot Invite"
 msgstr "机器人邀请"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom right"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Brings your quiet and loud moments closer together."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Browse"
 msgstr "浏览"
@@ -1705,21 +1781,33 @@ msgstr "取消"
 msgid "cancel"
 msgstr "取消"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel all Events"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Cancel AutoMod Rule"
 msgstr "取消 AutoMod 规则"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Cancel Event"
 msgstr "取消活动"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel Event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Cancel friend request"
+msgid "Cancel Friend Request"
 msgstr "取消好友请求"
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cancel reply"
 msgstr "取消回复"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Canceling this event will also cancel all events in this series."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Cards for links, videos and bots under messages. Linked pictures still show."
@@ -1728,6 +1816,10 @@ msgstr "消息中的链接、视频和机器人卡片。关联图片仍会显示
 #: crates/yapfast-iced-kit/src/form.rs
 msgid "Careful — you have unsaved changes!"
 msgstr "注意！您尚未保存更改！"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "category"
@@ -1758,15 +1850,15 @@ msgid "Change Display Name Style"
 msgstr "更改昵称样式"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Change friend nickname"
+msgid "Change Friend Nickname"
 msgstr "更改好友昵称"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
-msgid "Change Nickname"
-msgstr "修改昵称"
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Change local nickname"
+msgstr ""
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Change nickname"
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Change Nickname"
 msgstr "修改昵称"
 
 #: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/profile.rs
@@ -1981,6 +2073,10 @@ msgstr "清空搜索"
 msgid "Clear status"
 msgstr "清除状态"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Clear voice"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/stickers.rs
 msgid "Click a sticker to send it."
 msgstr "点击贴纸发送"
@@ -2009,12 +2105,12 @@ msgstr "点击查看最新动态"
 msgid "Clicks, hovers, menus and send. Only while Yapfast is in front, never in Do Not Disturb."
 msgstr "点击、悬停、菜单和发送。仅在Yapfast处于前台时有效，不会在勿扰模式下生效"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced-kit/src/dialog.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced/src/whats_new.rs crates/yapfast-iced-kit/src/dialog.rs
 msgid "Close"
 msgstr "关闭"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close all folders"
+msgid "Close All Folders"
 msgstr "关闭所有文件夹"
 
 #: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/rows.rs
@@ -2022,7 +2118,7 @@ msgid "Close DM"
 msgstr "关闭私信"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close post"
+msgid "Close Post"
 msgstr "关闭帖子"
 
 #: crates/yapfast-iced/src/search.rs
@@ -2033,7 +2129,11 @@ msgstr "关闭搜索"
 msgid "Close Settings"
 msgstr "关闭设置"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/thread.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Close Thread"
+msgstr "关闭子区"
+
+#: crates/yapfast-iced/src/thread.rs
 msgid "Close thread"
 msgstr "关闭子区"
 
@@ -2041,7 +2141,7 @@ msgstr "关闭子区"
 msgid "Close to tray"
 msgstr "靠近托盘"
 
-#: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced-kit/src/sheet.rs
+#: crates/yapfast-iced-kit/src/sheet.rs
 msgid "Close {}"
 msgstr "关闭 {}"
 
@@ -2052,6 +2152,14 @@ msgstr "关闭窗口后，Yapfast将持续在系统托盘中运行，保持通�
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Collapse"
 msgstr "折叠"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse All Categories"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Collapse long messages"
@@ -2073,6 +2181,18 @@ msgstr "颜色和效果在服务器中不会显示，且在 Discord 中可能显
 msgid "Colours, fonts, shapes and spacing only: no theme animation, effect or motion."
 msgstr "颜色、字体、形状和间距：不包含主题动画、特效或运动"
 
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "COMMUNITY"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Community"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Community Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Compact"
 msgstr "紧凑"
@@ -2084,6 +2204,10 @@ msgstr "紧凑模式将每条消息置于一行：时间、用户名和文本。
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Complete"
 msgstr "完成"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Compressor"
+msgstr ""
 
 #: crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs
 msgid "Confirm"
@@ -2153,29 +2277,61 @@ msgstr "已复制"
 msgid "Copied the theme to the clipboard."
 msgstr "已将主题复制到剪贴板。"
 
-#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Copy"
 msgstr "复制"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Copy Attachment ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Category ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Channel ID"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Copy diagnostics"
 msgstr "复制诊断信息"
 
+#: crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy ID"
-msgstr "复制 ID"
+msgid "Copy Event ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Event Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Copy Image"
 msgstr "复制图片"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Link"
 msgstr "复制链接"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy link"
-msgstr "复制链接"
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Media Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "Copy Message ID"
@@ -2185,19 +2341,47 @@ msgstr "复制消息 ID"
 msgid "Copy Message Link"
 msgstr "复制消息链接"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Copy selection"
-msgstr "复制选中内容"
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+msgid "Copy Role ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Banner Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Icon Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Copy Sound ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Copy text"
+msgid "Copy Text"
 msgstr "复制文字"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy thread ID"
+msgid "Copy Thread ID"
 msgstr "复制子区 ID"
 
-#: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
 msgid "Copy User ID"
 msgstr "复制用户 ID"
 
@@ -2257,6 +2441,10 @@ msgstr "无法读取所选文件。{}"
 msgid "Couldn't remove the sound. {}"
 msgstr "无法移除音效。{}"
 
+#: crates/yapfast-iced/src/app/mod.rs
+msgid "Couldn't save the file: {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Couldn't save the sound. {}"
 msgstr "无法保存音效。{}"
@@ -2264,6 +2452,10 @@ msgstr "无法保存音效。{}"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Couldn't save the theme file: {}"
 msgstr "无法保存主题文件：{}"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "Couldn't speak the message: {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Couldn't update: {}"
@@ -2289,6 +2481,10 @@ msgstr "创建一个投票"
 msgid "Create a Server"
 msgstr "创建服务器"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Create a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Create a theme"
 msgstr "创建主题"
@@ -2302,14 +2498,14 @@ msgid "Create AutoMod Rule"
 msgstr "创建 AutoMod 规则"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create category"
+msgid "Create Category"
 msgstr "创建类别"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Create Channel"
 msgstr "创建频道"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create channel"
 msgstr "创建频道"
 
@@ -2394,7 +2590,7 @@ msgid "Create Sticker"
 msgstr "创建贴纸"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create text channel"
+msgid "Create Text Channel"
 msgstr "创建文字频道"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/thread.rs
@@ -2402,7 +2598,7 @@ msgid "Create Thread"
 msgstr "创建子区"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create voice channel"
+msgid "Create Voice Channel"
 msgstr "创建语音频道"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2429,6 +2625,10 @@ msgstr "创建中..."
 msgid "Credentials are stored in the OS credential store."
 msgstr "凭据存储在操作系统凭据存储中。"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Crisp"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Current activity"
 msgstr "当前动态"
@@ -2441,13 +2641,17 @@ msgstr "当前密码"
 msgid "Current: {}"
 msgstr "当前：{}"
 
-#: crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/settings/pages/sounds.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Custom"
 msgstr "自定义"
 
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Custom games"
 msgstr "自定义游戏"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Custom Invite Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/boosts.rs
 msgid "Custom invite link"
@@ -2496,6 +2700,10 @@ msgstr "自定义您的服务器"
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cut"
 msgstr "剪切"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Cuts what's below your voice, such as desk thumps and fans."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Dark"
@@ -2553,6 +2761,10 @@ msgstr "正在取消授权..."
 msgid "Decline"
 msgstr "拒绝"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Deep"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "DeepFilterNet"
 msgstr "DeepFilterNet"
@@ -2593,20 +2805,12 @@ msgstr "删除"
 msgid "Delete '{}'"
 msgstr "删除 '{}'"
 
-#: crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Category"
 msgstr "删除类别"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete category"
-msgstr "删除类别"
-
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Channel"
-msgstr "删除频道"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete channel"
 msgstr "删除频道"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2621,6 +2825,10 @@ msgstr "删除自定义问题"
 msgid "Delete Emoji"
 msgstr "删除表情符号"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Delete folder"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Delete Integration"
 msgstr "删除集成"
@@ -2633,13 +2841,9 @@ msgstr "删除邀请"
 msgid "Delete it for good"
 msgstr "永久删除"
 
-#: crates/yapfast-iced/src/dialogs.rs
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
 msgid "Delete Message"
 msgstr "删除信息"
-
-#: crates/yapfast-iced/src/menus.rs
-msgid "Delete message"
-msgstr "删除消息"
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "delete message"
@@ -2654,7 +2858,7 @@ msgid "Delete Permission Settings"
 msgstr "删除权限设置"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete post"
+msgid "Delete Post"
 msgstr "删除帖子"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/server_settings/roles/mod.rs
@@ -2681,12 +2885,8 @@ msgstr "从该服务器删除他们的消息"
 msgid "Delete theme"
 msgstr "删除主题"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Thread"
-msgstr "删除子区"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete thread"
 msgstr "删除子区"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2708,6 +2908,10 @@ msgstr "正在删除..."
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "DESCRIPTION"
 msgstr "描述"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Description (Alt Text)"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Descriptions are optional but must be more than 1 character."
@@ -2849,7 +3053,7 @@ msgstr "忽略"
 msgid "Dismiss message"
 msgstr "忽略消息"
 
-#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs
+#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Display"
 msgstr "显示"
 
@@ -2901,6 +3105,18 @@ msgstr "完成"
 msgid "Download"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Download ICS file"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Download Sound"
+msgstr ""
+
+#: src/desktop.rs
+msgid "Downloaded. Yapfast restarts into it in a few seconds."
+msgstr ""
+
 #: src/desktop.rs
 msgid "Downloading"
 msgstr "下载中"
@@ -2933,11 +3149,19 @@ msgstr "绘制角色颜色渐变"
 msgid "Draw text glow"
 msgstr "绘制文字发光"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Draws with the graphics card, for smooth movement on fast screens."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Drop-down lists and scroll bars draw dark to match."
 msgstr "下拉列表和滚动条采用深色以保持一致"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Duplicate Channel"
+msgstr "复制频道"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Duplicate channel"
 msgstr "复制频道"
 
@@ -2973,6 +3197,10 @@ msgstr "每个 Discord 服务器的通知设置决定"
 msgid "Each is numbered in its corner."
 msgstr "每个都标有角落编号。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Each person is turned up or down by at most 12 dB, before the volume you chose for them. Only you hear it."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Each sound"
 msgstr "每个音效"
@@ -2981,24 +3209,24 @@ msgstr "每个音效"
 msgid "Earlier messages"
 msgstr "之前的消息"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Echo cancellation"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Edit"
 msgstr "编辑"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit category"
+msgid "Edit Category"
 msgstr "编辑类别"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit channel"
+msgid "Edit Channel"
 msgstr "编辑频道"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit Group"
-msgstr "编辑群组"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit group"
 msgstr "编辑群组"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3010,11 +3238,19 @@ msgid "Edit keybind"
 msgstr "编辑热键"
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Edit message"
+msgid "Edit Message"
 msgstr "编辑消息"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Note"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit post"
+msgid "Edit Per-server Profile"
+msgstr "编辑服务器资料"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Post"
 msgstr "编辑帖子"
 
 #: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/status.rs
@@ -3029,11 +3265,7 @@ msgstr "编辑个人资料"
 msgid "Edit Role — {}"
 msgstr "编辑身份组 — {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit server profile"
-msgstr "编辑服务器资料"
-
-#: crates/yapfast-iced/src/server_settings/soundboard.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "Edit Sound"
 msgstr "编辑声音"
 
@@ -3041,12 +3273,16 @@ msgstr "编辑声音"
 msgid "Edit Sticker"
 msgstr "编辑贴纸"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Tags"
+msgstr "编辑标签"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit tags"
 msgstr "编辑标签"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit thread"
+msgid "Edit Thread"
 msgstr "编辑子区"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3073,7 +3309,7 @@ msgstr "无论哪种情况，你离开时手机都会收到通知。"
 msgid "Embed Links"
 msgstr "嵌入链接"
 
-#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "表情符号"
 
@@ -3092,6 +3328,10 @@ msgstr "开启弱化动态效果功能"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Encode streams with the GPU"
 msgstr "使用GPU编码流"
+
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "End Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/polls.rs
 msgid "End Poll Now"
@@ -3181,6 +3421,14 @@ msgstr "入场音效"
 msgid "Entrance sounds play to everyone as you join a voice channel. They need Nitro."
 msgstr "进入语音频道时，进入音效会播放给所有人，需要 Nitro。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer and dynamics"
+msgstr ""
+
 #: crates/yapfast-iced-kit/src/sheet.rs
 msgid "ESC"
 msgstr "Esc 键"
@@ -3192,6 +3440,10 @@ msgstr "退出到"
 #: crates/yapfast-iced/src/tag_card.rs
 msgid "Est. {}"
 msgstr "创建日期：{}"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Even out other people's voices"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Even out your voice"
@@ -3315,6 +3567,14 @@ msgstr "已导出至 {}。"
 msgid "EXPRESSION"
 msgstr "表情和特效"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Sticker"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/emoji.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/rail.rs crates/yapfast-iced/src/sidebar/rows.rs
 msgid "Favorites"
 msgstr "收藏"
@@ -3334,6 +3594,10 @@ msgstr "文件"
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "File should be APNG, JPG, PNG or GIF (512 KB max)"
 msgstr "文件格式应为 APNG、JPG、PNG 或 GIF（最大 512 KB）"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Filename"
+msgstr ""
 
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "Filter"
@@ -3411,6 +3675,18 @@ msgstr "完成在浏览器中链接 {}，需在浏览器中登录 Discord。Disc
 msgid "Finish this server's onboarding questions to customize your channels and roles."
 msgstr "完成本服务器的引导问题，以自定义频道和角色。"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in List"
+msgstr ""
+
 #: crates/yapfast-core/src/emoji.rs
 msgid "Flags"
 msgstr "旗帜"
@@ -3419,13 +3695,41 @@ msgstr "旗帜"
 msgid "Flash the taskbar"
 msgstr "闪烁任务栏"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Flat"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Flute"
 msgstr "长笛"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Focus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Fold down"
 msgstr "折叠展开"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER COLOR"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER NAME"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder Settings"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Folder settings"
+msgstr ""
 
 #: crates/yapfast-iced/src/forum.rs
 msgid "Follow"
@@ -3436,7 +3740,7 @@ msgid "Follow category"
 msgstr "关注类别"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Follow post"
+msgid "Follow Post"
 msgstr "关注帖子"
 
 #: crates/yapfast-iced/src/settings/appearance.rs
@@ -3468,11 +3772,11 @@ msgid "Food & drink"
 msgstr "食物和饮品"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 1 hour"
+msgid "For 1 Hour"
 msgstr "持续1小时"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 15 minutes"
+msgid "For 15 Minutes"
 msgstr "持续15分钟"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -3500,7 +3804,7 @@ msgid "for {} d"
 msgstr "之前 {} 天"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} hours"
+msgid "For {} Hours"
 msgstr "{} 小时"
 
 #: crates/yapfast-iced/src/members.rs
@@ -3512,7 +3816,7 @@ msgid "for {} min"
 msgstr "之前 {} 分钟"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} minutes"
+msgid "For {} Minutes"
 msgstr "{} 分钟"
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/window_bar.rs
@@ -3530,6 +3834,10 @@ msgstr "已转发"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "Frame rate"
 msgstr "帧率"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Frame rate limit"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Free Slots"
@@ -3731,10 +4039,6 @@ msgstr "气泡"
 msgid "Happening now"
 msgstr "进行中"
 
-#: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Hardware acceleration. Off, Yapfast draws on the processor, which uses about half the memory."
-msgstr "硬件加速。关闭时，Yapfast 在处理器上绘制，内存使用量约为一半。"
-
 #: crates/yapfast-iced/src/looks.rs crates/yapfast-iced/src/profile/name_style.rs
 msgid "Headbang"
 msgstr "头槌"
@@ -3751,7 +4055,15 @@ msgstr "帮助"
 msgid "here's a link "
 msgstr "这里是一个链接 "
 
-#: crates/yapfast-iced/src/settings/pages/account.rs
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to #{} for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to the current channel for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Hidden by streamer mode"
 msgstr "流媒体模式隐藏"
 
@@ -3776,7 +4088,7 @@ msgid "Hide messages from people you blocked"
 msgstr "隐藏你屏蔽用户的聊天消息"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Hide muted channels"
+msgid "Hide Muted Channels"
 msgstr "隐藏已静音的频道"
 
 #: crates/yapfast-iced/src/forum.rs
@@ -3826,6 +4138,10 @@ msgstr "在清除嵌套元素时，按住 Shift 键可跳过该模式。"
 #: crates/yapfast-iced/src/signin.rs
 msgid "HOMESERVER"
 msgstr "家庭服务器"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "How far apart left and right sound."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "How far the mouse wheel or touchpad moves lists and message fields."
@@ -3979,6 +4295,10 @@ msgstr "在语音中已持续 {} 时间"
 msgid "In {}"
 msgstr "于 {}"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "In-game overlay"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "INACTIVE CHANNEL"
 msgstr "不活跃频道"
@@ -4047,6 +4367,10 @@ msgstr "已安装"
 msgid "Installed themes"
 msgstr "已安装的主题"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Installed {}"
+msgstr ""
+
 #: src/update/install.rs
 msgid "Installers are for Windows."
 msgstr "安装程序适用于 Windows。"
@@ -4059,7 +4383,7 @@ msgstr "集成"
 msgid "Integration"
 msgstr "集成"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Integrations"
 msgstr "整合"
 
@@ -4096,11 +4420,11 @@ msgid "Invite people"
 msgstr "邀请其他人"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to channel"
+msgid "Invite to Channel"
 msgstr "邀请到频道"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to server"
+msgid "Invite to Server"
 msgstr "邀请至服务器"
 
 #: crates/yapfast-iced/src/call/popups/mod.rs
@@ -4111,7 +4435,7 @@ msgstr "邀请到语音"
 msgid "INVITER"
 msgstr "邀请者"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "Invites"
 msgstr "邀请"
 
@@ -4122,6 +4446,10 @@ msgstr "与性能设置一致。"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
 msgstr "几乎不占用处理器资源，低码率下画质更佳。关闭或不启用时，Yapfast 会在处理器上进行编码。"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It works on the raw and stereo microphone too."
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "It's quiet for now..."
@@ -4147,12 +4475,16 @@ msgstr "加入"
 msgid "Join a Server"
 msgstr "加入服务器"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Join a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Join and hang out."
 msgstr "加入并畅聊"
 
 #: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Join call"
+msgid "Join Call"
 msgstr "加入通话"
 
 #: crates/yapfast-iced/src/account.rs
@@ -4188,8 +4520,12 @@ msgid "Join the call"
 msgstr "加入语音通话"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Join thread"
+msgid "Join Thread"
 msgstr "加入子区"
+
+#: crates/yapfast-iced/src/header.rs
+msgid "Join Video Call"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Join Voice"
@@ -4312,6 +4648,10 @@ msgid "Kick {}"
 msgstr "踢除{}"
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Kick {} from Server"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Kick {}?"
 msgstr "驱逐 {}？"
 
@@ -4331,6 +4671,18 @@ msgstr "语言和时间"
 msgid "Last active {}"
 msgstr "最后活跃时间 {}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in List"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Last ping:"
 msgstr "最后延迟："
@@ -4339,16 +4691,24 @@ msgstr "最后延迟："
 msgid "Last {weekday} at {time}"
 msgstr "上{weekday} {time}"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Later"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Leans your voice to the left or the right."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Leave '{}'"
 msgstr "离开 '{}'"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave group"
+msgid "Leave Group"
 msgstr "退出组"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave server"
+msgid "Leave Server"
 msgstr "离开服务器"
 
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/account.rs
@@ -4356,7 +4716,7 @@ msgid "Leave this account on this device."
 msgstr "保留此账号在本设备上"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave thread"
+msgid "Leave Thread"
 msgstr "离开子区"
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
@@ -4386,6 +4746,10 @@ msgstr "离开 Yapfast"
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Less"
 msgstr "更少"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Less boom"
+msgstr ""
 
 #: crates/yapfast-iced/src/status.rs
 msgid "less than a minute"
@@ -4587,6 +4951,14 @@ msgstr "仅本地"
 msgid "Local preview: sample data. Nothing leaves this computer."
 msgstr "本地预览：示例数据。本机不会传输任何内容。"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Log"
 msgstr "日志"
@@ -4626,6 +4998,10 @@ msgstr "个人资料有待完善 - 给对方发个消息打个招呼吧！"
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Low"
 msgstr "低"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Low delay"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/styles.rs crates/yapfast-iced/src/settings/pages/profiles.rs
 msgid "Main Profile"
@@ -4739,23 +5115,23 @@ msgstr "全部标记为已读"
 msgid "Mark all as read?"
 msgstr "全部标记为已读？"
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Mark As Read"
 msgstr "标记为已读"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/timeline/view.rs
 msgid "Mark as read"
 msgstr "标记为已读"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mark folder as read"
+msgid "Mark Folder As Read"
 msgstr "将文件夹标记为已读"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mark messages read on Discord"
 msgstr "在 Discord 中标记消息为已读"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mark Unread"
 msgstr "标记未读"
 
@@ -4766,6 +5142,18 @@ msgstr "标记 {} 为提示"
 #: crates/yapfast-iced/src/settings/theme_page.rs
 msgid "Marketplace"
 msgstr "市场"
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match All"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match Some"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Match the application icon to the theme"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "MATRIX ID"
@@ -4799,7 +5187,7 @@ msgstr "中"
 msgid "Mellow Rhodes"
 msgstr "柔和的里德琴"
 
-#: crates/yapfast-iced/src/tag_card.rs
+#: crates/yapfast-iced/src/shell.rs crates/yapfast-iced/src/tag_card.rs
 msgid "Member"
 msgstr "成员"
 
@@ -4867,7 +5255,7 @@ msgstr "拥有此权限的成员将拥有所有权限，并且会绕过所有频
 msgid "Membership Permissions"
 msgstr "成员身份权限"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mention"
 msgstr "提及"
 
@@ -4910,6 +5298,10 @@ msgstr "向 #{} 发消息"
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Message @{}"
 msgstr "私信 @{}"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Message Details"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Message requests"
@@ -4959,6 +5351,14 @@ msgstr "麦克风增强"
 msgid "Microphone volume"
 msgstr "麦克风音量"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Middle"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mobile Push Notifications"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "MODERATION"
 msgstr "管理"
@@ -4995,7 +5395,7 @@ msgstr "更多操作"
 msgid "More channels with mentions"
 msgstr "更多带提及的频道"
 
-#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "More Options"
 msgstr "更多选项"
 
@@ -5035,6 +5435,10 @@ msgstr "移动身份组"
 msgid "Move to"
 msgstr "移动到"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Move to..."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs
 msgid "Move Up"
 msgstr "上移"
@@ -5067,17 +5471,21 @@ msgstr "他们的Discord账号上必须绑定一个已验证的电子邮件地�
 msgid "Must have a verified phone on their Discord account."
 msgstr "他们的 Discord 账号上必须绑定一台已验证的手机。"
 
-#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
+#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
 msgid "Mute"
 msgstr "静音"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute category"
+msgid "Mute Category"
 msgstr "静音类别"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute channel"
+msgid "Mute Channel"
 msgstr "静音频道"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute folder"
@@ -5088,24 +5496,36 @@ msgid "Mute Members"
 msgstr "静音成员"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute post"
+msgid "Mute New Events"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Post"
 msgstr "静音帖子"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute server"
+msgid "Mute Server"
 msgstr "静音服务器"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Soundboard"
 msgstr "声音板静音"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Stream"
 msgstr "静音直播"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute thread"
+msgid "Mute Thread"
 msgstr "将子区静音"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Mute Voice"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Mute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mute, deafen or talk from any app."
@@ -5175,6 +5595,10 @@ msgstr "永不"
 msgid "never expires"
 msgstr "永不过期"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Never Mind"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Never show"
 msgstr "从不显示"
@@ -5211,6 +5635,10 @@ msgstr "新消息"
 msgid "New Post"
 msgstr "新帖"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "New Posts Created"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "New theme"
 msgstr "新主题"
@@ -5238,6 +5666,10 @@ msgstr "{} 的昵称"
 #: src/build_info.rs
 msgid "Nightly"
 msgstr "每日版"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "No"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "NO ACTIVE INVITE LINKS"
@@ -5269,6 +5701,10 @@ msgstr "未找到摄像头。请连接摄像头，然后刷新。"
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "No cameras found. Connect one, then reopen this menu."
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Category"
 msgstr ""
 
 #: crates/yapfast-iced/src/browse_channels.rs
@@ -5306,6 +5742,10 @@ msgstr "搜索不到符合的已收藏 GIF。"
 #: crates/yapfast-iced/src/sidebar/rows.rs
 msgid "No Favorites yet. Right-click a Discord channel or DM to add one."
 msgstr "无收藏。右键点击 Discord 频道或私聊可添加收藏。"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "No friend's name matches that."
@@ -5447,6 +5887,10 @@ msgstr "未找到结果"
 msgid "No roles"
 msgstr "无身份组"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "No roles found"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/menus.rs
 msgid "No Server Tag"
 msgstr "无服务器标签"
@@ -5539,10 +5983,6 @@ msgstr "不是有效颜色"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "未显示出全部成员，请使用“搜索”来查找特定成员"
 
-#: crates/yapfast-iced/src/settings/pages/about.rs
-msgid "Not available yet."
-msgstr "暂不可用"
-
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "不在阶段频道中。服务器的本地声音优先于所有服务器的公共声音。选择此选项需要 Nitro。"
@@ -5615,11 +6055,11 @@ msgstr "你还没有愿望清单内容。"
 msgid "Nothing to complete right now."
 msgstr "现在没有需要完成的内容。"
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Notification Settings"
 msgstr "通知设定"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/header.rs
 msgid "Notification settings"
 msgstr "通知设定"
 
@@ -5638,6 +6078,10 @@ msgstr "通知"
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Notifications disabled"
 msgstr "通知已关闭"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Notify @everyone"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Number keys for quick reactions"
@@ -5716,6 +6160,10 @@ msgid "Off, the tray icon has its own choice."
 msgstr "关闭，托盘图标有独立设置"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Off, Yapfast draws on the processor, which uses about half the memory."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Off, you join muted and unmute when you're ready."
 msgstr "关闭，你加入时静音，准备好了再取消静音"
 
@@ -5734,6 +6182,10 @@ msgstr "离线"
 #: crates/yapfast-iced/src/account.rs
 msgid "Offline, sync paused"
 msgstr "离线，同步已暂停"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Oh yeah. Pin it"
+msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Okay"
@@ -5758,6 +6210,10 @@ msgstr "鼠标悬停时"
 #: crates/yapfast-iced/src/signin.rs
 msgid "On your phone, open Discord, go to Settings, tap Scan QR Code, and point the camera here. A new code replaces this one after a couple of minutes."
 msgstr "在手机上打开 Discord，进入设置，点击扫描二维码，将摄像头对准此处。几分钟后会生成一个新的代码。"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Onboarding"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Once moderators begin moderating, you can moderate the moderation here."
@@ -5800,6 +6256,10 @@ msgid "Only you see the nickname you give a friend. Leave it empty to remove it.
 msgstr "仅你自己能看到你为好友设置的昵称。留空以移除。"
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Only you see this nickname. Leave it empty to remove it."
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Only you see your note, in Discord too."
 msgstr "仅你自己能看到你的备注，也在 Discord 中可见。"
 
@@ -5815,7 +6275,11 @@ msgstr "打开"
 msgid "Open beside"
 msgstr "侧边打开"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Chat"
+msgstr "打开聊天"
+
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Open chat"
 msgstr "打开聊天"
 
@@ -5823,9 +6287,17 @@ msgstr "打开聊天"
 msgid "Open Discord links in Yapfast"
 msgstr "在 Yapfast 中打开 Discord 链接"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open GIF picker"
 msgstr "打开 GIF 选取器"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/components.rs
 msgid "Open in Discord"
@@ -5835,13 +6307,25 @@ msgstr "在Discord中打开"
 msgid "Open in full view"
 msgstr "在完整视图中打开"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open in Server Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/signin.rs
 msgid "Open it again"
 msgstr "再次打开"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
 msgid "Open Link"
 msgstr "打开链接"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Media Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Post"
+msgstr "重新打开帖子"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Open Server"
@@ -5850,6 +6334,10 @@ msgstr "打开服务器"
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Open Soundboard"
 msgstr "打开声音板"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open sticker picker"
@@ -5866,6 +6354,10 @@ msgstr "按 CMD+I 打开收件箱，并用 CMD+Shift+E 将上面的消息标记�
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Open the Inbox by pressing CTRL+I, and mark your top message as read with CTRL+Shift+E."
 msgstr "按 CTRL+I 打开收件箱，并用 CTRL+Shift+E 将上面的消息标记为已读。"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Thread"
+msgstr "重新打开讨论"
 
 #: crates/yapfast-iced/src/friends/requests.rs
 msgid "Open to read their message"
@@ -5915,6 +6407,10 @@ msgstr "输出"
 msgid "Output options"
 msgstr "输出选项"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Overlay corner"
+msgstr ""
+
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Overview"
 msgstr "概况"
@@ -5946,6 +6442,10 @@ msgstr "粘贴"
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Paste an invite link or code to join a server you were invited to."
 msgstr "粘贴一个邀请链接或代码以加入你被邀请的服务器"
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Paste as Plain Text"
+msgstr ""
 
 #: crates/yapfast-iced/src/playback.rs
 msgid "Pause"
@@ -6041,20 +6541,28 @@ msgid "Pin"
 msgstr "标注"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Pin channel to top"
+msgid "Pin Channel to Top"
 msgstr "将频道置顶"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
-msgid "Pin Message"
-msgstr "标注信息"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Pin It. Pin It Good."
+msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Pin message"
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/menus.rs
+msgid "Pin Message"
 msgstr "标注信息"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Pin Messages"
 msgstr "标注消息"
+
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin this post?"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/channels.rs
 msgid "PINNED CHANNELS"
@@ -6200,6 +6708,10 @@ msgstr "预览"
 msgid "Preview"
 msgstr "预览"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Preview Camera"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Preview formatting"
 msgstr "预览格式"
@@ -6248,7 +6760,11 @@ msgstr "隐私与同步"
 msgid "Privacy Policy"
 msgstr "隐私政策"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Privacy Settings"
+msgstr "隐私设置"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy settings"
 msgstr "隐私设置"
 
@@ -6368,6 +6884,10 @@ msgstr "第 {0} 个问题（共 {1} 个）"
 msgid "Quick switcher results"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Quiet and loud friends come out at the same level."
+msgstr ""
+
 #: src/tray.rs
 msgid "Quit"
 msgstr "退出"
@@ -6379,6 +6899,14 @@ msgstr "从托盘菜单退出"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raises a quiet microphone before anything else hears it."
 msgstr "在其他人之前静音麦克风"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises and lowers your microphone for you."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises or lowers parts of your voice, from the lows to the highs."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raw microphone"
@@ -6516,6 +7044,10 @@ msgstr "移除"
 msgid "Remove All Embeds"
 msgstr "移除所有嵌套元素"
 
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
+msgid "Remove All Reactions"
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Remove answer"
 msgstr "移除答案"
@@ -6532,25 +7064,25 @@ msgstr "移除背景"
 msgid "Remove Banner"
 msgstr "移除横幅"
 
-#: crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Remove Friend"
 msgstr "删除好友"
 
-#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Remove friend"
-msgstr "删除好友"
-
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Remove from channel list"
+msgid "Remove from Channel List"
 msgstr "从频道列表中移除"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Remove from Favorites"
 msgstr "从收藏中移除"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove From Group"
 msgstr "从群组中删除"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Remove from Thread"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popout.rs
 msgid "Remove From Top"
@@ -6559,6 +7091,10 @@ msgstr "移除置顶"
 #: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Remove Icon"
 msgstr "删除图标"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove it please!"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Remove Item from Home"
@@ -6576,9 +7112,25 @@ msgstr "移除成员"
 msgid "Remove Reaction"
 msgstr "移除反应"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Remove Reactions"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove Reactions for Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Remove role"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove timeout"
 msgstr "取消超时"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove Timeout From {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Remove tracking from links you send"
@@ -6604,21 +7156,17 @@ msgstr "移除 {}"
 msgid "Remove {} as a friend?"
 msgstr "从好友列表中移除 {}？"
 
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Render with the GPU"
 msgstr "使用GPU渲染"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen post"
-msgstr "重新打开帖子"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen thread"
-msgstr "重新打开讨论"
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Reopen {}"
-msgstr "重新打开 {}"
 
 #: crates/yapfast-iced/src/settings/desktop_icons.rs
 msgid "Replace"
@@ -6676,7 +7224,7 @@ msgstr "重置头像"
 msgid "Reset Banner"
 msgstr "重置横幅"
 
-#: crates/yapfast-iced/src/settings/font.rs
+#: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/settings/font.rs
 msgid "Reset to default"
 msgstr "重置为默认设置"
 
@@ -6687,6 +7235,10 @@ msgstr "分辨率"
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "RESOLVING INVITE"
 msgstr "处理邀请中"
+
+#: crates/yapfast-iced/src/banners.rs
+msgid "Restart"
+msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Restart Yapfast"
@@ -6760,7 +7312,7 @@ msgstr "身份组/成员"
 msgid "ROLES"
 msgstr "身份组"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "Roles"
 msgstr "身份组"
 
@@ -6771,6 +7323,10 @@ msgstr "身份组 – {}"
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "ROLES/MEMBERS"
 msgstr "角色/成员"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Rumble filter"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Runs the effects Windows and your sound driver add to the microphone."
@@ -6804,6 +7360,10 @@ msgstr "保存附件"
 msgid "Save Changes"
 msgstr "保存更改"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Save File"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Save game"
 msgstr "保存游戏"
@@ -6815,6 +7375,10 @@ msgstr "保存图片"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Save or cancel the theme being edited first."
 msgstr "请先保存或取消当前正在编辑的主题"
+
+#: crates/yapfast-iced/src/message/attachments.rs
+msgid "Save the file to see the rest"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Save Video"
@@ -6928,9 +7492,17 @@ msgstr "搜索结果"
 msgid "Search Roles"
 msgstr "搜索身份组"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search roles"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Search settings"
 msgstr "搜索设置"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search with Google"
+msgstr ""
 
 #: crates/yapfast-iced/src/header.rs
 msgid "Search {}"
@@ -6940,7 +7512,7 @@ msgstr "搜索 {}"
 msgid "Searching..."
 msgstr "正在搜索……"
 
-#: crates/yapfast-iced/src/search.rs
+#: crates/yapfast-iced/src/search.rs crates/yapfast-iced/src/suggest.rs
 msgid "Searching…"
 msgstr "搜索中..."
 
@@ -7157,12 +7729,16 @@ msgid "Server Boosts"
 msgstr "服务器助力"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server deafen"
+msgid "Server Deafen"
 msgstr "服务器双向禁止"
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Server Discovery"
 msgstr "发现服务器"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Server Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "SERVER INVITE BACKGROUND"
@@ -7173,7 +7749,7 @@ msgid "Server Members"
 msgstr "服务器成员"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server mute"
+msgid "Server Mute"
 msgstr "服务器静音"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -7192,7 +7768,11 @@ msgstr "服务器昵称"
 msgid "Server Profile"
 msgstr "服务器资料"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Server Settings"
+msgstr "服务器设置"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Server settings"
 msgstr "服务器设置"
 
@@ -7215,6 +7795,14 @@ msgstr "达到1级及以上提升等级的服务器将获得带有自定义服�
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/status.rs
 msgid "Set a custom status"
 msgstr "设置自定义状态"
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Global Entrance Sound"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Server Entrance Sound"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Set how loud each one is, as a share of the event volume. 0% turns a sound off."
@@ -7277,7 +7865,7 @@ msgid "Show All"
 msgstr "显示全部"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Show all channels"
+msgid "Show All Channels"
 msgstr "显示所有频道"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -7328,7 +7916,7 @@ msgstr "在其下显示 Discord 栏"
 msgid "Show it"
 msgstr "显示它"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show less"
 msgstr "显示更少"
 
@@ -7348,11 +7936,11 @@ msgstr "显示成员名单"
 msgid "Show Members"
 msgstr "显示成员"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show more"
 msgstr "显示更多"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show My Own Camera"
 msgstr "显示我的视频画面"
 
@@ -7368,7 +7956,7 @@ msgstr "显示名称样式"
 msgid "Show nameplates"
 msgstr "显示名称牌"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show Non-Video Participants"
 msgstr "显示非视频参与者"
 
@@ -7403,6 +7991,10 @@ msgstr "显示服务器标签"
 #: crates/yapfast-iced/src/profile/editor/styles.rs
 msgid "Show Styles"
 msgstr "显示样式"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Show the call over your games"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Show the code"
@@ -7475,6 +8067,10 @@ msgstr "信号"
 #: crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Signs Yapfast out of Discord on this computer."
 msgstr "从本台电脑退出 Discord"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Size"
+msgstr ""
 
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Skip"
@@ -7632,6 +8228,10 @@ msgstr "垃圾信息 — {}"
 msgid "Speak"
 msgstr "讲话"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Speak Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Speaker volume"
 msgstr "扬声器音量"
@@ -7664,6 +8264,10 @@ msgstr "拆分过长的 Discord 消息"
 msgid "SPOILER"
 msgstr "警告内容"
 
+#: crates/yapfast-iced/src/speak.rs
+msgid "Spoiler"
+msgstr ""
+
 #: src/build_info.rs
 msgid "Stable"
 msgstr "稳定版"
@@ -7676,6 +8280,10 @@ msgstr "讲堂频道权限"
 msgid "Start"
 msgstr "开始"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Start a Call"
+msgstr "开始通话"
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Start a search with @ for people, # for text channels, ! for voice channels or * for servers."
 msgstr "通过 @ 搜索用户，# 搜索文本频道，! 搜索语音频道，* 搜索服务器"
@@ -7684,9 +8292,9 @@ msgstr "通过 @ 搜索用户，# 搜索文本频道，! 搜索语音频道，* 
 msgid "Start Call"
 msgstr "开始通话"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Start call"
-msgstr "开始通话"
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Start Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "START FROM"
@@ -7753,8 +8361,16 @@ msgid "Stay On Top"
 msgstr "保持置顶"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo balance"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Stereo microphone"
 msgstr "立体麦克风"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo width"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "STICKER NAME"
@@ -7784,10 +8400,6 @@ msgstr "停止"
 msgid "Stop covering {}"
 msgstr "停止隐藏 {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Stop ignoring"
-msgstr "停止忽略"
-
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Stop recording"
 msgstr "停止录制"
@@ -7795,6 +8407,14 @@ msgstr "停止录制"
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/dock.rs
 msgid "Stop sharing"
 msgstr "停止分享"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Stop Speaking Message"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Streaming"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Stop testing"
@@ -7804,6 +8424,10 @@ msgstr "停止调试"
 msgid "Stop video"
 msgstr "停止视频"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Watching"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stop watching"
 msgstr "停止观看"
@@ -7812,13 +8436,17 @@ msgstr "停止观看"
 msgid "Stream"
 msgstr "直播"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stream Quality"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stream Settings"
 msgstr "直播设置"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "Stream volume"
-msgstr "直播音量"
+msgid "Stream Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
@@ -7869,8 +8497,12 @@ msgid "Suppress @everyone and @here"
 msgstr "屏蔽 @everyone 和 @here 通知"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Suppress all role @mentions"
+msgid "Suppress All Role @mentions"
 msgstr "关闭所有身份组的@被提及功能"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Suppress Highlights"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/name_style.rs
 msgid "Surprise Me"
@@ -7895,6 +8527,10 @@ msgstr "切换语音频道"
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "Switch voice channel?"
 msgstr "切换语音频道？"
+
+#: crates/yapfast-iced/src/call/dm.rs
+msgid "Switch with your camera on?"
+msgstr ""
 
 #: crates/yapfast-core/src/emoji.rs
 msgid "Symbols"
@@ -7933,6 +8569,10 @@ msgid "SYSTEM MESSAGES CHANNEL"
 msgstr "系统消息频道"
 
 #: crates/yapfast-iced/src/forum.rs
+msgid "TAG MATCHING"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
 msgid "TAGS"
 msgstr "标签"
 
@@ -7951,6 +8591,10 @@ msgstr "从麦克风中去除背景噪音"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Takes out tags like utm_source and fbclid, and share ids from YouTube, Spotify and X."
 msgstr "去除如utm_source和fbclid等标签，以及来自YouTube、Spotify和X的分享ID"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Takes what your speakers play out of your microphone."
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Tell everyone a bit about yourself"
@@ -8069,6 +8713,10 @@ msgid "The Discord token is stored in the OS credential store."
 msgstr "Discord令牌存储在操作系统凭证存储中。"
 
 #: src/update/install.rs
+msgid "The download is too large."
+msgstr ""
+
+#: src/update/install.rs
 msgid "The download of {} couldn't be verified, so it wasn't installed."
 msgstr "无法验证 {} 的下载，因此未安装。"
 
@@ -8132,6 +8780,10 @@ msgstr "你添加的消息不会发送到慢速模式频道：{}。"
 msgid "the Microsoft Store"
 msgstr "Microsoft Store"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The most frames a second Yapfast draws. Your screen's refresh rate is the ceiling."
+msgstr ""
+
 #: src/update/install.rs
 msgid "The new version didn't pass its start-up check."
 msgstr "新版本未通过启动检查。"
@@ -8151,6 +8803,10 @@ msgstr "日、月、年的排列顺序。"
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "the other channel"
 msgstr "另一个频道"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "The overlay is off."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The pictures around people's avatars."
@@ -8199,6 +8855,10 @@ msgstr "服务器频道上方的提升进度条"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The soft edge a theme puts round text."
 msgstr "主题为文本添加的柔和边缘"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The start of a sentence plays a little faster for a moment, to catch up. It takes about 65 MB more memory in a call. Turn it off if voices stutter."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The tag and its badge beside people's names."
@@ -8424,6 +9084,10 @@ msgstr "此链接跳转至"
 msgid "This link {0}{1}."
 msgstr "此链接 {0}{1}"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "This message will be deleted in all servers following this channel. It may take some time before it’s removed from all servers."
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "This one only shows in Discord for now."
 msgstr "目前仅在 Discord 上显示。"
@@ -8524,10 +9188,6 @@ msgstr "时间格式"
 msgid "Time out"
 msgstr "超时"
 
-#: crates/yapfast-iced/src/person_menu.rs
-msgid "Time out {}"
-msgstr "超时 {}"
-
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Time to impress them with your taste...drop an invite link to your favorite server"
 msgstr "是时候秀一波您的超绝品味了……直接甩上您最爱的服务器邀请链接"
@@ -8539,6 +9199,10 @@ msgstr "已超时 {}"
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Timeout Members"
 msgstr "暂时禁言成员"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Timeout {}"
+msgstr "超时 {}"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "TITLE"
@@ -8584,6 +9248,14 @@ msgstr "超过长度 {}"
 msgid "Toon"
 msgstr "漫画风"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top right"
+msgstr ""
+
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Transfer Group Ownership"
 msgstr "转移群组所有权"
@@ -8620,6 +9292,10 @@ msgstr "系统托盘图标"
 msgid "Trending GIFs"
 msgstr "热门 GIF"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Triggered this message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
 msgid "Try again"
 msgstr "重试"
@@ -8631,6 +9307,18 @@ msgstr "尝试发送一个新邀请"
 #: crates/yapfast-iced/src/signin.rs
 msgid "Try the layout with sample conversations. Nothing leaves this computer."
 msgstr "使用示例对话体验布局。此设备不会留下任何痕迹"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off if your voice pumps or background noise swells between words."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off to keep the lows of your voice."
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Turn off"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Turn off camera"
@@ -8655,6 +9343,10 @@ msgstr "打开相机"
 #: crates/yapfast-iced/src/call/dock.rs
 msgid "Turn on noise suppression"
 msgstr "开启降噪"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Turn on Stereo microphone under Advanced."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
@@ -8728,15 +9420,27 @@ msgstr "取消静音"
 msgid "Unencrypted room. Reading only in this build."
 msgstr "未加密的房间。本版本仅支持读取。"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Sticker"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Unfocus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow channel category"
+msgid "Unfollow Channel Category"
 msgstr "取消关注频道类别"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow post"
+msgid "Unfollow Post"
 msgstr "取消关注帖子"
 
-#: crates/yapfast-iced/src/settings/pages/discord.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Unignore"
 msgstr "取消忽略"
 
@@ -8764,6 +9468,14 @@ msgstr "解除 Discord 链接"
 msgid "Unlink {}"
 msgstr "解除关联 {}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Unlock with Nitro"
 msgstr "用 Nitro 解锁"
@@ -8785,28 +9497,36 @@ msgid "Unmute"
 msgstr "取消静音"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute category"
+msgid "Unmute Category"
 msgstr "取消静音类别"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute channel"
+msgid "Unmute Channel"
 msgstr "取消频道静音"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Unmute folder"
 msgstr "解除静音文件夹"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute post"
+msgid "Unmute Post"
 msgstr "取消静音帖子"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute server"
+msgid "Unmute Server"
 msgstr "取消服务器静音"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute thread"
+msgid "Unmute Thread"
 msgstr "取消子区静音"
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Unmuting"
@@ -8817,16 +9537,20 @@ msgid "Unpin"
 msgstr "移除标注"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unpin channel"
+msgid "Unpin Channel"
 msgstr "取消置顶频道"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/found.rs crates/yapfast-iced/src/menus.rs
 msgid "Unpin Message"
 msgstr "移除消息标注"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Unpin message"
-msgstr "移除消息标注"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "unpin message"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unpin Post"
+msgstr ""
 
 #: src/tray.rs
 msgid "Unread messages"
@@ -8948,6 +9672,10 @@ msgstr "更新子区"
 msgid "Update Webhook"
 msgstr "更新 Webhook"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Updated to {}."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Updates"
 msgstr "更新"
@@ -9049,11 +9777,11 @@ msgid "Use Application Commands"
 msgstr "使用 APP 命令"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use category default"
+msgid "Use Category Default"
 msgstr "使用类别默认"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use channel default"
+msgid "Use Channel Default"
 msgstr "使用频道默认设置"
 
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
@@ -9093,7 +9821,7 @@ msgid "Use roles to group your server members and assign permissions."
 msgstr "使用身份组，将您的服务器成员分组并分别分配权限。"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use server default"
+msgid "Use Server Default"
 msgstr "使用服务器默认设置"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
@@ -9107,6 +9835,10 @@ msgstr "使用程序托盘图标"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Use the system title bar"
 msgstr "使用系统标题栏"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Use the Yapfast icon for themes without a matching icon."
+msgstr ""
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Use Voice Activity"
@@ -9141,8 +9873,8 @@ msgid "User Settings"
 msgstr "用户设置"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "User volume"
-msgstr "用户音量"
+msgid "User Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "USERNAME"
@@ -9236,6 +9968,10 @@ msgstr "查看频道"
 msgid "View Channels"
 msgstr "查看频道"
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "View Details"
+msgstr ""
+
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "View Friend Requests"
 msgstr "查看好友请求"
@@ -9248,9 +9984,25 @@ msgstr "查看完整简介"
 msgid "View Full Profile"
 msgstr "查看完整个人资料"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "View Interaction Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "View More"
+msgstr ""
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "View on GitHub"
+msgstr ""
+
 #: crates/yapfast-iced/src/polls.rs
 msgid "View original message to interact"
 msgstr "查看原始消息以进行互动"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "View Profile"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "View Reactions"
@@ -9292,7 +10044,7 @@ msgstr "语音"
 msgid "Voice & Video"
 msgstr "语音和视频"
 
-#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Voice & Video Settings"
 msgstr "语音和视频设置"
 
@@ -9364,11 +10116,15 @@ msgstr "要过滤掉机器人生成的搜索结果吗？"
 msgid "Wants to message you"
 msgstr "想给你发消息"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Warm"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Watch"
 msgstr "观看"
 
-#: crates/yapfast-iced/src/call/popout.rs
+#: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Watch Stream"
 msgstr "观看直播"
 
@@ -9448,9 +10204,17 @@ msgstr "您想问什么问题？"
 msgid "What's happening?"
 msgstr "正在发生什么？"
 
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+msgid "What's new"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "WHAT'S NEW IN {}"
 msgstr "{} 中的最新功能"
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "What's new in {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "When a friend starts an activity — like playing a game or hanging out on voice — we'll show it here!"
@@ -9476,6 +10240,10 @@ msgstr "当您对用户进行暂时禁言后，该用户将无法在聊天中发
 msgid "Whenever someone mentions you it will be saved here for 7 days."
 msgstr "任何提及您的信息将会在此保存 7 天。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Where on the screen it sits."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Where would you like to go?"
 msgstr "想要去哪里？"
@@ -9499,6 +10267,14 @@ msgstr "当 Yapfast 被聚焦时"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Whispers and shouts still come through as they are."
 msgstr "私聊和群组广播仍会原样传递。"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Who's in your call and who's speaking, in a corner of the screen."
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Widget"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Window"
@@ -9648,9 +10424,21 @@ msgstr "Yapfast 的语音处理仅识别一个声道，因此立体声会以原�
 msgid "Year-Month-Day"
 msgstr "年-月-日"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes, end the event"
+msgstr ""
+
 #: crates/yapfast-core/src/clock.rs
 msgid "Yesterday at {time}"
 msgstr "昨天 {time}"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You are about to start this event"
+msgstr ""
 
 #: crates/yapfast-iced/src/uploads.rs
 msgid "You can add comments before uploading."
@@ -9737,6 +10525,10 @@ msgstr "您还没封锁过任何用户……\n但万不得已之时，不要犹�
 msgid "You haven't blocked anyone."
 msgstr "你没有阻止任何人。"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "You hear each other sooner, for more work for your processor."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You installed Yapfast with {}, so update it there."
 msgstr "你通过 {} 安装了 Yapfast，请在该位置更新。"
@@ -9776,6 +10568,10 @@ msgstr "您发送了一个邀请，但"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You skipped {}. We'll tell you about the next one."
 msgstr "你跳过了 {}。我们稍后会通知你下一个更新。"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You sure you want to remove this pinned message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "You will no longer be able to access features of the \"{}\" connection on your Discord account. You will also be removed from servers that require it."
@@ -10283,6 +11079,14 @@ msgstr "{} 人"
 #: crates/yapfast-iced/src/message/reaction_chips.rs
 msgid "{} people"
 msgstr "{} 人"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} replied to {} {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} said {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "{} The channel stays here when empty."

@@ -180,6 +180,29 @@ impl Application {
         })]
     }
 
+    /// Whether this account may take everyone's reactions off a Discord
+    /// message, by item, that has any.
+    pub fn clears_reactions(&self, item: &str) -> bool {
+        self.state.room_of(item).is_some_and(|room| {
+            Network::of(room) == Network::Discord && self.may(room, Permission::ManageMessages)
+        }) && self
+            .state
+            .message(item)
+            .is_some_and(|message| !message.reactions.is_empty())
+    }
+
+    /// Takes everyone's reactions off a message, by item, or only those with
+    /// `key`.
+    pub(super) fn clear_reactions(&self, item: String, key: Option<String>) -> Vec<Effect> {
+        if self.state.preview || !self.clears_reactions(&item) {
+            return vec![];
+        }
+        let Some(room) = self.state.room_of(&item).cloned() else {
+            return vec![];
+        };
+        vec![Effect::Backend(Command::ClearReactions { room, item, key })]
+    }
+
     /// Open a message's Reactions window, by item, on `key`, or on the
     /// reaction most reacted with.
     pub(super) fn show_reactions(&mut self, item: String, key: Option<String>) -> Vec<Effect> {

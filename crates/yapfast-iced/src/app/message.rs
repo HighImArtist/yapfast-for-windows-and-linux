@@ -103,6 +103,9 @@ pub enum Message {
         u64,
         Result<Option<String>, String>,
     ),
+    /// An event's calendar file was saved, or not chosen a place; or why
+    /// it wasn't.
+    EventSaved(Option<String>),
     /// A link in the timeline's text, and where the pointer is.
     Link(String, Point),
     /// The member list and its Activity panel (`members.rs`).

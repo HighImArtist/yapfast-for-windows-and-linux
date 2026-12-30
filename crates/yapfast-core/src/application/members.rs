@@ -113,9 +113,69 @@ impl Application {
             })
     }
 
-    /// Discord's compact voice menu keeps Profile and Message, then the
-    /// controls for this call. The full member menu stays on their profile
-    /// and in chat. The window adds the sliders and the tile's own actions.
+    /// What a right click on someone in the call `room` offers: their menu
+    /// as a member of its server, or in its DM or group, with the call's own
+    /// mutes. The window adds the slider and the tile's own actions.
+    pub fn call_person_choices(&self, room: &str, user: &str) -> Vec<MenuChoice> {
+        #[cfg(feature = "discord")]
+        if self.is_member_place(room, user) {
+            let mut choices = self.member_choices(room, user);
+            self.offer_invite(user, &mut choices);
+            if let Some(open) = self.state.selected.as_deref() {
+                self.offer_apps(open, user, &mut choices);
+            }
+            return choices;
+        }
+        let voice = &self.state.voice;
+        let here = voice.active() && voice.room.as_deref() == Some(room);
+        let mut choices = vec![];
+        let discord = !self.state.preview
+            && room.starts_with("discord:")
+            && self.state.discord_user.is_some()
+            && !user.starts_with('@');
+        let me = self.state.relation(user) == Relation::Me;
+        if discord {
+            let call = self.state.rooms.iter().find(|listed| listed.id == room);
+            choices = self.state.person_choices_in(call.map(Arc::as_ref), user);
+            if self.state.selected.as_deref() == Some(room) && self.can_manage_group_member(user) {
+                choices.push(MenuChoice::RemoveFromGroup);
+                choices.push(MenuChoice::TransferGroupOwnership);
+            }
+            self.offer_invite(user, &mut choices);
+            if here && me {
+                choices.extend([MenuChoice::SelfMute, MenuChoice::SelfDeafen]);
+            }
+        }
+        let other = |person: &crate::voice::Participant| {
+            !person.local && (person.person == user || person.id == user)
+        };
+        if here && voice.participants.iter().any(other) {
+            choices.extend([MenuChoice::LocalMute, MenuChoice::DisableVideo]);
+        }
+        choices
+    }
+
+    /// The voice channel someone is in, in the server `place` is of.
+    pub fn voice_place(&self, place: &str, user: &str) -> Option<String> {
+        if self.voice_person(place, user).is_some() {
+            return Some(place.to_owned());
+        }
+        #[cfg(feature = "discord")]
+        {
+            let (server, _, _) = self.discord_place(place)?;
+            server
+                .voice_channels
+                .iter()
+                .map(|channel| discord::room_id(&server.id, &channel.id))
+                .find(|room| self.voice_person(room, user).is_some())
+        }
+        #[cfg(not(feature = "discord"))]
+        None
+    }
+
+    /// What the short menu of someone in a call offers, from their tile's
+    /// More Options as Discord's: their profile, a message and this call's
+    /// controls, then what the window puts under a More Options of its own.
     pub fn voice_person_choices(&self, room: &str, user: &str) -> Vec<MenuChoice> {
         #[cfg(feature = "discord")]
         if self.is_member_place(room, user) {
@@ -124,9 +184,21 @@ impl Application {
             if !me {
                 choices.push(MenuChoice::Message);
             }
-            if self.voice_person(room, user).is_some() {
+            let in_voice = self.voice_person(room, user).is_some();
+            if in_voice {
                 self.voice_mutes(room, me, &mut choices);
-                self.voice_moderation(room, user, me, &mut choices);
+            }
+            if me {
+                // One's own has no moderation: that's in the member menu.
+                if in_voice && !self.move_targets(room, user).is_empty() {
+                    choices.push(MenuChoice::MoveTo);
+                }
+            } else {
+                self.voice_standing(user, &mut choices);
+                if in_voice {
+                    self.voice_moderation(room, user, me, &mut choices);
+                }
+                self.moderation(room, user, &mut choices);
             }
             choices.push(MenuChoice::CopyId);
             return choices;
@@ -141,10 +213,62 @@ impl Application {
                 .participants
                 .iter()
                 .any(|person| !person.local && (person.person == user || person.id == user));
-        if in_active_call {
-            return vec![MenuChoice::LocalMute, MenuChoice::DisableVideo];
+        // A Discord DM's or group's call has their account's rows too.
+        let known = !self.state.preview
+            && room.starts_with("discord:")
+            && self.state.discord_user.is_some()
+            && !user.starts_with('@');
+        if !known {
+            return if in_active_call {
+                vec![MenuChoice::LocalMute, MenuChoice::DisableVideo]
+            } else {
+                vec![]
+            };
         }
-        vec![]
+        let mut choices = vec![MenuChoice::Profile];
+        if self.state.relation(user) == Relation::Me {
+            if self.state.voice.active() && self.state.voice.room.as_deref() == Some(room) {
+                choices.extend([MenuChoice::SelfMute, MenuChoice::SelfDeafen]);
+            }
+        } else {
+            choices.push(MenuChoice::Message);
+            if in_active_call {
+                choices.extend([MenuChoice::LocalMute, MenuChoice::DisableVideo]);
+            }
+            self.voice_standing(user, &mut choices);
+        }
+        choices.push(MenuChoice::CopyId);
+        choices
+    }
+
+    /// Ignoring and blocking someone, the only two of how this account
+    /// stands with them that a call's menu offers.
+    fn voice_standing(&self, user: &str, choices: &mut Vec<MenuChoice>) {
+        use MenuChoice::{Block, Ignore, Unblock, Unignore};
+        choices.extend(
+            self.state
+                .relationship_choices(user)
+                .into_iter()
+                .filter(|choice| matches!(choice, Ignore | Unignore | Block | Unblock)),
+        );
+    }
+
+    /// Timing someone out, kicking and banning them, where this account may.
+    #[cfg(feature = "discord")]
+    fn moderation(&self, place: &str, user: &str, choices: &mut Vec<MenuChoice>) {
+        if self.may_moderate(place, user, Permission::Moderate) && !self.is_admin(place, user) {
+            choices.push(if self.timed_out(place, user) {
+                MenuChoice::RemoveTimeout
+            } else {
+                MenuChoice::Timeout
+            });
+        }
+        if self.may_moderate(place, user, Permission::Kick) {
+            choices.push(MenuChoice::Kick);
+        }
+        if self.may_moderate(place, user, Permission::Ban) {
+            choices.push(MenuChoice::Ban);
+        }
     }
 
     /// Where someone's menu is a Discord server member's: the server whose
@@ -289,8 +413,7 @@ impl Application {
         // In a voice channel they're in: muting them or their soundboard
         // for this account, or its own mute and deafen in the call it's in
         // there.
-        let in_voice = self.voice_person(place, user).is_some();
-        if in_voice {
+        if self.voice_person(place, user).is_some() {
             self.voice_mutes(place, me, &mut choices);
         }
         // One's own, as Discord's menu has it, opens the per-server profile
@@ -310,22 +433,14 @@ impl Application {
         {
             choices.push(MenuChoice::Roles);
         }
-        if in_voice {
-            self.voice_moderation(place, user, me, &mut choices);
+        if self.may_remove_from_thread(place, user) {
+            choices.push(MenuChoice::RemoveFromThread);
         }
-        if self.may_moderate(place, user, Permission::Moderate) && !self.is_admin(place, user) {
-            choices.push(if self.timed_out(place, user) {
-                MenuChoice::RemoveTimeout
-            } else {
-                MenuChoice::Timeout
-            });
+        // In whichever of the server's voice channels they are.
+        if let Some(voice) = self.voice_place(place, user) {
+            self.voice_moderation(&voice, user, me, &mut choices);
         }
-        if self.may_moderate(place, user, Permission::Kick) {
-            choices.push(MenuChoice::Kick);
-        }
-        if self.may_moderate(place, user, Permission::Ban) {
-            choices.push(MenuChoice::Ban);
-        }
+        self.moderation(place, user, &mut choices);
         // Only from Members in the server's settings, as in Discord's.
         if self.may_transfer_to(place, user) {
             choices.push(MenuChoice::TransferOwnership);
@@ -505,6 +620,35 @@ impl Application {
     }
 
     /// Puts `@Name ` in the open channel's draft, after what's there.
+    /// A role as the open channel's composer mentions it, for its menu's
+    /// Mention: none where nobody may write, or for a role that this
+    /// account can't mention there.
+    pub fn role_mention(&self, role: &str) -> Option<crate::mention::Candidate> {
+        let state = &self.state;
+        let room = state.selected_room().filter(|room| state.writable(room))?;
+        let mention = format!("<@&{role}>");
+        let mut known = state.mention_candidates_in(&room.id).into_iter();
+        known.find(|candidate| candidate.mention == mention)
+    }
+
+    /// Writes a role's mention at the end of the open channel's composer.
+    pub(super) fn mention_role(&mut self, role: &str) -> Vec<Effect> {
+        let (Some(candidate), Some(room)) = (self.role_mention(role), self.state.selected.clone())
+        else {
+            return vec![];
+        };
+        let mut draft = self.state.draft().to_owned();
+        if !draft.is_empty() && !draft.ends_with(char::is_whitespace) {
+            draft.push(' ');
+        }
+        draft.push('@');
+        draft.push_str(&candidate.name);
+        draft.push(' ');
+        let mut effects = self.dispatch(Action::PickMention { room, candidate });
+        effects.extend(self.dispatch(Action::SetDraft(draft)));
+        effects
+    }
+
     pub(super) fn mention_person(&mut self, user: String) -> Vec<Effect> {
         let state = &self.state;
         let writable = state
@@ -596,6 +740,7 @@ impl Application {
             };
             let name = name
                 .or_else(|| self.state.person(&user).map(|person| person.name))
+                .or_else(|| self.state.voice_name(&user))
                 .unwrap_or_else(|| "this member".into());
             let text = match ask {
                 PersonAsk::ServerNickname => nickname.unwrap_or_default(),

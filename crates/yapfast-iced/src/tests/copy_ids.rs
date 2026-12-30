@@ -38,8 +38,13 @@ fn copied(app: &mut App, text: &str) -> Vec<String> {
 #[test]
 fn a_roles_chip_copies_its_id_with_developer_mode() {
     let mut app = daves_card(member_server(&["30"]), &[("20", "Crew"), ("40", "Leads")]);
+    let offers = |app: &App| {
+        let menu = app.win.menu.as_ref();
+        menu.is_some_and(|menu| menu.rows.iter().any(|row| row.label == "Copy Role ID"))
+    };
     interact(&mut app, |ui| right_click(ui, "Leads"));
-    assert!(app.win.menu.is_none(), "nothing to offer without it");
+    assert!(!offers(&app), "no ID without it");
+    let _ = app.update(Message::Menu(crate::menus::Event::Close));
     app.layout.developer_mode = true;
     for (name, id) in [("Leads", "40"), ("Crew", "20")] {
         interact(&mut app, |ui| right_click(ui, name));
@@ -91,7 +96,6 @@ fn a_right_click_on_a_mention_copies_whom_it_names() {
     let (mut app, _folder) = preview();
     for (target, label, id) in [
         (Target::Role("30".into()), "Copy Role ID", "30"),
-        (Target::User("5".into()), "Copy User ID", "5"),
         (
             Target::Channel("discord:10:22".into()),
             "Copy Channel ID",
@@ -126,8 +130,12 @@ fn a_right_click_on_a_mention_copies_whom_it_names() {
                     )),
                 ]);
             });
-            assert!(app.win.menu.is_some(), "the message's menu");
-            assert_eq!(shows(&app, label), developer, "{label}");
+            // The menu is about whom it names, not the message.
+            let copies = app.win.menu.as_ref().is_some_and(|menu| {
+                assert!(menu.rows.iter().all(|row| row.label != "Reply"));
+                menu.rows.iter().any(|row| row.label == label)
+            });
+            assert_eq!(copies, developer, "{label}");
             if developer {
                 assert_eq!(copied(&mut app, label), [id]);
             }
@@ -157,9 +165,154 @@ fn an_event_copies_its_id_with_developer_mode() {
             ui.click("1 Event").expect("the events row");
         });
         interact(&mut app, |ui| {
-            ui.click("Movie night").expect("the event");
+            ui.click("Movie night").expect("the event's row");
         });
-        assert_eq!(shows(&app, "Copy Event ID"), developer);
+        let menu = app.win.menu.as_ref().expect("the event's menu");
+        let mut choices = menu.rows.iter().flat_map(|row| &row.submenu);
+        let copies = choices.any(|row| row.label == "Copy Event ID");
+        assert_eq!(copies, developer);
+        if !developer {
+            let _ = app.update(Message::Menu(crate::menus::Event::Close));
+        }
     }
     assert_eq!(copied(&mut app, "Copy Event ID"), ["77"]);
+}
+
+#[test]
+fn a_mentioned_persons_menu_copies_their_id() {
+    let (mut app, _folder) = discord_server(0, |_, _| {});
+    for developer in [false, true] {
+        app.layout.developer_mode = developer;
+        let _ = crate::menus::open_mention_menu(&mut app, "yapfast:user/5");
+        let menu = app.win.menu.as_ref().expect("their menu");
+        let copies = menu.rows.iter().any(|row| row.label == "Copy User ID");
+        assert_eq!(copies, developer);
+        if developer {
+            assert_eq!(copied(&mut app, "Copy User ID"), ["5"]);
+        }
+        let _ = app.update(Message::Menu(crate::menus::Event::Close));
+    }
+}
+
+#[test]
+fn a_soundboard_sound_has_discords_menu() {
+    use yapfast_core::voice::{SoundChoice, SoundGroup};
+    let (mut app, _folder) = discord_server(0, |_, _| {});
+    change(&mut app, |state| {
+        let sound = |id: &str, guild: Option<&str>| SoundChoice {
+            id: id.into(),
+            name: format!("Quack {id}"),
+            emoji: String::new(),
+            picture: None,
+            favorite: false,
+            guild: guild.map(str::to_owned),
+        };
+        state.voice.soundboard = Some(
+            [SoundGroup {
+                name: "Sounds".into(),
+                sounds: vec![sound("77", Some("10")), sound("1", None)],
+            }]
+            .into(),
+        );
+    });
+    let rows = |app: &mut App, id: &str| -> Vec<String> {
+        app.win.menu = None;
+        let _ = app.update(Message::Call(crate::call::Event::SoundMenu(id.into())));
+        let menu = app.win.menu.as_ref();
+        menu.map_or_else(Vec::new, |menu| {
+            menu.rows.iter().map(|row| row.label.to_string()).collect()
+        })
+    };
+    // No right to change it, no Nitro for an entrance sound.
+    assert_eq!(rows(&mut app, "77"), ["Download Sound"]);
+    assert!(rows(&mut app, "1").is_empty(), "Discord's own has nothing");
+    app.layout.developer_mode = true;
+    assert_eq!(rows(&mut app, "1"), ["Copy Sound ID"]);
+    assert_eq!(copied(&mut app, "Copy Sound ID"), ["1"]);
+
+    let (mut app, _folder) = discord_server(permission::MANAGE_GUILD_EXPRESSIONS, |_, _| {});
+    change(&mut app, |state| {
+        state.voice.soundboard = Some(
+            [SoundGroup {
+                name: "Sounds".into(),
+                sounds: vec![SoundChoice {
+                    id: "77".into(),
+                    name: "Quack".into(),
+                    emoji: String::new(),
+                    picture: None,
+                    favorite: false,
+                    guild: Some("10".into()),
+                }],
+            }]
+            .into(),
+        );
+    });
+    assert_eq!(rows(&mut app, "77"), ["Edit Sound", "Download Sound"]);
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(0)));
+    let open = app.client.state().server_settings.as_ref();
+    assert_eq!(
+        open.map(|open| open.section),
+        Some(SettingsSection::Soundboard)
+    );
+}
+
+#[test]
+fn an_opened_file_says_what_it_is_and_copies_its_id() {
+    let (mut app, _folder) = preview();
+    change(&mut app, |state| {
+        let mut messages: Vec<_> = state.messages.iter().cloned().collect();
+        let last = Arc::make_mut(messages.last_mut().expect("a message"));
+        last.item = "i0".into();
+        last.attachments = vec![yapfast_core::chat::Attachment {
+            name: "cat.png".into(),
+            size: Some(2048),
+            image: true,
+            dimensions: Some((640, 480)),
+            preview: None,
+            preview_failed: false,
+            placement: yapfast_core::chat::Placement::Message,
+            from_embed: false,
+            gif: None,
+            spoiler: false,
+            video: false,
+            audio: false,
+            url: Some("https://cdn.discordapp.com/attachments/11/987/cat.png?ex=1".into()),
+            description: Some("A cat".into()),
+        }];
+        state.messages = Arc::new(messages);
+    });
+    app.layout.developer_mode = true;
+    let opened = |app: &mut App| {
+        let _ = app.update(Message::Image(crate::image_viewer::Event::Open(
+            "i0".into(),
+            0,
+        )));
+        let _ = app.update(Message::Image(crate::image_viewer::Event::Menu(
+            "i0".into(),
+            0,
+            false,
+        )));
+        app.win.menu.as_ref().expect("its menu").rows.clone()
+    };
+    let rows = opened(&mut app);
+    let details = rows.iter().find(|row| row.label == "View Details");
+    let details: Vec<_> = details
+        .expect("View Details")
+        .submenu
+        .iter()
+        .map(|row| (row.label.to_string(), row.key.clone()))
+        .collect();
+    let says = |label: &str, text: &str| (label.to_owned(), text.to_owned());
+    assert_eq!(
+        details,
+        [
+            says("Filename", "cat.png"),
+            says("Size", "640x480 (2 KB)"),
+            says("Description (Alt Text)", "A cat")
+        ]
+    );
+    assert_eq!(copied(&mut app, "Copy Attachment ID"), ["987"]);
+    app.layout.developer_mode = false;
+    let rows = opened(&mut app);
+    assert!(rows.iter().all(|row| row.label != "Copy Attachment ID"));
 }

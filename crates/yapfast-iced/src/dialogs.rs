@@ -3,12 +3,17 @@
 //! following a masked link or a plugin's link, and the question a plugin's
 //! request for a site nobody allowed waits on.
 
+use std::sync::Arc;
+
 use iced::{
     Element, Length, Task,
     keyboard::key,
     widget::{Space, column, container, row, text},
 };
-use yapfast_core::application::Action;
+use yapfast_core::{
+    application::Action,
+    chat::{EventChange, MessageChange},
+};
 
 use crate::{
     app::{App, Message},
@@ -30,6 +35,8 @@ pub enum Event {
     /// The question before removing a message's embeds: remove them, or
     /// cancel.
     Suppress(bool),
+    /// Whether everyone hears of the stage event about to start.
+    TellEveryone(bool),
     /// The answer to a plugin's request to reach a site: allowed or not,
     /// and whether it is kept (`grants.json`) or for this run only.
     #[cfg(feature = "plugins")]
@@ -83,6 +90,16 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
         }
         Event::Leave(visit) => leave(app, visit),
         Event::Suppress(remove) => suppress(app, remove),
+        Event::TellEveryone(tell) => {
+            if let Some(Asking::Event {
+                change: EventChange::Start { everyone },
+                ..
+            }) = &mut app.suppressing
+            {
+                *everyone = tell;
+            }
+            Task::none()
+        }
         #[cfg(feature = "plugins")]
         Event::OpenInApp(index) => open_in_app(app, index),
         #[cfg(feature = "plugins")]
@@ -483,12 +500,17 @@ impl DeletePreview {
         let item = cx.state.confirm_delete.as_deref()?;
         let theme = cx.look.theme;
         let cancel = Message::Dialog(Event::CancelDelete);
+        let (title, words) = cx.state.message(item).map_or(
+            (
+                tr("Delete Message"),
+                tr("Are you sure you want to delete this message?"),
+            ),
+            delete_words,
+        );
         let header = container(
             column![
-                cx.look.dialog_head(tr("Delete Message"), cancel.clone()),
-                text(tr("Are you sure you want to delete this message?"))
-                    .size(15)
-                    .color(theme.secondary),
+                cx.look.dialog_head(title, cancel.clone()),
+                text(words).size(15).color(theme.secondary),
             ]
             .spacing(8),
         )
@@ -567,23 +589,8 @@ impl DeletePreview {
                 .push(container(preview).max_height((cx.look.window.height - 272.0).max(60.0)))
                 .push(crate::form::rule(theme));
         }
-        // Discord's protip, word for word, "delete message" in bold.
-        let tip: iced::widget::text::Rich<'_, (), Message> = iced::widget::rich_text![
-            iced::widget::span(tr("You can hold down shift when clicking ")),
-            iced::widget::span(tr("delete message")).font(BOLD),
-            iced::widget::span(tr(" to bypass this confirmation entirely.")),
-        ]
-        .size(14)
-        .line_height(iced::Pixels(16.0))
-        .color(theme.text);
         let footer = column![
-            column![
-                text(tr("Protip:"))
-                    .size(14)
-                    .font(SEMIBOLD)
-                    .color(theme.live),
-                tip
-            ],
+            protip(theme, tr("delete message")),
             row![
                 action(theme, tr("Cancel"), Kind::Plain, Some(cancel.clone()))
                     .wide(38.0)
@@ -748,50 +755,306 @@ fn open_in_app(app: &mut App, index: usize) -> Task<Message> {
     Task::none()
 }
 
-/// The question before removing a message's embeds, in Discord's words:
-/// Cancel and Remove All Embeds, which Enter presses. Holding Shift on the
-/// `×` skips it.
-pub fn suppress_view<'a>(item: Option<&'a str>, cx: Ctx<'a>) -> Option<Element<'a, Message>> {
-    item?;
-    let theme = cx.look.theme;
-    let cancel = Message::Dialog(Event::Suppress(false));
-    let body = column![
-        text(tr("Are you sure?"))
-            .size(20)
-            .font(BOLD)
-            .color(theme.text),
-        text(tr(
-            "This will remove all embeds on this message for everyone."
-        ))
-        .size(16)
-        .color(theme.text),
-        text(tr("Hold shift when clearing embeds to skip this modal."))
-            .size(16)
-            .color(theme.secondary),
-        row![
-            Space::new().width(Length::Fill),
-            action(theme, tr("Cancel"), Kind::Ghost, Some(cancel.clone())),
-            action(
-                theme,
-                tr("Remove All Embeds"),
-                Kind::Primary,
-                Some(Message::Dialog(Event::Suppress(true)))
-            )
-            .ring(true),
-        ]
-        .spacing(8),
+/// The delete question's title and words: a message published to the
+/// channels following its own goes from those too.
+fn delete_words(message: &yapfast_core::chat::ChatMessage) -> (&'static str, &'static str) {
+    if message.flags & yapfast_core::chat::CROSSPOSTED != 0 {
+        (
+            tr("Are you sure?"),
+            tr(
+                "This message will be deleted in all servers following this channel. It may take some time before it’s removed from all servers.",
+            ),
+        )
+    } else {
+        (
+            tr("Delete Message"),
+            tr("Are you sure you want to delete this message?"),
+        )
+    }
+}
+
+/// The question before pinning, which names a server's channel.
+fn pin_words(cx: Ctx<'_>, room: &str) -> String {
+    let rooms = &cx.state.rooms;
+    match rooms.iter().find(|listed| listed.id == room) {
+        Some(listed) if !listed.direct => yapfast_core::i18n::fill(
+            tr(
+                "Hey, just double checking that you want to pin this message to #{} for posterity and greatness?",
+            ),
+            &[&listed.name],
+        ),
+        _ => tr(
+            "Hey, just double checking that you want to pin this message to the current channel for posterity and greatness?",
+        )
+        .to_owned(),
+    }
+}
+
+/// Discord's protip, word for word, what to click in bold.
+fn protip<'a>(
+    theme: &'a crate::theme::Theme,
+    clicking: &'static str,
+) -> iced::widget::Column<'a, Message> {
+    let tip: iced::widget::text::Rich<'_, (), Message> = iced::widget::rich_text![
+        iced::widget::span(tr("You can hold down shift when clicking ")),
+        iced::widget::span(clicking).font(BOLD),
+        iced::widget::span(tr(" to bypass this confirmation entirely.")),
     ]
-    .spacing(12)
-    .padding(16);
+    .size(14)
+    .line_height(iced::Pixels(16.0))
+    .color(theme.text);
+    column![
+        text(tr("Protip:"))
+            .size(14)
+            .font(SEMIBOLD)
+            .color(theme.live),
+        tip
+    ]
+}
+
+/// What a question asks to do for everyone: take something off a message,
+/// or start, end or cancel a server's event.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Asking {
+    Embeds(Arc<str>),
+    /// Pinning, unpinning or deleting a message: one of the timeline, or
+    /// else one the search found or the list of pins shows.
+    Message {
+        room: String,
+        found: crate::found::Found,
+        change: MessageChange,
+        timeline: bool,
+    },
+    /// Everyone's reactions to an item, or only those with a key.
+    Reactions(String, Option<String>),
+    /// An event by its server's id and its own, its name, and whether it
+    /// repeats or is on a stage.
+    Event {
+        server: String,
+        event: String,
+        name: String,
+        repeats: bool,
+        stage: bool,
+        change: EventChange,
+    },
+}
+
+/// The question before removing a message's embeds or reactions, in
+/// Discord's words: Enter presses its button. Holding Shift skips it.
+pub fn suppress_view<'a>(asked: Option<&'a Asking>, cx: Ctx<'a>) -> Option<Element<'a, Message>> {
+    let theme = cx.look.theme;
+    let asked = asked?;
+    let pinning;
+    let (title, words, hint, no, yes) = match asked {
+        Asking::Message {
+            room,
+            found,
+            change,
+            ..
+        } => match change {
+            MessageChange::Pinned(true) => {
+                pinning = pin_words(cx, room);
+                (
+                    tr("Pin It. Pin It Good."),
+                    pinning.as_str(),
+                    None,
+                    tr("Cancel"),
+                    tr("Oh yeah. Pin it"),
+                )
+            }
+            MessageChange::Pinned(false) => (
+                tr("Unpin Message"),
+                tr("You sure you want to remove this pinned message?"),
+                None,
+                tr("Cancel"),
+                tr("Remove it please!"),
+            ),
+            MessageChange::Deleted => {
+                let (title, words) = delete_words(&found.message);
+                (title, words, None, tr("Cancel"), tr("Delete"))
+            }
+        },
+        Asking::Embeds(_) => (
+            tr("Are you sure?"),
+            tr("This will remove all embeds on this message for everyone."),
+            Some(tr("Hold shift when clearing embeds to skip this modal.")),
+            tr("Cancel"),
+            tr("Remove All Embeds"),
+        ),
+        Asking::Reactions(_, None) => (
+            tr("Remove All Reactions"),
+            tr("Are you sure you want to remove all reactions from this message?"),
+            None,
+            tr("No"),
+            tr("Yes"),
+        ),
+        Asking::Reactions(..) => (
+            tr("Remove Reactions for Emoji"),
+            tr(
+                "Are you sure you want to remove all of the reactions for this emoji from this message?",
+            ),
+            None,
+            tr("No"),
+            tr("Yes"),
+        ),
+        Asking::Event {
+            change,
+            name,
+            repeats,
+            ..
+        } => match change {
+            EventChange::Start { .. } => (
+                name.as_str(),
+                tr("You are about to start this event"),
+                None,
+                tr("Cancel"),
+                tr("Start Event"),
+            ),
+            EventChange::End => (
+                tr("End Event"),
+                tr("Are you sure you want to end the event?"),
+                None,
+                tr("Cancel"),
+                tr("Yes, end the event"),
+            ),
+            EventChange::Cancel => (
+                tr("Cancel Event?"),
+                tr("Are you sure you want to cancel this event?"),
+                repeats.then(|| {
+                    tr("Canceling this event will also cancel all events in this series.")
+                }),
+                tr("Never Mind"),
+                if *repeats {
+                    tr("Cancel all Events")
+                } else {
+                    tr("Cancel Event")
+                },
+            ),
+        },
+    };
+    let cancel = Message::Dialog(Event::Suppress(false));
+    let mut body = column![
+        text(title).size(20).font(BOLD).color(theme.text),
+        text(words.to_owned()).size(16).color(theme.text),
+    ];
+    if let Asking::Message { found, change, .. } = asked {
+        body = body.push(
+            crate::widgets::scroll_view(crate::found::asked_view(cx, found))
+                .height(Length::Shrink)
+                .width(Length::Fill)
+                .style(crate::style::scrollbar(theme)),
+        );
+        let clicking = match change {
+            MessageChange::Pinned(true) => None,
+            MessageChange::Pinned(false) => Some(tr("unpin message")),
+            MessageChange::Deleted => Some(tr("delete message")),
+        };
+        if let Some(clicking) = clicking {
+            body = body.push(protip(theme, clicking));
+        }
+    }
+    if let Some(hint) = hint {
+        body = body.push(text(hint).size(16).color(theme.secondary));
+    }
+    if let Asking::Event {
+        stage: true,
+        change: EventChange::Start { everyone },
+        ..
+    } = asked
+    {
+        body = body.push(
+            iced::widget::mouse_area(
+                row![
+                    cx.look.checkbox(*everyone, false),
+                    text(tr("Notify @everyone")).size(14).color(theme.text),
+                ]
+                .spacing(8)
+                .align_y(iced::Center),
+            )
+            .interaction(iced::mouse::Interaction::Pointer)
+            .on_press(Message::Dialog(Event::TellEveryone(!everyone))),
+        );
+    }
+    let kind = if matches!(
+        asked,
+        Asking::Embeds(_)
+            | Asking::Event {
+                change: EventChange::Start { .. },
+                ..
+            }
+            | Asking::Message {
+                change: MessageChange::Pinned(true),
+                ..
+            }
+    ) {
+        Kind::Primary
+    } else {
+        Kind::Danger
+    };
+    let body = body
+        .push(
+            row![
+                Space::new().width(Length::Fill),
+                action(theme, no, Kind::Ghost, Some(cancel.clone())),
+                action(
+                    theme,
+                    yes,
+                    kind,
+                    Some(Message::Dialog(Event::Suppress(true)))
+                )
+                .ring(true),
+            ]
+            .spacing(8),
+        )
+        .spacing(12)
+        .padding(16);
     Some(dialog(theme, body.into(), CONFIRM_WIDTH, cancel))
 }
 
-/// The question's answer: the message's embeds go for everyone, or stay.
+/// Asks before taking something off a message for everyone; holding Shift
+/// skips the question, as in Discord.
+pub fn ask(app: &mut App, asked: Asking) -> Task<Message> {
+    app.suppressing = Some(asked);
+    if app.modifiers.shift() {
+        return suppress(app, true);
+    }
+    iced::widget::operation::focus(crate::app::NOBODY)
+}
+
+/// The question's answer: the embeds or reactions go for everyone, or stay.
 pub fn suppress(app: &mut App, remove: bool) -> Task<Message> {
     match app.suppressing.take() {
-        Some(item) if remove => {
-            app.client
-                .dispatch(Action::SuppressEmbeds(item.to_string()));
+        Some(asked) if remove => {
+            app.client.dispatch(match asked {
+                Asking::Embeds(item) => Action::SuppressEmbeds(item.to_string()),
+                Asking::Reactions(item, key) => Action::ClearReactions { item, key },
+                Asking::Message {
+                    found,
+                    change: MessageChange::Pinned(_),
+                    timeline: true,
+                    ..
+                } => Action::PinMessage(found.message.item.clone()),
+                Asking::Message {
+                    room,
+                    found,
+                    change,
+                    ..
+                } => Action::ChangeFound {
+                    room,
+                    item: found.message.item.clone(),
+                    change,
+                },
+                Asking::Event {
+                    server,
+                    event,
+                    change,
+                    ..
+                } => Action::ChangeEvent {
+                    server,
+                    event,
+                    change,
+                },
+            });
             app.sync()
         }
         _ => Task::none(),

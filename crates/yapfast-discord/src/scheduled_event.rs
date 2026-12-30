@@ -91,6 +91,52 @@ pub fn interested_in(subscriptions: &Value, id: &str) -> bool {
     })
 }
 
+/// How an event repeats, as an iCalendar rule without its name, from the
+/// event's `recurrence_rule`; none for one that doesn't.
+pub fn rule(rule: &Value) -> Option<String> {
+    const DAYS: [&str; 7] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+    let often = ["YEARLY", "MONTHLY", "WEEKLY", "DAILY"]
+        .get(usize::try_from(rule["frequency"].as_u64()?).ok()?)?;
+    let day = |value: &Value| {
+        DAYS.get(usize::try_from(value.as_u64()?).ok()?)
+            .map(|day| (*day).to_owned())
+    };
+    let list = |name: &str, read: &dyn Fn(&Value) -> Option<String>| {
+        let values = rule[name].as_array()?;
+        let values: Vec<String> = values.iter().filter_map(read).collect();
+        (!values.is_empty()).then(|| values.join(","))
+    };
+    let number = |value: &Value| value.as_i64().map(|number| number.to_string());
+    let nth = |value: &Value| Some(format!("{}{}", value["n"].as_i64()?, day(&value["day"])?));
+    let mut text = format!(
+        "FREQ={often};INTERVAL={}",
+        rule["interval"].as_u64().unwrap_or(1).max(1)
+    );
+    for (name, part) in [
+        ("COUNT", number(&rule["count"])),
+        (
+            "BYDAY",
+            list("by_weekday", &day).or_else(|| list("by_n_weekday", &nth)),
+        ),
+        ("BYMONTH", list("by_month", &number)),
+        ("BYMONTHDAY", list("by_month_day", &number)),
+        ("BYYEARDAY", list("by_year_day", &number)),
+    ] {
+        if let Some(part) = part {
+            text.push_str(&format!(";{name}={part}"));
+        }
+    }
+    Some(text)
+}
+
+/// What an event's menu does to it for everyone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Change {
+    Start,
+    End,
+    Cancel,
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -146,5 +192,27 @@ mod tests {
         assert!(!interested_in(&subscriptions, "14"));
         assert!(!interested_in(&subscriptions, "13"));
         assert!(!interested_in(&json!([]), "11"));
+    }
+
+    #[test]
+    fn a_repeating_event_reads_as_calendars_write_it() {
+        let weekly = json!({"start": "2030-01-04T20:00:00+00:00", "end": null, "frequency": 2,
+            "interval": 2, "by_weekday": [4], "by_n_weekday": null, "by_month": null,
+            "by_month_day": null, "by_year_day": null, "count": null});
+        assert_eq!(
+            rule(&weekly).as_deref(),
+            Some("FREQ=WEEKLY;INTERVAL=2;BYDAY=FR")
+        );
+        let monthly = json!({"frequency": 1, "interval": 1, "by_n_weekday": [{"n": 1, "day": 2}]});
+        assert_eq!(
+            rule(&monthly).as_deref(),
+            Some("FREQ=MONTHLY;INTERVAL=1;BYDAY=1WE")
+        );
+        let yearly = json!({"frequency": 0, "interval": 1, "by_month": [12], "by_month_day": [24]});
+        assert_eq!(
+            rule(&yearly).as_deref(),
+            Some("FREQ=YEARLY;INTERVAL=1;BYMONTH=12;BYMONTHDAY=24")
+        );
+        assert_eq!(rule(&Value::Null), None);
     }
 }

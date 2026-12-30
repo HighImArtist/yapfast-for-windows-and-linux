@@ -606,7 +606,7 @@ impl<'a> View<'a> {
 }
 
 /// A page's name and icon in the column.
-fn section_look(section: SettingsSection) -> (&'static str, Icon) {
+pub fn section_look(section: SettingsSection) -> (&'static str, Icon) {
     match section {
         SettingsSection::Profile => (tr("Server Profile"), Icon::Pencil),
         SettingsSection::Engagement => (tr("Engagement"), Icon::Bell),

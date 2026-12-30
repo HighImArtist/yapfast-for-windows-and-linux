@@ -450,6 +450,7 @@ fn discord_channels_and_categories_are_made_changed_and_deleted_from_their_menus
             CopyLink,
             ChannelMute,
             ChannelNotifications,
+            MoveChannel,
             EditChannel,
             DuplicateChannel,
             CreateChannel,
@@ -464,6 +465,7 @@ fn discord_channels_and_categories_are_made_changed_and_deleted_from_their_menus
             ChannelMute,
             ChannelNotifications,
             EditChannel,
+            CreateChannel,
             DeleteChannel,
             CopyId
         ]

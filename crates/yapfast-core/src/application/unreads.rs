@@ -60,7 +60,7 @@ impl Application {
         vec![Effect::Backend(Command::Discord(
             DiscordCommand::MarkUnread {
                 room,
-                last,
+                last: Some(last),
                 mentions,
                 sync: self.state.sync_discord_reads,
             },

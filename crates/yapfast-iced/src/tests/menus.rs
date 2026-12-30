@@ -118,7 +118,7 @@ fn a_right_click_on_a_servers_tile_opens_its_menu() {
     interact(&mut app, |ui| super::right_click(ui, "T"));
     let menu = app.win.menu.as_ref().expect("the server's menu");
     assert_eq!(menu.place.as_deref(), Some(SERVER));
-    assert!(labels(&app).contains(&"Leave server".to_owned()));
+    assert!(labels(&app).contains(&"Leave Server".to_owned()));
 }
 
 #[test]
@@ -128,28 +128,31 @@ fn a_servers_menu_shows_and_changes_its_notifications() {
     assert_eq!(
         labels(&app),
         [
-            "Mark as read",
-            "Mute server",
-            "Notification settings",
-            "Privacy settings",
-            "Hide muted channels",
-            "Edit server profile",
-            "Leave server",
-            "Copy link",
+            "Mark As Read",
+            "Mute Server",
+            "Notification Settings",
+            "Hide Muted Channels",
+            "Privacy Settings",
+            "Edit Per-server Profile",
+            "Leave Server",
+            "Copy Link",
         ]
     );
     let shown = rows(&app);
     assert_eq!(shown[2].1, "Only @mentions", "the server's default");
-    assert_eq!(shown[4].2, Check::Box(true));
-    assert_eq!(submenu(&app, "Mute server").len(), MUTE_TIMES.len());
+    assert_eq!(shown[3].2, Check::Box(true));
+    assert_eq!(submenu(&app, "Mute Server").len(), MUTE_TIMES.len());
     assert_eq!(
-        submenu(&app, "Notification settings"),
+        submenu(&app, "Notification Settings"),
         [
-            ("All messages".into(), Check::None),
+            ("All Messages".into(), Check::None),
             ("Only @mentions".into(), Check::Current),
             ("Nothing".into(), Check::None),
             ("Suppress @everyone and @here".into(), Check::Box(false)),
-            ("Suppress all role @mentions".into(), Check::Box(true)),
+            ("Suppress All Role @mentions".into(), Check::Box(true)),
+            ("Suppress Highlights".into(), Check::Box(false)),
+            ("Mute New Events".into(), Check::Box(false)),
+            ("Mobile Push Notifications".into(), Check::Box(true)),
         ]
     );
 
@@ -165,7 +168,7 @@ fn a_servers_menu_shows_and_changes_its_notifications() {
     let _ = crate::place_menus::open_place_menu(&mut app, SERVER, Point::new(100.0, 100.0), false);
     let _ = app.update(Message::Menu(crate::menus::Event::Light(1)));
     interact(&mut app, |ui| {
-        ui.click("For 1 hour").expect("the time");
+        ui.click("For 1 Hour").expect("the time");
     });
     assert_eq!(
         changes(&mut app),
@@ -179,11 +182,11 @@ fn a_servers_menu_shows_and_changes_its_notifications() {
     assert_eq!(app.win.menu.as_ref().and_then(|menu| menu.sub), Some(2));
     let _ = app.update(Message::Menu(crate::menus::Event::SubChoose(4)));
     assert_eq!(
-        submenu(&app, "Notification settings")[4].1,
+        submenu(&app, "Notification Settings")[4].1,
         Check::Box(false)
     );
-    let _ = app.update(Message::Menu(crate::menus::Event::Choose(4)));
-    assert_eq!(rows(&app)[4].2, Check::Box(false));
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(3)));
+    assert_eq!(rows(&app)[3].2, Check::Box(false));
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(2)));
     let _ = app.update(Message::Menu(crate::menus::Event::SubChoose(2)));
     assert!(app.win.menu.is_none());
@@ -205,11 +208,11 @@ fn a_servers_menu_shows_and_changes_its_notifications() {
         labels(&app),
         [
             "Server Boost",
-            "Notification settings",
-            "Privacy settings",
-            "Edit server profile",
-            "Hide muted channels",
-            "Leave server"
+            "Notification Settings",
+            "Privacy Settings",
+            "Edit Per-server Profile",
+            "Hide Muted Channels",
+            "Leave Server"
         ]
     );
     // Server Boost, first, opens the open server's boosts.
@@ -235,14 +238,14 @@ fn the_bell_and_a_channels_menu_offer_the_same_notification_choices() {
     assert_eq!(
         rows(&app),
         [
-            row("Mute channel", "", Check::None),
-            row("Use category default", "Only @mentions", Check::Current),
-            row("All messages", "", Check::None),
+            row("Mute Channel", "", Check::None),
+            row("Use Category Default", "Only @mentions", Check::Current),
+            row("All Messages", "", Check::None),
             row("Only @mentions", "", Check::None),
             row("Nothing", "", Check::None),
         ]
     );
-    assert_eq!(submenu(&app, "Mute channel").len(), MUTE_TIMES.len());
+    assert_eq!(submenu(&app, "Mute Channel").len(), MUTE_TIMES.len());
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(3)));
     assert_eq!(
         changes(&mut app),
@@ -254,18 +257,24 @@ fn the_bell_and_a_channels_menu_offer_the_same_notification_choices() {
 
     // Its own menu has the same, the levels in a submenu.
     let _ = crate::place_menus::open_place_menu(&mut app, GENERAL, Point::new(100.0, 100.0), false);
-    let at = index(&app, "Notification settings");
+    let at = index(&app, "Notification Settings");
     assert_eq!(rows(&app)[at].1, "Only @mentions");
-    assert_eq!(submenu(&app, "Notification settings").len(), 4);
-    assert!(labels(&app).contains(&"Mute channel".to_owned()));
+    assert_eq!(submenu(&app, "Notification Settings").len(), 4);
+    assert!(labels(&app).contains(&"Mute Channel".to_owned()));
 
     // A category's says what it is.
     let _ = crate::place_menus::open_place_menu(&mut app, TALK, Point::new(100.0, 100.0), false);
     assert_eq!(
         labels(&app),
-        ["Mark as read", "Mute category", "Notification settings"]
+        [
+            "Mark As Read",
+            "Collapse Category",
+            "Collapse All Categories",
+            "Mute Category",
+            "Notification Settings"
+        ]
     );
-    assert_eq!(rows(&app)[2].1, "Only @mentions");
+    assert_eq!(rows(&app)[4].1, "Only @mentions");
 }
 
 /// Installs and chooses a theme whose menus have art.
@@ -306,8 +315,8 @@ fn a_submenu_opens_beside_its_row_in_a_menu_with_art() {
     );
     let _ = crate::place_menus::open_place_menu(&mut app, SERVER, Point::new(100.0, 100.0), false);
     let _ = app.update(Message::Menu(crate::menus::Event::Light(2)));
-    let row = bounds(&app, "Notification settings");
-    let first = bounds(&app, "All messages");
+    let row = bounds(&app, "Notification Settings");
+    let first = bounds(&app, "All Messages");
     assert!(first.x > row.x + row.width, "to the right of the menu");
     assert!(
         (first.y - row.y).abs() < 2.0,
@@ -320,8 +329,8 @@ fn a_submenu_opens_beside_its_row_and_follows_the_keys() {
     let (mut app, _folder) = discord_server(0, |_, _| {});
     let _ = crate::place_menus::open_place_menu(&mut app, SERVER, Point::new(100.0, 100.0), false);
     let _ = app.update(Message::Menu(crate::menus::Event::Light(2)));
-    let row = bounds(&app, "Notification settings");
-    let first = bounds(&app, "All messages");
+    let row = bounds(&app, "Notification Settings");
+    let first = bounds(&app, "All Messages");
     assert!(first.x > row.x + row.width, "to the right of the menu");
     assert!(
         (first.y - row.y).abs() < 2.0,
@@ -353,17 +362,17 @@ fn a_submenu_opens_beside_its_row_and_follows_the_keys() {
     // far up from its unscrolled place.
     let _ = crate::place_menus::open_place_menu(&mut app, SERVER, Point::new(100.0, 100.0), false);
     let _ = app.update(Message::Menu(crate::menus::Event::Light(2)));
-    let unscrolled = bounds(&app, "All messages");
+    let unscrolled = bounds(&app, "All Messages");
     let _ = app.update(Message::Menu(crate::menus::Event::Scrolled(40.0)));
-    let first = bounds(&app, "All messages");
+    let first = bounds(&app, "All Messages");
     assert!((unscrolled.y - 40.0 - first.y).abs() < 1.0, "{first:?}");
 
     // Without room on the right, it opens on the left.
     let right = app.window.width - 10.0;
     let _ = crate::place_menus::open_place_menu(&mut app, SERVER, Point::new(right, 100.0), false);
     let _ = app.update(Message::Menu(crate::menus::Event::Light(2)));
-    let row = bounds(&app, "Notification settings");
-    let first = bounds(&app, "All messages");
+    let row = bounds(&app, "Notification Settings");
+    let first = bounds(&app, "All Messages");
     assert!(first.x + first.width < row.x, "{first:?} {row:?}");
 
     // Right opens the lit row's, its first row lit; the arrows move in it,
@@ -402,8 +411,8 @@ fn a_submenu_folds_down_under_its_row_when_chosen() {
     assert_eq!(app.win.menu.as_ref().and_then(|menu| menu.sub), None);
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(2)));
     assert_eq!(app.win.menu.as_ref().and_then(|menu| menu.sub), Some(2));
-    let row = bounds(&app, "Notification settings");
-    let first = bounds(&app, "All messages");
+    let row = bounds(&app, "Notification Settings");
+    let first = bounds(&app, "All Messages");
     assert!(
         first.y > row.y + row.height / 2.0,
         "under it: {first:?} {row:?}"
@@ -413,8 +422,8 @@ fn a_submenu_folds_down_under_its_row_when_chosen() {
         "inside: {first:?} {row:?}"
     );
     // The rows after it move down to make room.
-    let after = bounds(&app, "Hide muted channels");
-    assert!(after.y > bounds(&app, "Suppress all role @mentions").y);
+    let after = bounds(&app, "Hide Muted Channels");
+    assert!(after.y > bounds(&app, "Suppress All Role @mentions").y);
     // Mute server's, clicked, opens in its place: one at a time, and the
     // click no longer mutes.
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(1)));
@@ -430,8 +439,8 @@ fn a_submenu_folds_down_under_its_row_when_chosen() {
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(2)));
     let _ = app.update(Message::Menu(crate::menus::Event::SubChoose(2)));
     assert!(app.win.menu.is_some());
-    assert_eq!(submenu(&app, "Notification settings")[2].1, Check::Current);
-    assert_eq!(submenu(&app, "Notification settings")[1].1, Check::None);
+    assert_eq!(submenu(&app, "Notification Settings")[2].1, Check::Current);
+    assert_eq!(submenu(&app, "Notification Settings")[1].1, Check::None);
     assert_eq!(rows(&app)[2].1, "Nothing");
     assert_eq!(
         changes(&mut app),
@@ -496,7 +505,7 @@ fn a_members_roles_tick_in_place_and_invite_to_server_lists_the_servers() {
         ]
     );
     assert_eq!(
-        submenu(&app, "Invite to server"),
+        submenu(&app, "Invite to Server"),
         [
             ("Club".into(), Check::None),
             ("Vanity".into(), Check::None),
@@ -688,18 +697,18 @@ fn a_channels_management_choices_ask_first() {
         |_, _| {},
     );
     let _ = crate::place_menus::open_place_menu(&mut app, GENERAL, Point::new(100.0, 100.0), false);
-    let delete = index(&app, "Delete channel");
+    let delete = index(&app, "Delete Channel");
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(delete)));
     assert!(app.client.state().channel_dialog.is_some(), "it asks");
     app.client.app.state.channel_dialog = None;
 
     let _ = crate::place_menus::open_place_menu(&mut app, GENERAL, Point::new(100.0, 100.0), false);
-    let invite = index(&app, "Invite to channel");
+    let invite = index(&app, "Invite to Channel");
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(invite)));
     assert!(app.client.state().invite.is_some(), "the invite's dialog");
 
     let _ = crate::place_menus::open_place_menu(&mut app, SERVER, Point::new(100.0, 100.0), false);
-    let leave = index(&app, "Leave server");
+    let leave = index(&app, "Leave Server");
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(leave)));
     assert!(app.client.state().leave.is_some(), "Leave server asks");
 }
@@ -970,17 +979,17 @@ fn a_members_menu_beside_a_voice_channel_ticks_and_changes_the_calls_rows() {
     };
     assert_eq!(row("Mute").2, Check::Box(false));
     assert_eq!(
-        row("Server mute").2,
+        row("Server Mute").2,
         Check::Box(true),
         "Dave is server muted"
     );
-    assert_eq!(row("Server deafen").2, Check::Box(false));
+    assert_eq!(row("Server Deafen").2, Check::Box(false));
     let menu = app.win.menu.as_ref().expect("a menu");
     for label in [
         "Mute",
         "Mute Soundboard",
-        "Server mute",
-        "Server deafen",
+        "Server Mute",
+        "Server Deafen",
         "Disconnect",
     ] {
         let row = menu
@@ -991,7 +1000,7 @@ fn a_members_menu_beside_a_voice_channel_ticks_and_changes_the_calls_rows() {
         assert!(!row.disabled, "{label} acts");
     }
     let _ = std::mem::take(&mut app.client.sent);
-    let server_mute = index(&app, "Server mute");
+    let server_mute = index(&app, "Server Mute");
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(server_mute)));
     assert!(app.win.menu.is_some(), "a tick keeps the menu open");
     assert_eq!(rows(&app)[server_mute].2, Check::Box(false));
@@ -1023,7 +1032,7 @@ fn a_members_menu_beside_a_voice_channel_ticks_and_changes_the_calls_rows() {
 #[test]
 fn ones_own_members_menu_opens_the_server_profile_editor() {
     let (mut app, _folder) = lounge_member_menu("1");
-    let edit = index(&app, "Edit server profile");
+    let edit = index(&app, "Edit Per-server Profile");
     assert!(!app.win.menu.as_ref().expect("a menu").rows[edit].disabled);
     let _ = app.update(Message::Menu(crate::menus::Event::Choose(edit)));
     let editor = app.client.state().profile_editor.as_ref();
@@ -1042,8 +1051,8 @@ fn add_note_says_whom_the_note_is_for() {
     let (app, _folder) = lounge_member_menu("4");
     let note = rows(&app)
         .into_iter()
-        .find(|row| row.0 == "Add note")
-        .expect("Add note");
+        .find(|row| row.0 == "Add Note")
+        .expect("Add Note");
     assert_eq!(note.1, "Only visible to you");
 }
 
@@ -1069,7 +1078,7 @@ fn a_dm_rows_menu_joins_the_call_going_rather_than_starting_one() {
         shown
     };
     let shown = menu(&mut app);
-    assert!(shown.contains(&"Start call".to_owned()), "{shown:?}");
+    assert!(shown.contains(&"Start a Call".to_owned()), "{shown:?}");
     super::change(&mut app, |state| {
         let riley = state
             .rooms
@@ -1083,8 +1092,8 @@ fn a_dm_rows_menu_joins_the_call_going_rather_than_starting_one() {
         }];
     });
     let shown = menu(&mut app);
-    assert!(shown.contains(&"Join call".to_owned()), "{shown:?}");
-    assert!(!shown.contains(&"Start call".to_owned()));
+    assert!(shown.contains(&"Join Call".to_owned()), "{shown:?}");
+    assert!(!shown.contains(&"Start a Call".to_owned()));
 }
 
 #[test]
@@ -1162,6 +1171,8 @@ fn a_folded_lists_own_choices_open_level_with_their_row_in_a_menu_with_art() {
     app.layout.submenus_beside = Some(false);
     app.layout.submenus_slide = Some(false);
     papery_menus(&mut app, folder.path());
+    // Room for all of them under the row.
+    app.shell.frame.height = 900.0;
     super::change(&mut app, |state| {
         for server in &mut state.servers {
             std::sync::Arc::make_mut(server).folder = Some(yapfast_core::chat::ServerFolder {
@@ -1171,8 +1182,9 @@ fn a_folded_lists_own_choices_open_level_with_their_row_in_a_menu_with_art() {
             });
         }
     });
-    let _ = crate::place_menus::open_place_menu(&mut app, FOLDER, Point::new(100.0, 100.0), false);
-    let _ = app.update(Message::Menu(crate::menus::Event::Choose(3)));
+    let _ = crate::place_menus::open_place_menu(&mut app, FOLDER, Point::new(100.0, 8.0), false);
+    let servers = index(&app, "Servers");
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(servers)));
     let _ = app.update(Message::Menu(crate::menus::Event::SideOpen(0)));
     let first = app
         .win
@@ -1213,11 +1225,12 @@ fn a_folders_menu_changes_its_servers_together_and_lists_them() {
     assert_eq!(
         labels(&app),
         [
-            "Mark folder as read",
+            "Mark Folder As Read",
+            "Folder Settings",
+            // Yapfast's own.
             "Mute folder",
-            "Notification settings",
-            "Servers",
-            "Folder settings"
+            "Notification Settings",
+            "Servers"
         ]
     );
     assert!(
@@ -1225,23 +1238,27 @@ fn a_folders_menu_changes_its_servers_together_and_lists_them() {
         "#general mentions her"
     );
     assert_eq!(
-        submenu(&app, "Notification settings"),
+        submenu(&app, "Notification Settings"),
         [
-            ("All messages".into(), Check::None),
+            ("All Messages".into(), Check::None),
             ("Only @mentions".into(), Check::Current),
             ("Nothing".into(), Check::None),
             ("Suppress @everyone and @here".into(), Check::Box(false)),
-            ("Suppress all role @mentions".into(), Check::Box(true)),
+            ("Suppress All Role @mentions".into(), Check::Box(true)),
+            ("Suppress Highlights".into(), Check::Box(false)),
+            ("Mute New Events".into(), Check::Box(false)),
+            ("Mobile Push Notifications".into(), Check::Box(true)),
         ]
     );
-    let servers = &app.win.menu.as_ref().unwrap().rows[3].submenu;
+    let servers = &app.win.menu.as_ref().unwrap().rows[4].submenu;
     assert_eq!(
         (servers[0].label.as_ref(), servers[0].subtitle.as_deref()),
         ("Test", Some("Only @mentions")),
         "each server says how it notifies"
     );
     // Mute folder, clicked itself, mutes every server in one request.
-    let _ = app.update(Message::Menu(crate::menus::Event::Choose(1)));
+    let mute = index(&app, "Mute folder");
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(mute)));
     let sent: Vec<_> = std::mem::take(&mut app.client.sent)
         .into_iter()
         .filter_map(|command| match command {
@@ -1262,17 +1279,15 @@ fn a_folders_menu_changes_its_servers_together_and_lists_them() {
     // closes it.
     app.layout.open_folders.insert(FOLDER.into());
     open(&mut app);
-    assert_eq!(
-        labels(&app).last().map(String::as_str),
-        Some("Close all folders")
-    );
-    let last = labels(&app).len() - 1;
-    let _ = app.update(Message::Menu(crate::menus::Event::Choose(last)));
+    let close = index(&app, "Close All Folders");
+    assert_eq!(labels(&app)[close - 1], "Folder Settings");
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(close)));
     assert!(app.layout.open_folders.is_empty());
     // A right click on a server of its list opens that server's own
     // choices beside it, which change it alone and keep the menu open.
     open(&mut app);
-    let _ = app.update(Message::Menu(crate::menus::Event::Choose(3)));
+    let servers = index(&app, "Servers");
+    let _ = app.update(Message::Menu(crate::menus::Event::Choose(servers)));
     let _ = app.update(Message::Menu(crate::menus::Event::SideOpen(0)));
     let side: Vec<(String, Check)> = app
         .win
@@ -1286,7 +1301,7 @@ fn a_folders_menu_changes_its_servers_together_and_lists_them() {
         .collect();
     assert_eq!(
         side.len(),
-        MUTE_TIMES.len() + 5,
+        MUTE_TIMES.len() + 8,
         "its mutes, levels, switches"
     );
     assert_eq!(

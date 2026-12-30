@@ -1531,6 +1531,7 @@ fn the_replaced_parts_rows_and_the_last_two_sizes_apply() {
         shortcut: None,
         hidden: false,
         click: None,
+        emoji: false,
     };
     let mut rows = vec![
         row(C::MarkRead, "Mark As Read"),

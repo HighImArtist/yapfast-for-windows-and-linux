@@ -202,7 +202,9 @@ pub struct App {
     pub leaving: Option<String>,
     /// A message whose embeds the `×` beside its card asks to remove, while
     /// the question before it shows.
-    pub suppressing: Option<Arc<str>>,
+    pub suppressing: Option<crate::dialogs::Asking>,
+    /// The message being read aloud.
+    pub speaking: Option<crate::speak::Speaking>,
     /// The plugin that asked for that link to open, named in the question;
     /// none for a link the person clicked.
     pub leaving_from: Option<String>,
@@ -471,6 +473,7 @@ impl App {
             playback: Default::default(),
             leaving: None,
             suppressing: None,
+            speaking: None,
             leaving_from: None,
             profiles: Default::default(),
             pressed: Default::default(),
@@ -788,6 +791,17 @@ impl App {
             Message::Control(command) => crate::control_file::control(self, &command),
             Message::Timeline(event) => crate::timeline::update(self, event),
             Message::DismissNotice => crate::banners::dismiss_notice(self),
+            Message::EventSaved(error) => match error {
+                Some(error) => {
+                    let words = yapfast_core::i18n::tr("Couldn't save the file: {}");
+                    self.client
+                        .dispatch(yapfast_core::application::Action::Notice(
+                            yapfast_core::i18n::fill(words, &[&error]),
+                        ));
+                    self.sync()
+                }
+                None => Task::none(),
+            },
             #[cfg(feature = "plugins")]
             Message::Plugin(input) => {
                 self.client

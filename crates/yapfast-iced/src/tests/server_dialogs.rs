@@ -115,7 +115,7 @@ fn the_invite_dialog_shows_its_link_and_how_long_it_lasts() {
 #[test]
 fn channel_menus_and_their_dialog_make_change_and_delete_channels() {
     let (mut app, _folder) = discord_server(permission::MANAGE_CHANNELS, |_, _| {});
-    choose(&mut app, SERVER, true, "Create channel");
+    choose(&mut app, SERVER, true, "Create Channel");
     for words in ["Create channel", "In Test", "CHANNEL TYPE", "CHANNEL NAME"] {
         assert!(shows(&app, words), "{words}");
     }
@@ -138,12 +138,12 @@ fn channel_menus_and_their_dialog_make_change_and_delete_channels() {
     assert!(app.client.state().channel_dialog.is_none());
 
     // A category's is named, without the kinds.
-    choose(&mut app, SERVER, true, "Create category");
+    choose(&mut app, SERVER, true, "Create Category");
     assert!(shows(&app, "CATEGORY NAME") && !shows(&app, "CHANNEL TYPE"));
     press(&mut app, key::Named::Escape);
 
     // A copy starts from its channel's name.
-    choose(&mut app, "discord:10:11", false, "Duplicate channel");
+    choose(&mut app, "discord:10:11", false, "Duplicate Channel");
     assert!(shows(
         &app,
         "A copy of #general, with its settings and permissions, in the same category."
@@ -176,7 +176,7 @@ fn channel_menus_and_their_dialog_make_change_and_delete_channels() {
 #[test]
 fn leaving_a_server_asks_first_in_red() {
     let (mut app, _folder) = discord_server(0, |_, _| {});
-    choose(&mut app, SERVER, false, "Leave server");
+    choose(&mut app, SERVER, false, "Leave Server");
     for words in [
         "Leave 'Test'",
         "Are you sure you want to leave Test? You won't be able to rejoin this server unless you are re-invited.",
@@ -212,7 +212,7 @@ fn leaving_a_group_dm_asks_first_and_offers_to_tell_no_one() {
         ..Default::default()
     })));
     let _ = app.sync();
-    choose(&mut app, "discord:@me:31", false, "Leave group");
+    choose(&mut app, "discord:@me:31", false, "Leave Group");
     for words in [
         "Leave 'Hikers'",
         "Are you sure you want to leave Hikers? You won't be able to rejoin this group unless you are re-invited.",
@@ -254,7 +254,7 @@ fn hikers(app: &mut App, named: bool) {
 fn edit_group_opens_from_the_groups_menu_as_discords_dialog() {
     let (mut app, _folder) = discord_server(0, |_, _| {});
     hikers(&mut app, false);
-    choose(&mut app, "discord:@me:31", false, "Edit group");
+    choose(&mut app, "discord:@me:31", false, "Edit Group");
     for words in ["Edit Group", "Cancel", "Save"] {
         assert!(shows(&app, words), "{words}");
     }
@@ -316,7 +316,7 @@ fn edit_group_opens_from_the_groups_menu_as_discords_dialog() {
 fn discarding_edit_groups_changes_closes_it() {
     let (mut app, _folder) = discord_server(0, |_, _| {});
     hikers(&mut app, true);
-    choose(&mut app, "discord:@me:31", false, "Edit group");
+    choose(&mut app, "discord:@me:31", false, "Edit Group");
     // A name of its own starts in the field.
     assert_eq!(
         app.client.state().group_edit.as_ref().expect("open").name,
@@ -329,7 +329,7 @@ fn discarding_edit_groups_changes_closes_it() {
     assert!(app.client.state().group_edit.is_none());
     assert!(!shows(&app, "Edit Group"));
 
-    choose(&mut app, "discord:@me:31", false, "Edit group");
+    choose(&mut app, "discord:@me:31", false, "Edit Group");
     let _ = app.update(Message::ServerDialog(
         crate::server_dialogs::Event::GroupName(String::new()),
     ));
@@ -600,7 +600,7 @@ fn folder_settings_rename_recolour_and_take_a_folder_apart() {
     // The folder's menu opens Folder Settings on the folder's name and
     // colour.
     set_folder(&mut app, Some("Games"), Some(0x5865f2));
-    choose(&mut app, FOLDER, false, "Folder settings");
+    choose(&mut app, FOLDER, false, "Folder Settings");
     let dialog = app.client.state().folder_settings.clone().expect("open");
     assert_eq!(
         (dialog.name.as_str(), dialog.color),
@@ -629,7 +629,7 @@ fn folder_settings_rename_recolour_and_take_a_folder_apart() {
     // swatch, Done saves both to Discord in one command, and the dialog
     // waits on it.
     set_folder(&mut app, None, None);
-    choose(&mut app, FOLDER, false, "Folder settings");
+    choose(&mut app, FOLDER, false, "Folder Settings");
     assert!(!shows(&app, "Games"));
     interact(&mut app, |ui| {
         ui.click(Id::new("folder-name")).expect("the name's field");
@@ -674,7 +674,7 @@ fn folder_settings_rename_recolour_and_take_a_folder_apart() {
     // If Discord refuses, the dialog stays open and says why; Enter tries
     // the save again.
     set_folder(&mut app, Some("Games"), Some(0x5865f2));
-    choose(&mut app, FOLDER, false, "Folder settings");
+    choose(&mut app, FOLDER, false, "Folder Settings");
     let _ = app.update(Message::ServerDialog(
         crate::server_dialogs::Event::FolderColor(Some(0xe74c3c)),
     ));
@@ -723,7 +723,7 @@ fn folder_settings_keeps_a_colour_of_another_client() {
             });
         }
     });
-    choose(&mut app, FOLDER, false, "Folder settings");
+    choose(&mut app, FOLDER, false, "Folder Settings");
     assert_eq!(
         app.client
             .state()

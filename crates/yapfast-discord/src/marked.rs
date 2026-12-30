@@ -65,6 +65,9 @@ pub struct ChannelMarks {
     /// How many of those are of each kind; see [`Self::mention_kinds`].
     #[serde(default, skip_serializing_if = "MentionKinds::is_empty")]
     pub kinds: MentionKinds,
+    /// Someone has written there.
+    #[serde(default)]
+    pub written: bool,
     /// The snowflake of the last message this account read there, or 0.
     pub last_read: u64,
     /// A thread gone quiet; see [`crate::ready::Thread::quiet_at`].

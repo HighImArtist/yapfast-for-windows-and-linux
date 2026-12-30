@@ -592,12 +592,10 @@ pub fn search_sync(app: &mut App) {
     };
     let hits = &search.results;
     let same = app.searching.results.len() == hits.len()
-        && app
-            .searching
-            .results
-            .iter()
-            .zip(hits)
-            .all(|(shown, hit)| shown.found.message.item == hit.message.item);
+        && app.searching.results.iter().zip(hits).all(|(shown, hit)| {
+            shown.found.message.item == hit.message.item
+                && shown.found.message.pinned == hit.message.pinned
+        });
     if same && app.searching.words == search.words {
         return;
     }
@@ -668,9 +666,10 @@ pub fn open_sort_menu(app: &mut App, at: iced::Point) -> Task<Message> {
 }
 
 /// Opens the menu of the shown page's result `index` at `at`, as Discord's
-/// is: Copy Message Link, and with Developer Mode on Copy Message ID and
-/// Copy Author ID. Each row carries what it copies, as the result needn't
-/// be in the timeline; one with no Discord id has no menu.
+/// is: Pin Message, Mark Unread, Copy Message Link and Delete Message, and
+/// with Developer Mode on Copy Message ID and Copy Author ID. Each row
+/// carries what it copies or the result it's for, as that needn't be in the
+/// timeline; one with no Discord id has no menu.
 pub fn open_found_menu(app: &mut App, index: usize, at: iced::Point) -> Task<Message> {
     use crate::menus::{Menu, MenuAct, MenuRow};
     let Some(result) = app.searching.results.get(index) else {
@@ -682,7 +681,33 @@ pub fn open_found_menu(app: &mut App, index: usize, at: iced::Point) -> Task<Mes
     };
     let copy =
         |label, icon, copied: String| MenuRow::new(MenuAct::CopyTextLink, label, icon).key(copied);
-    let mut rows = vec![copy("Copy Message Link", Icon::Chain, link)];
+    let on_it = |act, label, icon| MenuRow::new(act, label, icon).key(message.item.clone());
+    let mut rows = Vec::new();
+    if message.can_pin {
+        rows.push(if message.pinned {
+            on_it(MenuAct::FoundPin, "Unpin Message", Icon::PinOff)
+        } else {
+            on_it(MenuAct::FoundPin, "Pin Message", Icon::Pin)
+        });
+    }
+    if app
+        .client
+        .app
+        .found_marks_unread(&result.room, &message.item)
+    {
+        rows.push(on_it(
+            MenuAct::FoundUnread,
+            "Mark Unread",
+            Icon::MessageCircle,
+        ));
+    }
+    rows.push(copy("Copy Message Link", Icon::Chain, link));
+    if message.can_delete {
+        rows.push(MenuRow {
+            danger: true,
+            ..on_it(MenuAct::FoundDelete, "Delete Message", Icon::Trash)
+        });
+    }
     if app.layout.developer_mode {
         rows.push(MenuRow {
             separated: true,
@@ -694,6 +719,41 @@ pub fn open_found_menu(app: &mut App, index: usize, at: iced::Point) -> Task<Mes
     }
     app.win.menu = Some(Menu::new(at, rows));
     operation::focus(crate::app::NOBODY)
+}
+
+/// Does what a result's menu says to the result with `item`: pinning and
+/// deleting ask first.
+pub fn found_act(app: &mut App, act: &crate::menus::MenuAct, item: &str) -> Task<Message> {
+    use crate::menus::MenuAct;
+    use yapfast_core::chat::MessageChange;
+    let shown = app.searching.results.iter();
+    let Some((room, found)) = shown
+        .filter(|result| result.found.message.item == item)
+        .map(|result| (result.room.clone(), result.found.clone()))
+        .next()
+    else {
+        return Task::none();
+    };
+    let change = match act {
+        MenuAct::FoundPin => MessageChange::Pinned(!found.message.pinned),
+        MenuAct::FoundDelete => MessageChange::Deleted,
+        _ => {
+            app.client.dispatch(Action::FoundUnread {
+                room,
+                item: item.to_owned(),
+            });
+            return app.sync();
+        }
+    };
+    crate::dialogs::ask(
+        app,
+        crate::dialogs::Asking::Message {
+            room,
+            found,
+            change,
+            timeline: false,
+        },
+    )
 }
 
 /// The order a Sort menu row's key names.

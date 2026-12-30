@@ -325,6 +325,10 @@ msgstr "Skvělá věc, kterou každý člen zvyšuje svůj Discord server v sezn
 msgid "A light line along the top and left, and a soft shadow inside the edges, as themes' glass has."
 msgstr "Tenká čára v horní a levé části a mírné stínování uvnitř hran, jako u skla témat."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A limiter keeps the loudest from clipping."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "A mention"
 msgstr "Zmínka"
@@ -373,6 +377,10 @@ msgstr "Zvuk, který zmizel"
 msgid "A theme's fade or dissolve when you change channel or server, at Full."
 msgstr "Změna tónu nebo zaniknutí tématu při přechodu do kanálu nebo serveru na plném rozlišení."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A window of the desktop's own, above fullscreen games, that takes no clicks. Nothing is added to the game."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "About"
 msgstr "O aplikaci"
@@ -393,12 +401,8 @@ msgstr "Akcent"
 msgid "Accept"
 msgstr "Přijmout"
 
-#: crates/yapfast-iced/src/profile/look.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Accept Friend Request"
-msgstr "Přijmout žádost o přátelství"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Accept friend request"
 msgstr "Přijmout žádost o přátelství"
 
 #: crates/yapfast-iced/src/timeline/view.rs
@@ -505,16 +509,12 @@ msgstr "Přidat bota"
 msgid "Add date"
 msgstr "Přidat datum"
 
-#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Add Friend"
 msgstr "Přidat přítele"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend"
-msgstr "Přidat přítele"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend nickname"
+msgid "Add Friend Nickname"
 msgstr "Přidat přezdívku kamaráda"
 
 #: crates/yapfast-iced/src/header.rs
@@ -541,21 +541,33 @@ msgstr "Přidat členy"
 msgid "Add members"
 msgstr "Přidat členy"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Add nickname"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add note"
+msgid "Add Note"
 msgstr "Přidat poznámku"
 
 #: crates/yapfast-iced/src/profile/editor/card.rs
 msgid "Add pronouns"
 msgstr "Přidej zájmena"
 
-#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Add Reaction"
+msgstr "Přidat reakci"
+
+#: crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Add reaction"
 msgstr "Přidat reakci"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Add Reactions"
 msgstr "Přidat reakce"
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Add role"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "Add someone with their Discord username."
@@ -566,20 +578,36 @@ msgid "Add tags"
 msgstr "Přidat štítky"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add to channel list"
+msgid "Add to Calendar"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Channel List"
 msgstr "Přidat na seznam kanálů"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Add to Favorites"
 msgstr "Přidat do oblíbených"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Google Calendar"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Add to Group"
 msgstr "Přidat do skupiny"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Outlook"
+msgstr ""
+
 #: crates/yapfast-iced/src/link_dialogs.rs
 msgid "ADD TO SERVER"
 msgstr "Přidat na server"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Yahoo"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Add up to {} custom emojis that anyone can use in this server. Animated GIF emojis may be used by members with Discord Nitro. Emoji names must be at least 2 characters long and can only contain alphanumeric characters and underscores. Emoji must be under 256 KB in size."
@@ -657,12 +685,8 @@ msgstr "Všechny akce"
 msgid "All Friends"
 msgstr "Všichni přátelé"
 
-#: crates/yapfast-iced/src/server_settings/profile.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "All Messages"
-msgstr "Všechny zprávy"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "All messages"
 msgstr "Všechny zprávy"
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
@@ -1233,6 +1257,10 @@ msgstr "Vždy"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "Animovaná ikona se otevře na úrovni zvýšení 1."
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "An update is ready."
+msgstr ""
+
 #: crates/yapfast-iced/src/sidebar/voice.rs
 msgid "and {} more"
 msgstr "a {} další"
@@ -1273,6 +1301,10 @@ msgstr "Animovaný banner serveru"
 msgid "Animated server icon"
 msgstr "Animovaná ikona serveru"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Another post is pinned already. Pinning this one unpins it."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "ANSWERS"
 msgstr "Odpovědi"
@@ -1280,6 +1312,10 @@ msgstr "Odpovědi"
 #: crates/yapfast-iced/src/thread.rs
 msgid "Any changes you made will be lost if you exit now."
 msgstr "Pokud teď odejdeš, všechny tebou provedené změny budou ztraceny."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Anyone can invite"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Anyone with your token can use your account. Paste it only here, and never share it."
@@ -1341,6 +1377,10 @@ msgstr "Aplikace a boty, které mají přístup k tvému Discordu."
 msgid "Apps Permissions"
 msgstr "Oprávnění aplikací"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to cancel this event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/mod.rs
 msgid "Are you sure you want to delete the {} role? This action cannot be undone."
 msgstr "Opravdu chcete smazat úlohu {}? Tato akce nemůže být navrácena."
@@ -1361,6 +1401,10 @@ msgstr "Opravdu chcete smazat {}? Tato akce nemůže být navrácena."
 msgid "Are you sure you want to delete {}? This cannot be undone."
 msgstr "Opravdu chcete smazat {}? Toto nemůžete vrátit zpět."
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to end the event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/thread.rs
 msgid "Are you sure you want to go?"
 msgstr "Opravdu chceš odejít?"
@@ -1372,6 +1416,14 @@ msgstr "Opravdu chcete opustit {}? Není možné se znovu připojit k této skup
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Are you sure you want to leave {}? You won't be able to rejoin this server unless you are re-invited."
 msgstr "Opravdu chcete opustit {}? Není možné se znovu připojit k tomuto serveru, pokud nebudete znovu zavítáni."
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all of the reactions for this emoji from this message?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all reactions from this message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Are you sure?"
@@ -1421,6 +1473,10 @@ msgstr "Automatický režim používá formát času systému."
 msgid "Automatic"
 msgstr "Automaticky"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Automatic gain control"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Automatically move members to this channel and mute them when they have been idle for longer than the inactive timeout. This does not affect browsers."
 msgstr "Automaticky členům zakáže mluvit a přesune je do tohoto kanálu, pokud budou neaktivní déle, než je limit nečinnosti. Toto nemá vliv na prohlížeče."
@@ -1428,6 +1484,10 @@ msgstr "Automaticky členům zakáže mluvit a přesune je do tohoto kanálu, po
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Automatically open Yapfast when your computer starts up"
 msgstr "Automaticky otevře Yapfast při spuštění počítače"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "AutoMod"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "AutoMod Block Message"
@@ -1488,6 +1548,10 @@ msgstr "Důvod pro ban"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}"
 msgstr "Zabanovat {}"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Ban {} from Server"
+msgstr ""
 
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}?"
@@ -1625,6 +1689,18 @@ msgstr "BOT"
 msgid "Bot Invite"
 msgstr "Pozvánka od bota"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom right"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Brings your quiet and loud moments closer together."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Browse"
 msgstr "Procházet"
@@ -1709,21 +1785,33 @@ msgstr "Zrušit"
 msgid "cancel"
 msgstr "Zrušit"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel all Events"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Cancel AutoMod Rule"
 msgstr "Zrušit pravidlo AutoMod"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Cancel Event"
 msgstr "Zrušit událost"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel Event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Cancel friend request"
+msgid "Cancel Friend Request"
 msgstr "Zrušit žádost o přátelství"
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cancel reply"
 msgstr "Zrušit odpověď"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Canceling this event will also cancel all events in this series."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Cards for links, videos and bots under messages. Linked pictures still show."
@@ -1732,6 +1820,10 @@ msgstr "Karty pro odkazy, videa a boty pod zprávami. Připojené obrázky stál
 #: crates/yapfast-iced-kit/src/form.rs
 msgid "Careful — you have unsaved changes!"
 msgstr "Opatrně – máš tu neuložené změny!"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "category"
@@ -1762,16 +1854,16 @@ msgid "Change Display Name Style"
 msgstr "Změnit styl zobrazovaného jména"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Change friend nickname"
+msgid "Change Friend Nickname"
 msgstr "Změnit přezdívku kamaráda"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Change local nickname"
+msgstr ""
+
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Change Nickname"
 msgstr "Změna přezdívky"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Change nickname"
-msgstr "Měnit přezdívku"
 
 #: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Change Server Icon"
@@ -1985,6 +2077,10 @@ msgstr "Vymazat vyhledávání"
 msgid "Clear status"
 msgstr "Smazat status"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Clear voice"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/stickers.rs
 msgid "Click a sticker to send it."
 msgstr "Klikněte na návrh, abyste jej odeslali."
@@ -2013,12 +2109,12 @@ msgstr "Klikni, abys viděl, co je nového."
 msgid "Clicks, hovers, menus and send. Only while Yapfast is in front, never in Do Not Disturb."
 msgstr "Kliknutí, přesun, menu a odeslání. Pouze, když je Yapfast v předním plánu, nikdy v Režimu nezachytávání."
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced-kit/src/dialog.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced/src/whats_new.rs crates/yapfast-iced-kit/src/dialog.rs
 msgid "Close"
 msgstr "Zavřít‏"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close all folders"
+msgid "Close All Folders"
 msgstr "Zavřít všechny složky"
 
 #: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/rows.rs
@@ -2026,7 +2122,7 @@ msgid "Close DM"
 msgstr "Zavřít PZ"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close post"
+msgid "Close Post"
 msgstr "Zavřít příspěvek"
 
 #: crates/yapfast-iced/src/search.rs
@@ -2037,7 +2133,11 @@ msgstr "Zavřít hledání"
 msgid "Close Settings"
 msgstr "Zavřít nastavení"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/thread.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Close Thread"
+msgstr "Zavřít vlákno"
+
+#: crates/yapfast-iced/src/thread.rs
 msgid "Close thread"
 msgstr "Zavřít vlákno"
 
@@ -2045,7 +2145,7 @@ msgstr "Zavřít vlákno"
 msgid "Close to tray"
 msgstr "Blízko panelu"
 
-#: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced-kit/src/sheet.rs
+#: crates/yapfast-iced-kit/src/sheet.rs
 msgid "Close {}"
 msgstr "Zavřít {}"
 
@@ -2056,6 +2156,14 @@ msgstr "Zavírání okna zachovává Yapfast běžící v panelu systému, s ka�
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Collapse"
 msgstr "Sbalit"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse All Categories"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Collapse long messages"
@@ -2077,6 +2185,18 @@ msgstr "Barvy a efekty se nezobrazují v serverech a mohou vypadat jinak v Disco
 msgid "Colours, fonts, shapes and spacing only: no theme animation, effect or motion."
 msgstr "Barvy, písma, tvar a vzdálenost pouze: žádné tématické animace, efekty nebo pohyb."
 
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "COMMUNITY"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Community"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Community Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Compact"
 msgstr "Kompaktní"
@@ -2088,6 +2208,10 @@ msgstr "Kompaktní umístí každou zprávu na jednu řádku: čas, jméno, text
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Complete"
 msgstr "Dokončeno"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Compressor"
+msgstr ""
 
 #: crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs
 msgid "Confirm"
@@ -2157,29 +2281,61 @@ msgstr "Zkopírováno"
 msgid "Copied the theme to the clipboard."
 msgstr "Téma bylo zkopírováno do schránky."
 
-#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Copy"
 msgstr "Kopírovat"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Copy Attachment ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Category ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Channel ID"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Copy diagnostics"
 msgstr "Zkopírovat diagnózy"
 
+#: crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy ID"
-msgstr "Kopírovat ID"
+msgid "Copy Event ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Event Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Copy Image"
 msgstr "Kopírovat obrázek"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Link"
 msgstr "Kopírovat odkaz"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy link"
-msgstr "Kopírovat odkaz"
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Media Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "Copy Message ID"
@@ -2189,19 +2345,47 @@ msgstr "Kopírovat ID zprávy"
 msgid "Copy Message Link"
 msgstr "Zkopírovat odkaz na zprávu"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Copy selection"
-msgstr "Kopírovat výběr"
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+msgid "Copy Role ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Banner Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Icon Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Copy Sound ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Copy text"
+msgid "Copy Text"
 msgstr "Zkopírovat text"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy thread ID"
+msgid "Copy Thread ID"
 msgstr "Kopírovat ID vlákna"
 
-#: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
 msgid "Copy User ID"
 msgstr "Kopírovat ID uživatele"
 
@@ -2261,6 +2445,10 @@ msgstr "Není možné načíst vybraný soubor. {}"
 msgid "Couldn't remove the sound. {}"
 msgstr "Není možné odstranit zvuk. {}"
 
+#: crates/yapfast-iced/src/app/mod.rs
+msgid "Couldn't save the file: {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Couldn't save the sound. {}"
 msgstr "Není možné uložit zvuk. {}"
@@ -2268,6 +2456,10 @@ msgstr "Není možné uložit zvuk. {}"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Couldn't save the theme file: {}"
 msgstr "Neschopný uložit soubor tématu: {}"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "Couldn't speak the message: {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Couldn't update: {}"
@@ -2293,6 +2485,10 @@ msgstr "Vytvořit průzkum"
 msgid "Create a Server"
 msgstr "Vytvořit server"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Create a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Create a theme"
 msgstr "Vytvořit téma"
@@ -2306,14 +2502,14 @@ msgid "Create AutoMod Rule"
 msgstr "Vytvořit pravidlo AutoMod"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create category"
+msgid "Create Category"
 msgstr "Vytvořit kategorii"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Create Channel"
 msgstr "Vytvořit kanál"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create channel"
 msgstr "Vytvořit kanál"
 
@@ -2398,7 +2594,7 @@ msgid "Create Sticker"
 msgstr "Vytvořit samolepku"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create text channel"
+msgid "Create Text Channel"
 msgstr "Vytvořit textový kanál"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/thread.rs
@@ -2406,7 +2602,7 @@ msgid "Create Thread"
 msgstr "Vytvořit vlákno"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create voice channel"
+msgid "Create Voice Channel"
 msgstr "Vytvořit hlasový kanál"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2433,6 +2629,10 @@ msgstr "Vytváření..."
 msgid "Credentials are stored in the OS credential store."
 msgstr "Přihlašovací údaje jsou uloženy v skladovacím systému operačního systému."
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Crisp"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Current activity"
 msgstr "Aktuální dění"
@@ -2445,13 +2645,17 @@ msgstr "Současné heslo"
 msgid "Current: {}"
 msgstr "Aktuální: {}"
 
-#: crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/settings/pages/sounds.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Custom"
 msgstr "Vlastní"
 
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Custom games"
 msgstr "Vlastní hry"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Custom Invite Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/boosts.rs
 msgid "Custom invite link"
@@ -2500,6 +2704,10 @@ msgstr "Přizpůsob si svůj server"
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cut"
 msgstr "Vyjmout"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Cuts what's below your voice, such as desk thumps and fans."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Dark"
@@ -2557,6 +2765,10 @@ msgstr "Odmítnutí..."
 msgid "Decline"
 msgstr "Odmítnout"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Deep"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "DeepFilterNet"
 msgstr "DeepFilterNet"
@@ -2597,20 +2809,12 @@ msgstr "Smazat"
 msgid "Delete '{}'"
 msgstr "Smazat '{}'"
 
-#: crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Category"
 msgstr "Odstranit kategorii"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete category"
-msgstr "Odstranit kategorii"
-
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Channel"
-msgstr "Odstranit kanál"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete channel"
 msgstr "Odstranit kanál"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2625,6 +2829,10 @@ msgstr "Odstranit otázku ohledně přizpůsobení"
 msgid "Delete Emoji"
 msgstr "Odstranit smajlíka"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Delete folder"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Delete Integration"
 msgstr "Smazat integraci"
@@ -2637,12 +2845,8 @@ msgstr "Odstranit pozvánku"
 msgid "Delete it for good"
 msgstr "Smazat to definitivně"
 
-#: crates/yapfast-iced/src/dialogs.rs
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
 msgid "Delete Message"
-msgstr "Odstranit zprávu"
-
-#: crates/yapfast-iced/src/menus.rs
-msgid "Delete message"
 msgstr "Odstranit zprávu"
 
 #: crates/yapfast-iced/src/dialogs.rs
@@ -2658,7 +2862,7 @@ msgid "Delete Permission Settings"
 msgstr "Odstranit nastavení oprávnění"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete post"
+msgid "Delete Post"
 msgstr "Odstranit příspěvek"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/server_settings/roles/mod.rs
@@ -2685,12 +2889,8 @@ msgstr "Smazat jejich zprávy z"
 msgid "Delete theme"
 msgstr "Smazat téma"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Thread"
-msgstr "Odstranit vlákno"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete thread"
 msgstr "Odstranit vlákno"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2712,6 +2912,10 @@ msgstr "Smazání..."
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "DESCRIPTION"
 msgstr "Popis"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Description (Alt Text)"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Descriptions are optional but must be more than 1 character."
@@ -2853,7 +3057,7 @@ msgstr "Zrušit"
 msgid "Dismiss message"
 msgstr "Zrušit zprávu"
 
-#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs
+#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Display"
 msgstr "Zobrazení"
 
@@ -2905,6 +3109,18 @@ msgstr "Hotovo"
 msgid "Download"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Download ICS file"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Download Sound"
+msgstr ""
+
+#: src/desktop.rs
+msgid "Downloaded. Yapfast restarts into it in a few seconds."
+msgstr ""
+
 #: src/desktop.rs
 msgid "Downloading"
 msgstr "Stahování"
@@ -2937,11 +3153,19 @@ msgstr "Kreslit postupné barvy role"
 msgid "Draw text glow"
 msgstr "Kreslit světlo textu"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Draws with the graphics card, for smooth movement on fast screens."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Drop-down lists and scroll bars draw dark to match."
 msgstr "Přepínání a posuvníky jsou tmavé, aby se shodovaly."
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Duplicate Channel"
+msgstr "Duplikovat kanál"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Duplicate channel"
 msgstr "Duplikovat kanál"
 
@@ -2977,6 +3201,10 @@ msgstr "Nastavení oznámení pro každý Discord server určují"
 msgid "Each is numbered in its corner."
 msgstr "Každý je označen číslem ve dvojitém rohu."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Each person is turned up or down by at most 12 dB, before the volume you chose for them. Only you hear it."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Each sound"
 msgstr "Každý zvuk"
@@ -2985,24 +3213,24 @@ msgstr "Každý zvuk"
 msgid "Earlier messages"
 msgstr "Starší zprávy"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Echo cancellation"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Edit"
 msgstr "Upravit"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit category"
+msgid "Edit Category"
 msgstr "Upravit kategorii"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit channel"
+msgid "Edit Channel"
 msgstr "Upravit kanál"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit Group"
-msgstr "Upravit skupinu"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit group"
 msgstr "Upravit skupinu"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3014,11 +3242,19 @@ msgid "Edit keybind"
 msgstr "Upravit klávesovou zkratku"
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Edit message"
+msgid "Edit Message"
 msgstr "Upravit zprávu"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Note"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit post"
+msgid "Edit Per-server Profile"
+msgstr "Upravit profil serveru"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Post"
 msgstr "Upravit příspěvek"
 
 #: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/status.rs
@@ -3033,11 +3269,7 @@ msgstr "Upravit profil"
 msgid "Edit Role — {}"
 msgstr "Upravit roli – {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit server profile"
-msgstr "Upravit profil serveru"
-
-#: crates/yapfast-iced/src/server_settings/soundboard.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "Edit Sound"
 msgstr "Upravit zvuk"
 
@@ -3045,12 +3277,16 @@ msgstr "Upravit zvuk"
 msgid "Edit Sticker"
 msgstr "Upravit štítek"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Tags"
+msgstr "Upravit tagy"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit tags"
 msgstr "Upravit tagy"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit thread"
+msgid "Edit Thread"
 msgstr "Upravit vlákno"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3077,7 +3313,7 @@ msgstr "V každém případě, vaše telefon dostane upozornění, když budete 
 msgid "Embed Links"
 msgstr "Vkládat odkazy"
 
-#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "Smajlík"
 
@@ -3096,6 +3332,10 @@ msgstr "Zapnout redukci animací"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Encode streams with the GPU"
 msgstr "Kódovat streamy pomocí GPU"
+
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "End Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/polls.rs
 msgid "End Poll Now"
@@ -3185,6 +3425,14 @@ msgstr "Zvuk vstupu"
 msgid "Entrance sounds play to everyone as you join a voice channel. They need Nitro."
 msgstr "Zvuky při vstupu se odehrávají všem, když se připojíte do hlasové kanálu. Potřebují Nitro."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer and dynamics"
+msgstr ""
+
 #: crates/yapfast-iced-kit/src/sheet.rs
 msgid "ESC"
 msgstr "Esc"
@@ -3196,6 +3444,10 @@ msgstr "urychlení do"
 #: crates/yapfast-iced/src/tag_card.rs
 msgid "Est. {}"
 msgstr "Založeno {}"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Even out other people's voices"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Even out your voice"
@@ -3323,6 +3575,14 @@ msgstr "Exportováno do {}."
 msgid "EXPRESSION"
 msgstr "Výraz"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Sticker"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/emoji.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/rail.rs crates/yapfast-iced/src/sidebar/rows.rs
 msgid "Favorites"
 msgstr "Oblíbené"
@@ -3342,6 +3602,10 @@ msgstr "Soubor"
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "File should be APNG, JPG, PNG or GIF (512 KB max)"
 msgstr "Soubor musí být APNG, JPG, PNG nebo GIF (max. 512 KB)"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Filename"
+msgstr ""
 
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "Filter"
@@ -3419,6 +3683,18 @@ msgstr "Dokončete připojení {} v prohlížeči, přihlášeném do Discordu. 
 msgid "Finish this server's onboarding questions to customize your channels and roles."
 msgstr "Dokončete dotazy pro nastavení serveru, abyste personalizovali kanály a role."
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in List"
+msgstr ""
+
 #: crates/yapfast-core/src/emoji.rs
 msgid "Flags"
 msgstr "Vlajky"
@@ -3427,13 +3703,41 @@ msgstr "Vlajky"
 msgid "Flash the taskbar"
 msgstr "Záře taskbaru"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Flat"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Flute"
 msgstr "Flute"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Focus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Fold down"
 msgstr "Zavřít"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER COLOR"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER NAME"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder Settings"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Folder settings"
+msgstr ""
 
 #: crates/yapfast-iced/src/forum.rs
 msgid "Follow"
@@ -3444,7 +3748,7 @@ msgid "Follow category"
 msgstr "Sledovat kategorii"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Follow post"
+msgid "Follow Post"
 msgstr "Sledovat příspěvek"
 
 #: crates/yapfast-iced/src/settings/appearance.rs
@@ -3476,11 +3780,11 @@ msgid "Food & drink"
 msgstr "Jídlo a nápoje"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 1 hour"
+msgid "For 1 Hour"
 msgstr "Na 1 hodinu"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 15 minutes"
+msgid "For 15 Minutes"
 msgstr "Na 15 minut"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -3508,7 +3812,7 @@ msgid "for {} d"
 msgstr "za {} d"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} hours"
+msgid "For {} Hours"
 msgstr "{} hodin"
 
 #: crates/yapfast-iced/src/members.rs
@@ -3520,7 +3824,7 @@ msgid "for {} min"
 msgstr "za {} min"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} minutes"
+msgid "For {} Minutes"
 msgstr "{} minut"
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/window_bar.rs
@@ -3538,6 +3842,10 @@ msgstr "Přeposláno"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "Frame rate"
 msgstr "Frekvence snímků"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Frame rate limit"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Free Slots"
@@ -3739,10 +4047,6 @@ msgstr "Gummy"
 msgid "Happening now"
 msgstr "Právě probíhá"
 
-#: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Hardware acceleration. Off, Yapfast draws on the processor, which uses about half the memory."
-msgstr "Zrychlení hardware. Vypnuto, Yapfast vykresluje na procesor, který spotřebuje přibližně polovinu paměti."
-
 #: crates/yapfast-iced/src/looks.rs crates/yapfast-iced/src/profile/name_style.rs
 msgid "Headbang"
 msgstr "Hlava"
@@ -3759,7 +4063,15 @@ msgstr "Nápověda"
 msgid "here's a link "
 msgstr "Zde je odkaz "
 
-#: crates/yapfast-iced/src/settings/pages/account.rs
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to #{} for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to the current channel for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Hidden by streamer mode"
 msgstr "Skryto v režimu streameru"
 
@@ -3784,7 +4096,7 @@ msgid "Hide messages from people you blocked"
 msgstr "Skryj zprávy od lidí, kteří jsi blokoval"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Hide muted channels"
+msgid "Hide Muted Channels"
 msgstr "Skrýt ztlumené kanály"
 
 #: crates/yapfast-iced/src/forum.rs
@@ -3834,6 +4146,10 @@ msgstr "Pro přeskočení tohoto vyskakovacího okna při odebírání vložení
 #: crates/yapfast-iced/src/signin.rs
 msgid "HOMESERVER"
 msgstr "HOMESERVER"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "How far apart left and right sound."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "How far the mouse wheel or touchpad moves lists and message fields."
@@ -3987,6 +4303,10 @@ msgstr "V hlasovém režimu po {}"
 msgid "In {}"
 msgstr "v {}"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "In-game overlay"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "INACTIVE CHANNEL"
 msgstr "Kanál pro neaktivní"
@@ -4055,6 +4375,10 @@ msgstr "Nainstalováno"
 msgid "Installed themes"
 msgstr "Nainstalované téma"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Installed {}"
+msgstr ""
+
 #: src/update/install.rs
 msgid "Installers are for Windows."
 msgstr "Instalátory jsou pro Windows."
@@ -4067,7 +4391,7 @@ msgstr "Integrace"
 msgid "Integration"
 msgstr "Integrace"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Integrations"
 msgstr "Propojení"
 
@@ -4104,11 +4428,11 @@ msgid "Invite people"
 msgstr "Pozvat lidi"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to channel"
+msgid "Invite to Channel"
 msgstr "Pozvánka do kanálu"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to server"
+msgid "Invite to Server"
 msgstr "Pozvat na server"
 
 #: crates/yapfast-iced/src/call/popups/mod.rs
@@ -4119,7 +4443,7 @@ msgstr "Pozvánka do hlasového kanálu"
 msgid "INVITER"
 msgstr "Odesílatel pozvánky"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "Invites"
 msgstr "Pozvánky"
 
@@ -4130,6 +4454,10 @@ msgstr "Uchovává to, co je nastaveno v Performance."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
 msgstr "Vyžaduje prakticky žádný čas procesoru a vypadá lepší při nízkých rychlostech. Vypnuto nebo bez nastavení znamená, že Yapfast kódování probíhá na procesoru."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It works on the raw and stereo microphone too."
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "It's quiet for now..."
@@ -4155,12 +4483,16 @@ msgstr "Přidat se"
 msgid "Join a Server"
 msgstr "Připojit se k serveru"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Join a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Join and hang out."
 msgstr "Připojit se a zůstat"
 
 #: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Join call"
+msgid "Join Call"
 msgstr "Přidat se k hovoru"
 
 #: crates/yapfast-iced/src/account.rs
@@ -4196,8 +4528,12 @@ msgid "Join the call"
 msgstr "Přidat se k hovoru"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Join thread"
+msgid "Join Thread"
 msgstr "Připojit se ke vláknu"
+
+#: crates/yapfast-iced/src/header.rs
+msgid "Join Video Call"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Join Voice"
@@ -4320,6 +4656,10 @@ msgid "Kick {}"
 msgstr "Vyhodit {}"
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Kick {} from Server"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Kick {}?"
 msgstr "Vyhnout {}?"
 
@@ -4339,6 +4679,18 @@ msgstr "Jazyk a čas"
 msgid "Last active {}"
 msgstr "Poslední aktivita {}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in List"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Last ping:"
 msgstr "Poslední zpoždění:"
@@ -4347,16 +4699,24 @@ msgstr "Poslední zpoždění:"
 msgid "Last {weekday} at {time}"
 msgstr "Minulý týden, {weekday} v {time}"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Later"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Leans your voice to the left or the right."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Leave '{}'"
 msgstr "Opustit „{}“"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave group"
+msgid "Leave Group"
 msgstr "Opustit skupinu"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave server"
+msgid "Leave Server"
 msgstr "Opustit server"
 
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/account.rs
@@ -4364,7 +4724,7 @@ msgid "Leave this account on this device."
 msgstr "Zůstaňte v tomto účtu na tomto zařízení"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave thread"
+msgid "Leave Thread"
 msgstr "Opustit vlákno"
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
@@ -4394,6 +4754,10 @@ msgstr "Odejít z Yapfast"
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Less"
 msgstr "Méně"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Less boom"
+msgstr ""
 
 #: crates/yapfast-iced/src/status.rs
 msgid "less than a minute"
@@ -4595,6 +4959,14 @@ msgstr "Lokálně jen"
 msgid "Local preview: sample data. Nothing leaves this computer."
 msgstr "Místní náhled: ukázková data. Nic zde neopouští tento počítač."
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Log"
 msgstr "Protokol"
@@ -4634,6 +5006,10 @@ msgstr "Vypadá to, že tento profil je stále ve vývoji – pošli jeho uživa
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Low"
 msgstr "Nízká"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Low delay"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/styles.rs crates/yapfast-iced/src/settings/pages/profiles.rs
 msgid "Main Profile"
@@ -4747,23 +5123,23 @@ msgstr "Označit vše jako přečtené"
 msgid "Mark all as read?"
 msgstr "Označit vše jako přečtené?"
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Mark As Read"
 msgstr "Označit jako přečtené"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/timeline/view.rs
 msgid "Mark as read"
 msgstr "Označit jako přečtené"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mark folder as read"
+msgid "Mark Folder As Read"
 msgstr "Označit složku jako přečtenou"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mark messages read on Discord"
 msgstr "Oznámení zpráv jako přečtené v Discordu"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mark Unread"
 msgstr "Označit nepřečtené"
 
@@ -4774,6 +5150,18 @@ msgstr "Označit {} jako tajný text"
 #: crates/yapfast-iced/src/settings/theme_page.rs
 msgid "Marketplace"
 msgstr "Trh"
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match All"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match Some"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Match the application icon to the theme"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "MATRIX ID"
@@ -4807,7 +5195,7 @@ msgstr "Střední"
 msgid "Mellow Rhodes"
 msgstr "Mellow Rhodes"
 
-#: crates/yapfast-iced/src/tag_card.rs
+#: crates/yapfast-iced/src/shell.rs crates/yapfast-iced/src/tag_card.rs
 msgid "Member"
 msgstr "Člen"
 
@@ -4875,7 +5263,7 @@ msgstr "Členy s touto oprávněním budou mít všechna oprávnění a přejdou
 msgid "Membership Permissions"
 msgstr "Oprávnění členství"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mention"
 msgstr "Zmínka"
 
@@ -4918,6 +5306,10 @@ msgstr "Zpráva #{}"
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Message @{}"
 msgstr "Poslat zprávu @{}"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Message Details"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Message requests"
@@ -4967,6 +5359,14 @@ msgstr "Zvýšení mikrofonu"
 msgid "Microphone volume"
 msgstr "Hlasitost mikrofonu"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Middle"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mobile Push Notifications"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "MODERATION"
 msgstr "Možnosti správce"
@@ -5003,7 +5403,7 @@ msgstr "Více akcí"
 msgid "More channels with mentions"
 msgstr "Více kanálů s zmínkami"
 
-#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "More Options"
 msgstr "Další možnosti"
 
@@ -5043,6 +5443,10 @@ msgstr "Přesunout role"
 msgid "Move to"
 msgstr "Přesunout do"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Move to..."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs
 msgid "Move Up"
 msgstr "Posunout nahoru"
@@ -5075,17 +5479,21 @@ msgstr "Musí mít ověřený e-mail ke svému Discord účtu."
 msgid "Must have a verified phone on their Discord account."
 msgstr "Musí mít ověřený telefon na svém Discord účtu."
 
-#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
+#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
 msgid "Mute"
 msgstr "Vypnout mikrofon"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute category"
+msgid "Mute Category"
 msgstr "Ztlumit kategorii"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute channel"
+msgid "Mute Channel"
 msgstr "Ztlumit kanál"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute folder"
@@ -5096,24 +5504,36 @@ msgid "Mute Members"
 msgstr "Vypnout členům mikrofon"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute post"
+msgid "Mute New Events"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Post"
 msgstr "Ztlumit příspěvek"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute server"
+msgid "Mute Server"
 msgstr "Ztlumit server"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Soundboard"
 msgstr "Ztlumit Soundboard"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Stream"
 msgstr "Vypnout stream"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute thread"
+msgid "Mute Thread"
 msgstr "Ztlumit vlákno"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Mute Voice"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Mute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mute, deafen or talk from any app."
@@ -5183,6 +5603,10 @@ msgstr "Nikdy"
 msgid "never expires"
 msgstr "Nikdy nevyprší"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Never Mind"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Never show"
 msgstr "Nikdy nezobrazovat"
@@ -5219,6 +5643,10 @@ msgstr "Nová zpráva"
 msgid "New Post"
 msgstr "Nový příspěvek"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "New Posts Created"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "New theme"
 msgstr "Nové téma"
@@ -5246,6 +5674,10 @@ msgstr "Jméno pro {}"
 #: src/build_info.rs
 msgid "Nightly"
 msgstr "Noční verze"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "No"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "NO ACTIVE INVITE LINKS"
@@ -5277,6 +5709,10 @@ msgstr "Kamera nenalezena. Připojte ji a pak aktualizujte."
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "No cameras found. Connect one, then reopen this menu."
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Category"
 msgstr ""
 
 #: crates/yapfast-iced/src/browse_channels.rs
@@ -5314,6 +5750,10 @@ msgstr "Žádné GIFy v oblíbených neodpovídají tvému hledání."
 #: crates/yapfast-iced/src/sidebar/rows.rs
 msgid "No Favorites yet. Right-click a Discord channel or DM to add one."
 msgstr "Ještě nemáte oblíbené. Pravý klik na kanál nebo přímou zprávu v Discordu je potřeba k jejich přidání."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "No friend's name matches that."
@@ -5455,6 +5895,10 @@ msgstr "Žádné výsledky"
 msgid "No roles"
 msgstr "Žádné role"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "No roles found"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/menus.rs
 msgid "No Server Tag"
 msgstr "Žádný štítek serveru"
@@ -5547,10 +5991,6 @@ msgstr "Neplatná barva"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "Nejsou zobrazeni všichni členové. Konkrétní členy můžeš najít pomocí vyhledávání"
 
-#: crates/yapfast-iced/src/settings/pages/about.rs
-msgid "Not available yet."
-msgstr "Zatím není k dispozici"
-
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "Nevejde se do kanálů pro stádium. Zvuk serveru je před zvukem pro všechny servery. Vybrání jednoho vyžaduje Nitro."
@@ -5623,11 +6063,11 @@ msgstr "Na vašem zájmovém seznamu je ještě nic."
 msgid "Nothing to complete right now."
 msgstr "Nic k dokončení teď neexistuje."
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Notification Settings"
 msgstr "Nastavení upozornění"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/header.rs
 msgid "Notification settings"
 msgstr "Nastavení upozornění"
 
@@ -5646,6 +6086,10 @@ msgstr "Oznámení"
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Notifications disabled"
 msgstr "Oznámení jsou vypnuta"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Notify @everyone"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Number keys for quick reactions"
@@ -5724,6 +6168,10 @@ msgid "Off, the tray icon has its own choice."
 msgstr "Vypnuto, ikona v trávě má samostatné nastavení."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Off, Yapfast draws on the processor, which uses about half the memory."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Off, you join muted and unmute when you're ready."
 msgstr "Vypnuto, připojujete se tichým a zvuk zrušíte, když budete připraveni."
 
@@ -5742,6 +6190,10 @@ msgstr "Offline"
 #: crates/yapfast-iced/src/account.rs
 msgid "Offline, sync paused"
 msgstr "Offline, synchronizace přerušena"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Oh yeah. Pin it"
+msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Okay"
@@ -5766,6 +6218,10 @@ msgstr "Při přehledu"
 #: crates/yapfast-iced/src/signin.rs
 msgid "On your phone, open Discord, go to Settings, tap Scan QR Code, and point the camera here. A new code replaces this one after a couple of minutes."
 msgstr "Na telefonu otevři Discord, přejdi do Nastavení, stiskni Skenovat QR kód a směřuj kamery sem. Nový kód nahradí tento po několika minutách."
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Onboarding"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Once moderators begin moderating, you can moderate the moderation here."
@@ -5808,6 +6264,10 @@ msgid "Only you see the nickname you give a friend. Leave it empty to remove it.
 msgstr "Jen ty vidíš jméno, které mu přiřadíš. Nechte to prázdné, abys ho odstranil."
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Only you see this nickname. Leave it empty to remove it."
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Only you see your note, in Discord too."
 msgstr "Jen ty vidíš svou poznámku, i v Discordu."
 
@@ -5823,7 +6283,11 @@ msgstr "Otevřít"
 msgid "Open beside"
 msgstr "Otevřít vedle"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Chat"
+msgstr "Otevřít chat"
+
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Open chat"
 msgstr "Otevřít chat"
 
@@ -5831,9 +6295,17 @@ msgstr "Otevřít chat"
 msgid "Open Discord links in Yapfast"
 msgstr "Otevřít odkazy Discordu v Yapfast"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open GIF picker"
 msgstr "Otevřít okno s GIFy"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/components.rs
 msgid "Open in Discord"
@@ -5843,13 +6315,25 @@ msgstr "Otevřít v Discordu"
 msgid "Open in full view"
 msgstr "Otevřít v plném zobrazení"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open in Server Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/signin.rs
 msgid "Open it again"
 msgstr "Otevři to znovu"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
 msgid "Open Link"
 msgstr "Otevřít odkaz"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Media Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Post"
+msgstr "Otevřít zprávu znovu"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Open Server"
@@ -5858,6 +6342,10 @@ msgstr "Otevřít server"
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Open Soundboard"
 msgstr "Otevřít Soundboard"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open sticker picker"
@@ -5874,6 +6362,10 @@ msgstr "Stiskem kláves CMD + I otevři doručenou poštu a pomocí klávesové 
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Open the Inbox by pressing CTRL+I, and mark your top message as read with CTRL+Shift+E."
 msgstr "Stiskem kláves CTRL + I otevři doručenou poštu a pomocí klávesové zkratky CTRL + SHIFT + E označ první zprávu jako přečtenou."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Thread"
+msgstr "Otevřít vlákno znovu"
 
 #: crates/yapfast-iced/src/friends/requests.rs
 msgid "Open to read their message"
@@ -5923,6 +6415,10 @@ msgstr "Výstup"
 msgid "Output options"
 msgstr "Možnosti výstupu"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Overlay corner"
+msgstr ""
+
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Overview"
 msgstr "Přehled"
@@ -5954,6 +6450,10 @@ msgstr "Vložit"
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Paste an invite link or code to join a server you were invited to."
 msgstr "Vložte odkaz nebo kód pozvánky pro připojení do serveru, ke kterému jste byli pozváni."
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Paste as Plain Text"
+msgstr ""
 
 #: crates/yapfast-iced/src/playback.rs
 msgid "Pause"
@@ -6051,20 +6551,28 @@ msgid "Pin"
 msgstr "Připnout"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Pin channel to top"
+msgid "Pin Channel to Top"
 msgstr "Připnout kanál nahoru"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
-msgid "Pin Message"
-msgstr "Připnout zprávu"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Pin It. Pin It Good."
+msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Pin message"
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/menus.rs
+msgid "Pin Message"
 msgstr "Připnout zprávu"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Pin Messages"
 msgstr "Připínání zpráv"
+
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin this post?"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/channels.rs
 msgid "PINNED CHANNELS"
@@ -6210,6 +6718,10 @@ msgstr "Náhled"
 msgid "Preview"
 msgstr "Náhled"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Preview Camera"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Preview formatting"
 msgstr "Náhled formátování"
@@ -6258,7 +6770,11 @@ msgstr "Soukromí a synchronizace"
 msgid "Privacy Policy"
 msgstr "Zásady ochrany osobních údajů"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Privacy Settings"
+msgstr "Nastavení soukromí"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy settings"
 msgstr "Nastavení soukromí"
 
@@ -6378,6 +6894,10 @@ msgstr "Otázka {0} z {1}"
 msgid "Quick switcher results"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Quiet and loud friends come out at the same level."
+msgstr ""
+
 #: src/tray.rs
 msgid "Quit"
 msgstr "Ukončit"
@@ -6389,6 +6909,14 @@ msgstr "Konec z menu ikony v panelu"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raises a quiet microphone before anything else hears it."
 msgstr "Zvuk mikrofonu se zvýší předtím, než se někdo jiný ozve"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises and lowers your microphone for you."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises or lowers parts of your voice, from the lows to the highs."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raw microphone"
@@ -6526,6 +7054,10 @@ msgstr "Odebrat"
 msgid "Remove All Embeds"
 msgstr "Odebrat všechna vložení"
 
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
+msgid "Remove All Reactions"
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Remove answer"
 msgstr "Odebrat odpověď"
@@ -6542,25 +7074,25 @@ msgstr "Odebrat pozadí"
 msgid "Remove Banner"
 msgstr "Odebrat banner"
 
-#: crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Remove Friend"
 msgstr "Odebrat přítele"
 
-#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Remove friend"
-msgstr "Odebrat přítele"
-
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Remove from channel list"
+msgid "Remove from Channel List"
 msgstr "Odebrat ze seznamu kanálů"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Remove from Favorites"
 msgstr "Odebrat z oblíbených"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove From Group"
 msgstr "Odebrat ze skupiny"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Remove from Thread"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popout.rs
 msgid "Remove From Top"
@@ -6569,6 +7101,10 @@ msgstr "Odebrat seshora"
 #: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Remove Icon"
 msgstr "Odebrat ikonu"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove it please!"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Remove Item from Home"
@@ -6586,9 +7122,25 @@ msgstr "Odebrat člena"
 msgid "Remove Reaction"
 msgstr "Odebrat reakci"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Remove Reactions"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove Reactions for Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Remove role"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove timeout"
 msgstr "Ukončit pauzu"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove Timeout From {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Remove tracking from links you send"
@@ -6614,21 +7166,17 @@ msgstr "Odebrat {}"
 msgid "Remove {} as a friend?"
 msgstr "Odstranit {} jako přítele?"
 
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Render with the GPU"
 msgstr "Vykreslení pomocí GPU"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen post"
-msgstr "Otevřít zprávu znovu"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen thread"
-msgstr "Otevřít vlákno znovu"
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Reopen {}"
-msgstr "Otevřít znovu {}"
 
 #: crates/yapfast-iced/src/settings/desktop_icons.rs
 msgid "Replace"
@@ -6686,7 +7234,7 @@ msgstr "Resetovat avatara"
 msgid "Reset Banner"
 msgstr "Resetovat banner"
 
-#: crates/yapfast-iced/src/settings/font.rs
+#: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/settings/font.rs
 msgid "Reset to default"
 msgstr "Obnovit výchozí"
 
@@ -6697,6 +7245,10 @@ msgstr "Rozlišení"
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "RESOLVING INVITE"
 msgstr "Připravuji pozvánku"
+
+#: crates/yapfast-iced/src/banners.rs
+msgid "Restart"
+msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Restart Yapfast"
@@ -6770,7 +7322,7 @@ msgstr "Role/Uživatel"
 msgid "ROLES"
 msgstr "Role"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "Roles"
 msgstr "Role"
 
@@ -6781,6 +7333,10 @@ msgstr "Role – {}"
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "ROLES/MEMBERS"
 msgstr "ROLOVÉ/ČLENY"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Rumble filter"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Runs the effects Windows and your sound driver add to the microphone."
@@ -6814,6 +7370,10 @@ msgstr "Uložit přílohu"
 msgid "Save Changes"
 msgstr "Uložit změny"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Save File"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Save game"
 msgstr "Uložit hru"
@@ -6825,6 +7385,10 @@ msgstr "Uložit obrázek"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Save or cancel the theme being edited first."
 msgstr "Nejprve uložte nebo zrušte úpravy tématu."
+
+#: crates/yapfast-iced/src/message/attachments.rs
+msgid "Save the file to see the rest"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Save Video"
@@ -6938,9 +7502,17 @@ msgstr "Výsledky hledání"
 msgid "Search Roles"
 msgstr "Hledat role"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search roles"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Search settings"
 msgstr "Hledat v nastavení"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search with Google"
+msgstr ""
 
 #: crates/yapfast-iced/src/header.rs
 msgid "Search {}"
@@ -6950,7 +7522,7 @@ msgstr "Vyhledat {}"
 msgid "Searching..."
 msgstr "Hledání…"
 
-#: crates/yapfast-iced/src/search.rs
+#: crates/yapfast-iced/src/search.rs crates/yapfast-iced/src/suggest.rs
 msgid "Searching…"
 msgstr "Hledání…"
 
@@ -7167,12 +7739,16 @@ msgid "Server Boosts"
 msgstr "Vylepšení serveru"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server deafen"
+msgid "Server Deafen"
 msgstr "Ztlumit zvuk na serveru"
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Server Discovery"
 msgstr "Vyhledávání serverů"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Server Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "SERVER INVITE BACKGROUND"
@@ -7183,7 +7759,7 @@ msgid "Server Members"
 msgstr "Členové serveru"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server mute"
+msgid "Server Mute"
 msgstr "Ztlumit mikrofon na serveru"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -7202,7 +7778,11 @@ msgstr "Přezdívka serveru"
 msgid "Server Profile"
 msgstr "Profil serveru"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Server Settings"
+msgstr "Nastavení serveru"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Server settings"
 msgstr "Nastavení serveru"
 
@@ -7225,6 +7805,14 @@ msgstr "Serverové, které dosáhnou úrovně Boostingu 1 a vyšší, získají 
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/status.rs
 msgid "Set a custom status"
 msgstr "Nastavit vlastní status"
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Global Entrance Sound"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Server Entrance Sound"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Set how loud each one is, as a share of the event volume. 0% turns a sound off."
@@ -7287,7 +7875,7 @@ msgid "Show All"
 msgstr "Zobrazit vše"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Show all channels"
+msgid "Show All Channels"
 msgstr "Zobrazit všechny kanály"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -7338,7 +7926,7 @@ msgstr "Zobrazit lištu Discordu pod ní"
 msgid "Show it"
 msgstr "Zobrazit"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show less"
 msgstr "Zobrazit méně"
 
@@ -7358,11 +7946,11 @@ msgstr "Zobrazit seznam členů"
 msgid "Show Members"
 msgstr "Zobrazit členy"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show more"
 msgstr "Zobrazit více"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show My Own Camera"
 msgstr "Zobrazit moji vlastní kameru"
 
@@ -7378,7 +7966,7 @@ msgstr "Zobrazit styl názvů"
 msgid "Show nameplates"
 msgstr "Zobrazit názvy uživatelů"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show Non-Video Participants"
 msgstr "Zobrazit účastníky nevyužívající video"
 
@@ -7413,6 +8001,10 @@ msgstr "Zobrazit štítky serveru"
 #: crates/yapfast-iced/src/profile/editor/styles.rs
 msgid "Show Styles"
 msgstr "Zobrazit styly"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Show the call over your games"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Show the code"
@@ -7485,6 +8077,10 @@ msgstr "Signály"
 #: crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Signs Yapfast out of Discord on this computer."
 msgstr "Odhlásí Yapfast z Discordu na tomto počítači."
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Size"
+msgstr ""
 
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Skip"
@@ -7642,6 +8238,10 @@ msgstr "SPAM — {}"
 msgid "Speak"
 msgstr "Mluvit"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Speak Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Speaker volume"
 msgstr "Hlasitost reproduktoru"
@@ -7674,6 +8274,10 @@ msgstr "Rozdělovat dlouhé zprávy na Discordu"
 msgid "SPOILER"
 msgstr "SPOILER"
 
+#: crates/yapfast-iced/src/speak.rs
+msgid "Spoiler"
+msgstr ""
+
 #: src/build_info.rs
 msgid "Stable"
 msgstr "Stabilní"
@@ -7686,6 +8290,10 @@ msgstr "Oprávnění pro řečnický kanál"
 msgid "Start"
 msgstr "Začít"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Start a Call"
+msgstr "Zahájit hovor"
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Start a search with @ for people, # for text channels, ! for voice channels or * for servers."
 msgstr "Začni hledání s @ pro lidí, # pro textové kanály, ! pro hlasové kanály nebo * pro servery."
@@ -7694,9 +8302,9 @@ msgstr "Začni hledání s @ pro lidí, # pro textové kanály, ! pro hlasové k
 msgid "Start Call"
 msgstr "Zahájit hovor"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Start call"
-msgstr "Zahájit hovor"
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Start Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "START FROM"
@@ -7763,8 +8371,16 @@ msgid "Stay On Top"
 msgstr "Nechat nahoře"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo balance"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Stereo microphone"
 msgstr "Stereo mikrofon"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo width"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "STICKER NAME"
@@ -7794,10 +8410,6 @@ msgstr "Zastavit"
 msgid "Stop covering {}"
 msgstr "Zastavit pokrytí {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Stop ignoring"
-msgstr "Zastavit ignorování"
-
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Stop recording"
 msgstr "Zastavit zaznamenání"
@@ -7805,6 +8417,14 @@ msgstr "Zastavit zaznamenání"
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/dock.rs
 msgid "Stop sharing"
 msgstr "Zastavit sdílení"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Stop Speaking Message"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Streaming"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Stop testing"
@@ -7814,6 +8434,10 @@ msgstr "Zastavit testování"
 msgid "Stop video"
 msgstr "Zastavit video"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Watching"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stop watching"
 msgstr "Přestat sledovat"
@@ -7822,13 +8446,17 @@ msgstr "Přestat sledovat"
 msgid "Stream"
 msgstr "Stream"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stream Quality"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stream Settings"
 msgstr "Nastavení streamu"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "Stream volume"
-msgstr "Hlasitost streamu"
+msgid "Stream Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
@@ -7879,8 +8507,12 @@ msgid "Suppress @everyone and @here"
 msgstr "Potlačit @everyone a @here"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Suppress all role @mentions"
+msgid "Suppress All Role @mentions"
 msgstr "Potlačit všechny @zmínky rolí"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Suppress Highlights"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/name_style.rs
 msgid "Surprise Me"
@@ -7905,6 +8537,10 @@ msgstr "Přepnout do hlasového kanálu"
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "Switch voice channel?"
 msgstr "Přepnout hlasový kanál?"
+
+#: crates/yapfast-iced/src/call/dm.rs
+msgid "Switch with your camera on?"
+msgstr ""
 
 #: crates/yapfast-core/src/emoji.rs
 msgid "Symbols"
@@ -7943,6 +8579,10 @@ msgid "SYSTEM MESSAGES CHANNEL"
 msgstr "Kanál systémových zpráv"
 
 #: crates/yapfast-iced/src/forum.rs
+msgid "TAG MATCHING"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
 msgid "TAGS"
 msgstr "Tagy"
 
@@ -7961,6 +8601,10 @@ msgstr "Odstraní pozadní zvuk z vašeho mikrofonu."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Takes out tags like utm_source and fbclid, and share ids from YouTube, Spotify and X."
 msgstr "Odstraní značky jako utm_source a fbclid a ID sdílení z YouTube, Spotify a X."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Takes what your speakers play out of your microphone."
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Tell everyone a bit about yourself"
@@ -8079,6 +8723,10 @@ msgid "The Discord token is stored in the OS credential store."
 msgstr "Discordový token je uložen v úložišti přihlašovacích údajů systému."
 
 #: src/update/install.rs
+msgid "The download is too large."
+msgstr ""
+
+#: src/update/install.rs
 msgid "The download of {} couldn't be verified, so it wasn't installed."
 msgstr "Stahování {} nemohlo být ověřeno, proto nebylo nainstalováno."
 
@@ -8142,6 +8790,10 @@ msgstr "Přidání zprávy se nestane v kanálech s omezením rychlosti: {}."
 msgid "the Microsoft Store"
 msgstr "Microsoft Store"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The most frames a second Yapfast draws. Your screen's refresh rate is the ceiling."
+msgstr ""
+
 #: src/update/install.rs
 msgid "The new version didn't pass its start-up check."
 msgstr "Nová verze nepřešla kontrolu při spuštění."
@@ -8161,6 +8813,10 @@ msgstr "Pořadí dne, měsíce a roku."
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "the other channel"
 msgstr "jiný kanál"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "The overlay is off."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The pictures around people's avatars."
@@ -8209,6 +8865,10 @@ msgstr "Pokročilý pruh serveru nad jeho kanály."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The soft edge a theme puts round text."
 msgstr "Měkké okraje, které téma přidává textům."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The start of a sentence plays a little faster for a moment, to catch up. It takes about 65 MB more memory in a call. Turn it off if voices stutter."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The tag and its badge beside people's names."
@@ -8434,6 +9094,10 @@ msgstr "Tento odkaz vede na"
 msgid "This link {0}{1}."
 msgstr "Tento odkaz {0}{1}."
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "This message will be deleted in all servers following this channel. It may take some time before it’s removed from all servers."
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "This one only shows in Discord for now."
 msgstr "Toto se zobrazí jen v Discordu na nyní."
@@ -8534,10 +9198,6 @@ msgstr "Formát času"
 msgid "Time out"
 msgstr "Vypnout čas"
 
-#: crates/yapfast-iced/src/person_menu.rs
-msgid "Time out {}"
-msgstr "Vypnout čas {}"
-
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Time to impress them with your taste...drop an invite link to your favorite server"
 msgstr "Je čas vytasit tvůj vytříbený vkus… sdílej zvací odkaz na svůj oblíbený server"
@@ -8549,6 +9209,10 @@ msgstr "Vypršel časový limit pro {}"
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Timeout Members"
 msgstr "Dát členům pauzu"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Timeout {}"
+msgstr "Vypnout čas {}"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "TITLE"
@@ -8594,6 +9258,14 @@ msgstr "Příliš dlouhé o {}"
 msgid "Toon"
 msgstr "Toon"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top right"
+msgstr ""
+
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Transfer Group Ownership"
 msgstr "Převést vlastnictví skupiny"
@@ -8630,6 +9302,10 @@ msgstr "Ikona v pravém panelu"
 msgid "Trending GIFs"
 msgstr "Populární GIFy"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Triggered this message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
 msgid "Try again"
 msgstr "Zkusit znovu"
@@ -8641,6 +9317,18 @@ msgstr "Zkus poslat novou pozvánku"
 #: crates/yapfast-iced/src/signin.rs
 msgid "Try the layout with sample conversations. Nothing leaves this computer."
 msgstr "Zkuste rozložení s ukázkovými konverzacemi. Nic zde neopouští tento počítač."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off if your voice pumps or background noise swells between words."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off to keep the lows of your voice."
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Turn off"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Turn off camera"
@@ -8665,6 +9353,10 @@ msgstr "Zapnout kameru"
 #: crates/yapfast-iced/src/call/dock.rs
 msgid "Turn on noise suppression"
 msgstr "Zapnout tlumení šumů"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Turn on Stereo microphone under Advanced."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
@@ -8738,15 +9430,27 @@ msgstr "Odebrání tichosti"
 msgid "Unencrypted room. Reading only in this build."
 msgstr "Nezašifrovaná chatovací místnost. Přečtení pouze v tomto buildu."
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Sticker"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Unfocus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow channel category"
+msgid "Unfollow Channel Category"
 msgstr "Přestat sledovat kategorii kanálu"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow post"
+msgid "Unfollow Post"
 msgstr "Přestat sledovat příspěvek"
 
-#: crates/yapfast-iced/src/settings/pages/discord.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Unignore"
 msgstr "Zrušit ignorování"
 
@@ -8774,6 +9478,14 @@ msgstr "Odpojit Discord"
 msgid "Unlink {}"
 msgstr "Odpojit {}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Unlock with Nitro"
 msgstr "Odemknout s Nitrem"
@@ -8795,28 +9507,36 @@ msgid "Unmute"
 msgstr "Zapnout mikrofon"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute category"
+msgid "Unmute Category"
 msgstr "Zrušit ztlumení kategorie"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute channel"
+msgid "Unmute Channel"
 msgstr "Zrušit ztlumení kanálu"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Unmute folder"
 msgstr "Odpnout složku"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute post"
+msgid "Unmute Post"
 msgstr "Zrušit ztlumení příspěvku"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute server"
+msgid "Unmute Server"
 msgstr "Zrušit ztlumení serveru"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute thread"
+msgid "Unmute Thread"
 msgstr "Zrušit ztlumení vlákna"
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Unmuting"
@@ -8827,16 +9547,20 @@ msgid "Unpin"
 msgstr "Odepnout"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unpin channel"
+msgid "Unpin Channel"
 msgstr "Odepnout kanál"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/found.rs crates/yapfast-iced/src/menus.rs
 msgid "Unpin Message"
 msgstr "Odepnout zprávu"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Unpin message"
-msgstr "Odepnout zprávu"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "unpin message"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unpin Post"
+msgstr ""
 
 #: src/tray.rs
 msgid "Unread messages"
@@ -8958,6 +9682,10 @@ msgstr "Aktualizovat vlákno"
 msgid "Update Webhook"
 msgstr "Aktualizovat webhook"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Updated to {}."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Updates"
 msgstr "Aktualizace"
@@ -9059,11 +9787,11 @@ msgid "Use Application Commands"
 msgstr "Používat příkazy aplikací"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use category default"
+msgid "Use Category Default"
 msgstr "Použít výchozí nastavení kategorie"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use channel default"
+msgid "Use Channel Default"
 msgstr "Použít výchozí hodnotu kanálu"
 
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
@@ -9103,7 +9831,7 @@ msgid "Use roles to group your server members and assign permissions."
 msgstr "Používej role k seskupování členů tvého serveru a přidělování oprávnění."
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use server default"
+msgid "Use Server Default"
 msgstr "Použít výchozí nastavení serveru"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
@@ -9117,6 +9845,10 @@ msgstr "Použít ikonu aplikace v panelu systému"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Use the system title bar"
 msgstr "Použít systémový název okna"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Use the Yapfast icon for themes without a matching icon."
+msgstr ""
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Use Voice Activity"
@@ -9151,8 +9883,8 @@ msgid "User Settings"
 msgstr "Uživatelská nastavení"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "User volume"
-msgstr "Hlasitost uživatele"
+msgid "User Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "USERNAME"
@@ -9246,6 +9978,10 @@ msgstr "Zobrazit kanál"
 msgid "View Channels"
 msgstr "Zobrazit kanály"
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "View Details"
+msgstr ""
+
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "View Friend Requests"
 msgstr "Zobrazit žádosti o přátelství"
@@ -9258,9 +9994,25 @@ msgstr "Zobrazit kompletní informace O mně"
 msgid "View Full Profile"
 msgstr "Zobrazit úplný profil"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "View Interaction Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "View More"
+msgstr ""
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "View on GitHub"
+msgstr ""
+
 #: crates/yapfast-iced/src/polls.rs
 msgid "View original message to interact"
 msgstr "Jestli chceš interagovat, zobraz původní zprávu"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "View Profile"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "View Reactions"
@@ -9302,7 +10054,7 @@ msgstr "Hlas"
 msgid "Voice & Video"
 msgstr "Hlas a video"
 
-#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Voice & Video Settings"
 msgstr "Nastavení hlasu a videa"
 
@@ -9374,11 +10126,15 @@ msgstr "Chceš výsledky hledání z botů vyloučit?"
 msgid "Wants to message you"
 msgstr "Chce ti napsat zprávu"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Warm"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Watch"
 msgstr "Sledovat"
 
-#: crates/yapfast-iced/src/call/popout.rs
+#: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Watch Stream"
 msgstr "Sledovat stream"
 
@@ -9458,9 +10214,17 @@ msgstr "Na co se chceš zeptat?"
 msgid "What's happening?"
 msgstr "Co se děje?"
 
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+msgid "What's new"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "WHAT'S NEW IN {}"
 msgstr "CO JE NOVÉ V {}"
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "What's new in {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "When a friend starts an activity — like playing a game or hanging out on voice — we'll show it here!"
@@ -9486,6 +10250,10 @@ msgstr "Když uživatele dočasně zablokuješ, nebude moct posílat zprávy v c
 msgid "Whenever someone mentions you it will be saved here for 7 days."
 msgstr "Kdykoliv tě někdo zmíní, uloží se to zde po dobu 7 dnů."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Where on the screen it sits."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Where would you like to go?"
 msgstr "Kam bys rád?"
@@ -9509,6 +10277,14 @@ msgstr "Během zaměření Yapfast"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Whispers and shouts still come through as they are."
 msgstr "Příkazy a výkřiky stále přicházejí tak, jak jsou."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Who's in your call and who's speaking, in a corner of the screen."
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Widget"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Window"
@@ -9658,9 +10434,21 @@ msgstr "Yapfast detekuje jednu kanálovou výstup, takže stereofonický zvuk se
 msgid "Year-Month-Day"
 msgstr "Rok-Měsíc-Den"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes, end the event"
+msgstr ""
+
 #: crates/yapfast-core/src/clock.rs
 msgid "Yesterday at {time}"
 msgstr "Včera v {time}"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You are about to start this event"
+msgstr ""
 
 #: crates/yapfast-iced/src/uploads.rs
 msgid "You can add comments before uploading."
@@ -9749,6 +10537,10 @@ msgstr "Ještě jsi nikoho nezabanoval/a… ale pokud musíš, neváhej."
 msgid "You haven't blocked anyone."
 msgstr "Není žádný uživatel, kterého jste zablokovali."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "You hear each other sooner, for more work for your processor."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You installed Yapfast with {}, so update it there."
 msgstr "Nainstaloval jste Yapfast pomocí {}, aktualizujte jej tam."
@@ -9788,6 +10580,10 @@ msgstr "Tvoje pozvánka byla odeslána, ale"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You skipped {}. We'll tell you about the next one."
 msgstr "Přeskočili jste {}. Na další budeme vám to říkat."
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You sure you want to remove this pinned message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "You will no longer be able to access features of the \"{}\" connection on your Discord account. You will also be removed from servers that require it."
@@ -10349,6 +11145,14 @@ msgstr "{} lidí"
 #: crates/yapfast-iced/src/message/reaction_chips.rs
 msgid "{} people"
 msgstr "{} lidí"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} replied to {} {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} said {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "{} The channel stays here when empty."

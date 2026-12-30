@@ -406,7 +406,7 @@ fn mark_unread_reads_up_to_the_message_before_and_holds_until_the_channel_is_lef
         app.dispatch(Action::MarkUnread("d:107".into())).as_slice(),
         [Effect::Backend(Command::Discord(DiscordCommand::MarkUnread {
             room,
-            last: 106,
+            last: Some(106),
             mentions,
             sync: false,
         }))] if room == general
@@ -426,6 +426,63 @@ fn mark_unread_reads_up_to_the_message_before_and_holds_until_the_channel_is_lef
     // Left, it reads again as it opens.
     app.dispatch(Action::SelectRoom("discord:10:22".into()));
     assert_eq!(app.held_unread, None);
+}
+
+/// Mark Unread in a channel's menu: from its newest message on, where the
+/// channel is read and has one, with the divider when it's on screen.
+#[cfg(feature = "discord")]
+#[test]
+fn a_read_channels_menu_marks_it_unread_from_its_newest_message() {
+    let mut app = connected();
+    let general = "discord:10:21";
+    let marked = |unread, written| {
+        let Event::Discord(mut snapshot) = unread_channel(unread, 100) else {
+            unreachable!()
+        };
+        let shown = Arc::make_mut(&mut snapshot);
+        let marks = Arc::make_mut(&mut shown.servers[0].marks);
+        for channel in &mut marks.channels {
+            channel.written = written;
+        }
+        Event::Discord(snapshot)
+    };
+    app.apply(marked(false, false));
+    let offers = |app: &Application| {
+        let choices = app.menu_choices(general);
+        (
+            choices.contains(&MenuChoice::MarkUnread),
+            choices.contains(&MenuChoice::MarkRead),
+        )
+    };
+    assert_eq!(offers(&app), (false, false), "nothing written there");
+    app.apply(marked(true, true));
+    assert_eq!(offers(&app), (false, true));
+    app.apply(marked(false, true));
+    assert_eq!(offers(&app), (true, false));
+    assert!(matches!(
+        app.dispatch(Action::MarkRoomUnread(general.into())).as_slice(),
+        [Effect::Backend(Command::Discord(DiscordCommand::MarkUnread {
+            room,
+            last: None,
+            mentions,
+            ..
+        }))] if room == general && mentions.total() == 0
+    ));
+    // The one on screen gets the divider above its newest message.
+    app.dispatch(Action::Navigate(Navigation::Server("discord:10".into())));
+    app.dispatch(Action::SelectRoom(general.into()));
+    app.apply(Event::Timeline {
+        room: general.into(),
+        messages: timeline(discord_messages(95..=100, &[])),
+    });
+    assert!(matches!(
+        app.dispatch(Action::MarkRoomUnread(general.into()))
+            .as_slice(),
+        [Effect::Backend(Command::Discord(
+            DiscordCommand::MarkUnread { last: Some(99), .. }
+        ))]
+    ));
+    assert_eq!(app.state.first_unread.as_deref(), Some("d:100"));
 }
 
 #[test]
@@ -894,7 +951,7 @@ fn the_inbox_asks_for_a_rooms_unread_messages_after_its_read_mark_without_readin
             mentions: crate::mention::MentionKinds::of_total(1),
         })
         .as_slice(),
-        [Effect::Backend(Command::Discord(DiscordCommand::MarkUnread { room, last: 103, mentions, .. }))]
+        [Effect::Backend(Command::Discord(DiscordCommand::MarkUnread { room, last: Some(103), mentions, .. }))]
             if room == general && mentions.total() == 1
     ));
     // Closing the tab forgets them; only Discord's rooms are asked for.

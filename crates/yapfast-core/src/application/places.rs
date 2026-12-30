@@ -103,9 +103,10 @@ pub enum ChannelAsk {
     Duplicate(String),
     EditThread(String),
     EditThreadTags(String),
-    ArchiveThread {
+    /// Pin this post in place of the one its forum has pinned.
+    PinPost {
         room: String,
-        archived: bool,
+        instead_of: String,
     },
     Delete(String),
 }
@@ -144,6 +145,15 @@ impl Application {
     /// server's and its categories' menus offer what this account may do
     /// there, as Discord's do.
     pub fn menu_choices(&self, id: &str) -> Vec<MenuChoice> {
+        let mut choices = self.place_choices(id);
+        if !choices.contains(&MenuChoice::MarkRead) && self.unread_again(id) {
+            choices.insert(0, MenuChoice::MarkUnread);
+        }
+        choices
+    }
+
+    /// [`Self::menu_choices`] but for marking a room unread again.
+    fn place_choices(&self, id: &str) -> Vec<MenuChoice> {
         let listed = self.state.menu_choices(id);
         if self.state.preview {
             return listed;
@@ -248,6 +258,9 @@ impl Application {
         if self.manages(id) {
             choices.extend([MenuChoice::CreateChannel, MenuChoice::CreateCategory]);
         }
+        if !self.rail_moves(id).is_empty() {
+            choices.push(MenuChoice::MoveServer);
+        }
         if self.state.discord_online && self.may_leave(id) {
             choices.push(MenuChoice::LeaveServer);
         }
@@ -276,6 +289,9 @@ impl Application {
         }
         if self.state.discord_online {
             listed.push(MenuChoice::FolderSettings);
+        }
+        if !self.rail_moves(id).is_empty() {
+            listed.push(MenuChoice::MoveServer);
         }
         listed
     }
@@ -556,6 +572,9 @@ impl Application {
         choices.splice(at..at, notifying);
         // Managing it goes after its notifications, before its id.
         let mut managing = vec![];
+        if self.channel_moves(id).is_some() {
+            managing.push(MenuChoice::MoveChannel);
+        }
         if self.edits(id) {
             managing.push(MenuChoice::EditChannel);
         }
@@ -626,11 +645,63 @@ impl Application {
                 choices.push(MenuChoice::ReopenThread);
             }
             if manages {
+                choices.push(if thread.locked {
+                    MenuChoice::UnlockThread
+                } else {
+                    MenuChoice::LockThread
+                });
+                if thread.private {
+                    choices.push(MenuChoice::ThreadInvitable);
+                }
+                let post = channel
+                    .parent
+                    .as_deref()
+                    .and_then(|parent| server.server.channel(parent))
+                    .is_some_and(|parent| parent.forum.is_some());
+                if post {
+                    choices.push(if thread.pinned {
+                        MenuChoice::UnpinPost
+                    } else {
+                        MenuChoice::PinPost
+                    });
+                }
                 choices.push(MenuChoice::DeleteChannel);
             }
             return choices;
         }
         let _ = room;
+        vec![]
+    }
+
+    /// Whether this account may take someone out of the thread `room`: with
+    /// Manage Threads, or out of its own private one.
+    #[cfg(feature = "discord")]
+    pub(super) fn may_remove_from_thread(&self, room: &str, user: &str) -> bool {
+        let Some((server, Some(channel), me)) = self.discord_place(room) else {
+            return false;
+        };
+        let thread = server
+            .server
+            .channel(channel)
+            .and_then(|known| known.thread.as_ref());
+        thread.is_some_and(|thread| {
+            let own = thread.private && thread.owner.as_deref() == Some(me);
+            user != me && (own || self.may(room, Permission::ManageThreads))
+        })
+    }
+
+    /// Takes someone out of the open thread.
+    pub(super) fn remove_from_thread(&self, user: String) -> Vec<Effect> {
+        #[cfg(feature = "discord")]
+        if let Some(room) = self.state.selected.clone()
+            && self.state.discord_online
+            && self.may_remove_from_thread(&room, &user)
+        {
+            return vec![Effect::Backend(Command::Discord(
+                DiscordCommand::RemoveFromThread { room, user },
+            ))];
+        }
+        let _ = user;
         vec![]
     }
 
@@ -701,7 +772,7 @@ impl Application {
     /// Discord's does: the thread's menu, less marking it read.
     pub fn thread_more_choices(&self, room: &str) -> Vec<MenuChoice> {
         let mut choices = self.menu_choices(room);
-        choices.retain(|choice| *choice != MenuChoice::MarkRead);
+        choices.retain(|choice| !matches!(choice, MenuChoice::MarkRead | MenuChoice::MarkUnread));
         choices
     }
 
@@ -861,6 +932,42 @@ impl Application {
                 DiscordCommand::PinChannel { room, flags },
             ))];
         }
+        vec![]
+    }
+
+    /// Whether a Discord forum's new posts are new to this account, as its
+    /// menu's New Posts Created shows it: what was chosen there, else
+    /// whether every message is. None for another channel.
+    pub fn new_posts(&self, room: &str) -> Option<bool> {
+        let listed = self.state.rooms.iter().find(|listed| listed.id == room)?;
+        if !listed.forum {
+            return None;
+        }
+        #[cfg(feature = "discord")]
+        if let Some((server, Some(channel), _)) = self.discord_place(room) {
+            let own = server.marks.notifications.of(channel).new_posts();
+            let every = self.notifications(room).is_some_and(|known| {
+                known.level.unwrap_or(known.inherited) == chat::NotifyLevel::All
+            });
+            return Some(own.unwrap_or(every));
+        }
+        None
+    }
+
+    /// Asks Discord to turn a forum's new posts on or off for this account.
+    pub(super) fn follow_new_posts(&self, room: String, on: bool) -> Vec<Effect> {
+        if self.new_posts(&room).is_none() || !self.state.discord_online {
+            return vec![];
+        }
+        #[cfg(feature = "discord")]
+        if let Some((server, Some(channel), _)) = self.discord_place(&room) {
+            let own = server.marks.notifications.of(channel);
+            let flags = own.new_post_flags(on);
+            return vec![Effect::Backend(Command::Discord(
+                DiscordCommand::NewPosts { room, flags },
+            ))];
+        }
+        let _ = on;
         vec![]
     }
 
@@ -1107,11 +1214,14 @@ impl Application {
         // Following it comes before its notifications, as in Discord's menu.
         choices.extend(self.list_choice(id));
         choices.extend_from_slice(listed);
+        if self.channel_moves(id).is_some() {
+            choices.push(MenuChoice::MoveChannel);
+        }
         if self.edits(id) {
             choices.push(MenuChoice::EditChannel);
         }
         if self.manages(id) {
-            choices.push(MenuChoice::DeleteChannel);
+            choices.extend([MenuChoice::CreateChannel, MenuChoice::DeleteChannel]);
         }
         choices.push(MenuChoice::CopyId);
         choices
@@ -1229,14 +1339,7 @@ impl Application {
             ChannelAsk::Duplicate(room) => (room.clone(), MenuChoice::DuplicateChannel),
             ChannelAsk::EditThread(room) => (room.clone(), MenuChoice::EditThread),
             ChannelAsk::EditThreadTags(room) => (room.clone(), MenuChoice::EditThreadTags),
-            ChannelAsk::ArchiveThread { room, archived } => (
-                room.clone(),
-                if *archived {
-                    MenuChoice::CloseThread
-                } else {
-                    MenuChoice::ReopenThread
-                },
-            ),
+            ChannelAsk::PinPost { room, .. } => (room.clone(), MenuChoice::PinPost),
             ChannelAsk::Delete(room) => (room.clone(), MenuChoice::DeleteChannel),
             ChannelAsk::Create { .. } => return vec![],
         };
@@ -1266,7 +1369,7 @@ impl Application {
     }
 
     /// The server id of the Discord server a room id names.
-    fn server_of(&self, room: &str) -> Option<String> {
+    pub fn server_of(&self, room: &str) -> Option<String> {
         discord::parse_room(room).map(|(guild, _)| discord::server_id(guild))
     }
 
@@ -1314,8 +1417,16 @@ impl Application {
             return vec![];
         };
         match &dialog.ask {
-            ChannelAsk::EditThread(_) | ChannelAsk::ArchiveThread { .. } => {
+            ChannelAsk::EditThread(_) => {
                 return self.save_thread_edit(settings.name, vec![]);
+            }
+            ChannelAsk::PinPost { room, instead_of } => {
+                let (room, old) = (room.clone(), instead_of.clone());
+                self.state.channel_dialog = None;
+                return [self.pin_flags(&old, false), self.pin_flags(&room, true)]
+                    .into_iter()
+                    .flatten()
+                    .collect();
             }
             ChannelAsk::Delete(room)
                 if self.is_thread(room)
@@ -1401,10 +1512,108 @@ impl Application {
             ChannelAsk::Delete(room) => DiscordCommand::DeleteChannel { room },
             ChannelAsk::EditThread(_)
             | ChannelAsk::EditThreadTags(_)
-            | ChannelAsk::ArchiveThread { .. } => return vec![],
+            | ChannelAsk::PinPost { .. } => return vec![],
         };
         dialog.kind = kind;
         vec![Effect::Backend(Command::Discord(command))]
+    }
+
+    /// Changes a Discord thread or post at once, as choosing `choice` in its
+    /// menu does. Pinning a post while its forum has another pinned asks
+    /// first, as Discord does.
+    pub(super) fn change_thread(&mut self, room: String, choice: MenuChoice) -> Vec<Effect> {
+        if !self.menu_choices(&room).contains(&choice) {
+            return vec![];
+        }
+        #[cfg(feature = "discord")]
+        {
+            let Some(thread) = self.discord_thread(&room) else {
+                return vec![];
+            };
+            let archived = thread.archived;
+            let change = match choice {
+                MenuChoice::CloseThread => chat::ThreadChange::Archived(true),
+                MenuChoice::ReopenThread => chat::ThreadChange::Archived(false),
+                MenuChoice::LockThread | MenuChoice::UnlockThread => chat::ThreadChange::Locked {
+                    locked: choice == MenuChoice::LockThread,
+                    archived,
+                },
+                MenuChoice::ThreadInvitable => chat::ThreadChange::Invitable(thread.invites_closed),
+                MenuChoice::PinPost => {
+                    if let Some(instead_of) = self.pinned_post(&room) {
+                        return self.ask_channel(ChannelAsk::PinPost { room, instead_of });
+                    }
+                    return self.pin_flags(&room, true).into_iter().collect();
+                }
+                MenuChoice::UnpinPost => return self.pin_flags(&room, false).into_iter().collect(),
+                _ => return vec![],
+            };
+            vec![Effect::Backend(Command::Discord(
+                DiscordCommand::ChangeThread { room, change },
+            ))]
+        }
+        #[cfg(not(feature = "discord"))]
+        vec![]
+    }
+
+    /// Pins a post, or unpins it, in the flags Discord gave it.
+    fn pin_flags(&self, room: &str, pinned: bool) -> Option<Effect> {
+        #[cfg(feature = "discord")]
+        {
+            let thread = self.discord_thread(room)?;
+            Some(Effect::Backend(Command::Discord(
+                DiscordCommand::ChangeThread {
+                    room: room.to_owned(),
+                    change: chat::ThreadChange::Flags {
+                        flags: yapfast_discord::forum::with_pin(thread.flags, pinned),
+                        archived: pinned && thread.archived,
+                    },
+                },
+            )))
+        }
+        #[cfg(not(feature = "discord"))]
+        {
+            let _ = (room, pinned);
+            None
+        }
+    }
+
+    /// A Discord thread or post as its server lists it.
+    #[cfg(feature = "discord")]
+    fn discord_thread<'a>(&'a self, room: &'a str) -> Option<&'a yapfast_discord::ready::Thread> {
+        let (server, id, _) = self.discord_place(room)?;
+        server.server.channel(id?)?.thread.as_deref()
+    }
+
+    /// The other post pinned in a post's forum, by room id.
+    #[cfg(feature = "discord")]
+    fn pinned_post(&self, room: &str) -> Option<String> {
+        let (guild, id) = discord::parse_room(room)?;
+        let (server, _, _) = self.discord_place(room)?;
+        let parent = server.server.channel(id)?.parent.as_deref()?;
+        server
+            .server
+            .threads
+            .iter()
+            .find(|post| {
+                post.id != id
+                    && post.parent.as_deref() == Some(parent)
+                    && post.thread.as_ref().is_some_and(|thread| thread.pinned)
+            })
+            .map(|post| discord::room_id(guild, &post.id))
+    }
+
+    /// Whether anyone in a private thread may add people, for its box.
+    pub fn thread_invitable(&self, room: &str) -> bool {
+        #[cfg(feature = "discord")]
+        return self
+            .discord_thread(room)
+            .is_some_and(|thread| !thread.invites_closed);
+        #[cfg(not(feature = "discord"))]
+        {
+            let _ = room;
+            false
+        }
     }
 
     fn thread_edit_error(&mut self, error: &str) -> Vec<Effect> {
@@ -1463,15 +1672,6 @@ impl Application {
                     chat::ThreadEdit::Tags(tags),
                 )
             }
-            ChannelAsk::ArchiveThread { room, archived } => (
-                room,
-                if *archived {
-                    MenuChoice::CloseThread
-                } else {
-                    MenuChoice::ReopenThread
-                },
-                chat::ThreadEdit::Archived(*archived),
-            ),
             _ => return vec![],
         };
         if !self.menu_choices(room).contains(&choice) {

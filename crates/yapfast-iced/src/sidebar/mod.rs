@@ -20,7 +20,7 @@ use crate::{
     style::{corners, rounded, scrollbar},
     sync::MARGIN,
     sync::Scroll,
-    widgets::Rows,
+    widgets::{RightPress, Rows},
 };
 
 pub(crate) mod boosts;
@@ -370,6 +370,8 @@ pub enum Event {
     /// The Server Boosts row, or Server Boost in the header's dropdown:
     /// its dialog opens, or closes.
     Boosts(bool),
+    /// A right click on the empty space of the list, where the pointer is.
+    Blank(Point),
     /// A right click on a row, by its room id, where the pointer is.
     Menu(String, Point),
     /// Wave, in an empty DM, by its person.
@@ -578,6 +580,13 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
         Event::Boosts(open) => {
             app.sidebar.boosts_open = open && app.sidebar.header.server.is_some();
             return Task::none();
+        }
+        // The empty space under a server's channels.
+        Event::Blank(at) => {
+            let Some(server) = app.sidebar.header.server.clone() else {
+                return Task::none();
+            };
+            return crate::place_menus::open_blank_menu(app, &server, at);
         }
         Event::Menu(id, at) => {
             app.sidebar.voice_card_off = true;
@@ -797,6 +806,8 @@ impl<'a> View<'a> {
             .scroll_list(LIST, rows)
             .height(list_height)
             .style(scrollbar(theme));
+        let spot = self.cx.pressed;
+        let list = RightPress::new(list, move |_| Message::Side(Event::Blank(spot.get())));
         // A server's unread channels out of view: Discord's pills at the
         // list's edges, over it.
         let pills = if self.s.header.server.is_some() && !self.s.dragging() {

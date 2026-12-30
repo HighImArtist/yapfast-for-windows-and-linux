@@ -124,6 +124,15 @@ pub fn applied_tags(thread: &Value) -> Vec<String> {
         .collect()
 }
 
+/// A post's flags with it pinned to the top of its forum, or not.
+pub fn with_pin(flags: u64, pinned: bool) -> u64 {
+    if pinned {
+        flags | PINNED
+    } else {
+        flags & !PINNED
+    }
+}
+
 /// Whether a post's channel object says it's pinned.
 pub fn pinned(thread: &Value) -> bool {
     thread["flags"].as_u64().unwrap_or_default() & PINNED != 0

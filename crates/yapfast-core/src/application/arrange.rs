@@ -3,9 +3,9 @@
 //! drop on a row lands, and the positions Discord is asked for.
 
 use super::*;
-use crate::chat::ChannelPlacement;
 #[cfg(feature = "discord")]
 use crate::chat::Permission;
+use crate::chat::{ChannelPlacement, ServerFolder};
 #[cfg(feature = "discord")]
 use yapfast_discord::marked::{MarkedChannel, MarkedServer};
 
@@ -20,6 +20,37 @@ pub enum Landing {
     /// among the channels outside any.
     First(Option<String>),
     Last(Option<String>),
+}
+
+/// What a channel's or category's Move to... menu offers: each category by
+/// name, none for outside any, and where that puts it, last among its kind;
+/// then first and last beside those it's among now. Each says whether it
+/// may be chosen, which where it is already may not.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChannelMoves {
+    pub categories: Vec<(Option<String>, Landing, bool)>,
+    pub first: Option<(bool, Landing)>,
+    pub last: Option<(bool, Landing)>,
+    /// A channel in a category, whose first and last are there.
+    pub in_category: bool,
+}
+
+/// A row of a server's or folder's Move to... menu, and what
+/// [`Action::FileServer`](super::Action::FileServer) takes to do it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RailMove {
+    pub to: RailPlace,
+    pub target: String,
+    pub before: Option<bool>,
+    pub able: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RailPlace {
+    NoFolder,
+    Folder(ServerFolder),
+    First { in_folder: bool },
+    Last { in_folder: bool },
 }
 
 /// Asks whether a channel dragged into a category takes the category's
@@ -103,6 +134,140 @@ impl Application {
         }
         let _ = (shown, dragged, onto);
         None
+    }
+
+    /// What a channel's or category's Move to... menu offers, by its room id,
+    /// as Discord's does: the categories it may go into, and first or last
+    /// among those beside it. None where it can't move at all.
+    pub fn channel_moves(&self, room: &str) -> Option<ChannelMoves> {
+        #[cfg(feature = "discord")]
+        if let Some((server, Some(id), _)) = self.discord_place(room) {
+            let kinds = kinds(server);
+            let &(kind, parent) = kinds.get(id)?;
+            let listed = self.categories(&discord::server_id(&server.id));
+            let able = |landing: &Landing| {
+                self.may_land(server, &kinds, id, landing)
+                    && self
+                        .placements(room, landing)
+                        .is_some_and(|(_, placements)| !placements.is_empty())
+            };
+            let (categories, first, last) = if kind == Kind::Category {
+                let mut others = listed.iter().filter(|category| category.id != room);
+                let first = others.next().map(|other| Landing::Before(other.id.clone()));
+                let last = others
+                    .next_back()
+                    .map(|other| Landing::After(other.id.clone()))
+                    .or_else(|| match &first {
+                        Some(Landing::Before(only)) => Some(Landing::After(only.clone())),
+                        _ => None,
+                    });
+                (vec![], first, last)
+            } else {
+                let here = parent.map(|parent| discord::room_id(&server.id, parent));
+                let into = |category: Option<String>, name: Option<String>| {
+                    let current = category == here;
+                    let landing = Landing::Last(category);
+                    let able = !current && able(&landing);
+                    (name, landing, able)
+                };
+                let categories = std::iter::once(into(None, None))
+                    .chain(
+                        listed
+                            .into_iter()
+                            .map(|category| into(Some(category.id), Some(category.name))),
+                    )
+                    .collect();
+                let (first, last) = (Landing::First(here.clone()), Landing::Last(here));
+                (categories, Some(first), Some(last))
+            };
+            let with_able = |landing: Option<Landing>| landing.map(|at| (able(&at), at));
+            let moves = ChannelMoves {
+                categories,
+                first: with_able(first),
+                last: with_able(last),
+                in_category: parent.is_some(),
+            };
+            let any = moves.categories.iter().any(|(_, _, able)| *able)
+                || [&moves.first, &moves.last]
+                    .into_iter()
+                    .flatten()
+                    .any(|(able, _)| *able);
+            return any.then_some(moves);
+        }
+        let _ = room;
+        None
+    }
+
+    /// What a server's or folder's Move to... menu offers, by its id in the
+    /// rail, as Discord's does: a server's folders, and first or last beside
+    /// those it's among. Empty for one alone, and while Discord is away.
+    pub fn rail_moves(&self, id: &str) -> Vec<RailMove> {
+        let state = &self.state;
+        if state.preview || !state.discord_online {
+            return vec![];
+        }
+        // The rail's Discord servers and folders, each folder once, with the
+        // servers of the folder this one is in told apart.
+        let mut folders: Vec<&ServerFolder> = vec![];
+        let mut top: Vec<&str> = vec![];
+        let mut inside: Option<&ServerFolder> = None;
+        for server in state.servers.iter().filter(|server| server.discord) {
+            match &server.folder {
+                Some(folder) => {
+                    if server.id == id {
+                        inside = Some(folder);
+                    }
+                    if !folders.iter().any(|known| known.id == folder.id) {
+                        folders.push(folder);
+                        top.push(&folder.id);
+                    }
+                }
+                None => top.push(&server.id),
+            }
+        }
+        let mut moves = vec![];
+        if !folders.iter().any(|folder| folder.id == id) {
+            if let Some(inside) = inside {
+                moves.push(RailMove {
+                    to: RailPlace::NoFolder,
+                    target: inside.id.clone(),
+                    before: Some(false),
+                    able: true,
+                });
+            }
+            moves.extend(folders.iter().map(|folder| RailMove {
+                to: RailPlace::Folder((*folder).clone()),
+                target: folder.id.clone(),
+                before: None,
+                able: inside.is_none_or(|inside| inside.id != folder.id),
+            }));
+        }
+        // Those it's among: the servers of its folder, or the rail's own.
+        let among: Vec<&str> = match inside {
+            Some(inside) => state
+                .folder_servers(&inside.id)
+                .map(|server| server.id.as_str())
+                .collect(),
+            None => top,
+        };
+        if let (Some(first), Some(last)) = (among.first(), among.last())
+            && among.len() > 1
+        {
+            let in_folder = inside.is_some();
+            moves.push(RailMove {
+                to: RailPlace::First { in_folder },
+                target: (*first).to_owned(),
+                before: Some(true),
+                able: *first != id,
+            });
+            moves.push(RailMove {
+                to: RailPlace::Last { in_folder },
+                target: (*last).to_owned(),
+                before: Some(false),
+                able: *last != id,
+            });
+        }
+        moves
     }
 
     /// [`Self::draggable`], by the channel's or category's id in `server`.

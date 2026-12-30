@@ -309,6 +309,10 @@ pub enum Event {
     Play(String),
     Preview(String),
     Favorite(String, bool),
+    /// A sound of the soundboard right clicked, and where it's saved once
+    /// chosen.
+    SoundMenu(String),
+    SaveSound(String, Option<std::path::PathBuf>),
     /// Someone's voice or stream volume in their menu, and whether it's the
     /// drag's last.
     Volume(yapfast_core::volume::Kind, u32, bool),
@@ -317,6 +321,8 @@ pub enum Event {
     Person(String, String, Point),
     /// A right click on a stage tile opens its participant or stream menu.
     TileMenu(String, String, Focus, Point),
+    /// A tile's own More Options button: its short menu, under the button.
+    TileMore(String, String, Focus),
     /// A tile popped out into a window of its own, from its menu.
     PopOut(Focus),
     /// The pop-out's tile right clicked, in that window.
@@ -573,13 +579,22 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
         Event::Play(sound) => Action::Voice(Command::Soundboard(sound)),
         Event::Preview(sound) => Action::Voice(Command::PreviewSound(sound)),
         Event::Favorite(sound, on) => Action::Voice(Command::FavoriteSound(sound, on)),
+        Event::SoundMenu(sound) => {
+            return crate::call::popups::soundboard::open_sound_menu(app, &sound);
+        }
+        Event::SaveSound(sound, path) => match path {
+            Some(path) => Action::SaveSound { sound, path },
+            None => return Task::none(),
+        },
         Event::Volume(kind, value, done) => {
             crate::call::popups::person::person_volume(app, kind, value, done);
             return Task::none();
         }
         Event::Person(room, user, at) => {
             app.call.stream_click = None;
-            return crate::call::popups::person::open_voice_menu(app, None, None, room, user, at);
+            return crate::call::popups::person::open_voice_menu(
+                app, None, None, room, user, at, false,
+            );
         }
         Event::TileMenu(room, user, tile, at) => {
             return crate::call::popups::person::open_voice_menu(
@@ -589,12 +604,27 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
                 room,
                 user,
                 at,
+                false,
+            );
+        }
+        Event::TileMore(room, user, tile) => {
+            let button = app.call.spot.get();
+            return crate::call::popups::person::open_voice_menu(
+                app,
+                None,
+                Some(tile),
+                room,
+                user,
+                Point::new(button.x, button.y + button.height),
+                true,
             );
         }
         Event::PopOut(tile) => return popout::open(app, tile),
         Event::PopoutMenu(id, room, user, at) => {
             let place = popout::find(app, id).map(|popout| (id, popout.size));
-            return crate::call::popups::person::open_voice_menu(app, place, None, room, user, at);
+            return crate::call::popups::person::open_voice_menu(
+                app, place, None, room, user, at, false,
+            );
         }
         Event::PopoutReturn(id) => return popout::close(app, id),
         Event::PopoutOnTop(id) => return popout::on_top(app, id),

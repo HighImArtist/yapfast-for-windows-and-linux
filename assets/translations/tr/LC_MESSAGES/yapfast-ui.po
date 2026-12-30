@@ -323,6 +323,10 @@ msgstr "Her üyenin Discord sunucusunu desteklediği bir madeni parayla, üyenin
 msgid "A light line along the top and left, and a soft shadow inside the edges, as themes' glass has."
 msgstr "Üst ve sol kenarlarda hafif bir çizgi, ve temasın camı gibi iç kenarlarında yumuşak bir gölge"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A limiter keeps the loudest from clipping."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "A mention"
 msgstr "Bir atıf"
@@ -371,6 +375,10 @@ msgstr "Bir sesin kaybolması"
 msgid "A theme's fade or dissolve when you change channel or server, at Full."
 msgstr "Kanal veya sunucu değiştirildiğinde tam ekran modunda tema geçişi."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A window of the desktop's own, above fullscreen games, that takes no clicks. Nothing is added to the game."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "About"
 msgstr "Hakkında"
@@ -391,12 +399,8 @@ msgstr "Tema Rengi"
 msgid "Accept"
 msgstr "Kabul et"
 
-#: crates/yapfast-iced/src/profile/look.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Accept Friend Request"
-msgstr "Arkadaşlık İsteğini Kabul Et"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Accept friend request"
 msgstr "Arkadaşlık İsteğini Kabul Et"
 
 #: crates/yapfast-iced/src/timeline/view.rs
@@ -503,16 +507,12 @@ msgstr "Bot Ekle"
 msgid "Add date"
 msgstr "Tarih ekle"
 
-#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Add Friend"
 msgstr "Arkadaş Ekle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend"
-msgstr "Arkadaş Ekle"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend nickname"
+msgid "Add Friend Nickname"
 msgstr "Arkadaş Takma Adı Ekle"
 
 #: crates/yapfast-iced/src/header.rs
@@ -539,21 +539,33 @@ msgstr "Üye Ekle"
 msgid "Add members"
 msgstr "Üye ekle"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Add nickname"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add note"
+msgid "Add Note"
 msgstr "Not Ekle"
 
 #: crates/yapfast-iced/src/profile/editor/card.rs
 msgid "Add pronouns"
 msgstr "Hitap ekle"
 
-#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Add Reaction"
+msgstr "Tepki Ekle"
+
+#: crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Add reaction"
 msgstr "Tepki Ekle"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Add Reactions"
 msgstr "Tepki Ekle"
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Add role"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "Add someone with their Discord username."
@@ -564,20 +576,36 @@ msgid "Add tags"
 msgstr "Etiket ekle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add to channel list"
+msgid "Add to Calendar"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Channel List"
 msgstr "Kanal Listesine Ekle"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Add to Favorites"
 msgstr "Favorilerine ekle"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Google Calendar"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Add to Group"
 msgstr "Gruba Ekle"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Outlook"
+msgstr ""
+
 #: crates/yapfast-iced/src/link_dialogs.rs
 msgid "ADD TO SERVER"
 msgstr "Sunucuya ekle"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Yahoo"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Add up to {} custom emojis that anyone can use in this server. Animated GIF emojis may be used by members with Discord Nitro. Emoji names must be at least 2 characters long and can only contain alphanumeric characters and underscores. Emoji must be under 256 KB in size."
@@ -655,12 +683,8 @@ msgstr "Tüm Eylemler"
 msgid "All Friends"
 msgstr "Tüm Arkadaşlar"
 
-#: crates/yapfast-iced/src/server_settings/profile.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "All Messages"
-msgstr "Bütün Mesajlar"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "All messages"
 msgstr "Bütün Mesajlar"
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
@@ -1231,6 +1255,10 @@ msgstr "Her zaman"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "Animasyonlu ikon, destek seviyesi 1'de açılır."
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "An update is ready."
+msgstr ""
+
 #: crates/yapfast-iced/src/sidebar/voice.rs
 msgid "and {} more"
 msgstr "ve {} daha fazla"
@@ -1271,6 +1299,10 @@ msgstr "Hareketli sunucu afişi"
 msgid "Animated server icon"
 msgstr "Hareketli sunucu simgesi"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Another post is pinned already. Pinning this one unpins it."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "ANSWERS"
 msgstr "Yanıtlar"
@@ -1278,6 +1310,10 @@ msgstr "Yanıtlar"
 #: crates/yapfast-iced/src/thread.rs
 msgid "Any changes you made will be lost if you exit now."
 msgstr "Şimdi çıkarsan yaptığın değişiklikler kaybolacak."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Anyone can invite"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Anyone with your token can use your account. Paste it only here, and never share it."
@@ -1339,6 +1375,10 @@ msgstr "Discord hesabınıza erişim sağlayan uygulamalar ve botlar"
 msgid "Apps Permissions"
 msgstr "Uygulama İzinleri"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to cancel this event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/mod.rs
 msgid "Are you sure you want to delete the {} role? This action cannot be undone."
 msgstr "{} rolünü silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
@@ -1359,6 +1399,10 @@ msgstr "{}'yi silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
 msgid "Are you sure you want to delete {}? This cannot be undone."
 msgstr "{}'yi silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to end the event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/thread.rs
 msgid "Are you sure you want to go?"
 msgstr "Gitmek istediğinden emin misin?"
@@ -1370,6 +1414,14 @@ msgstr "{}'dan ayrılmak istediğinize emin misiniz? Bu grubu tekrar katılmak i
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Are you sure you want to leave {}? You won't be able to rejoin this server unless you are re-invited."
 msgstr "{}'den çıkacaksın mı? Bu sunucuya tekrar katılmak için tekrar davet edilmeyeceksin."
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all of the reactions for this emoji from this message?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all reactions from this message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Are you sure?"
@@ -1419,6 +1471,10 @@ msgstr "Otomatik mod, sistemin saat biçimini kullanır."
 msgid "Automatic"
 msgstr "Otomatik"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Automatic gain control"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Automatically move members to this channel and mute them when they have been idle for longer than the inactive timeout. This does not affect browsers."
 msgstr "Aktif olmama zaman aşımından daha uzun süre etkin olmayan üyeleri otomatik olarak bu kanala taşı ve sustur. Bu ayar tarayıcıları etkilemez."
@@ -1426,6 +1482,10 @@ msgstr "Aktif olmama zaman aşımından daha uzun süre etkin olmayan üyeleri o
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Automatically open Yapfast when your computer starts up"
 msgstr "Bilgisayarınızın başlangıcında Yapfast'ı otomatik açar"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "AutoMod"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "AutoMod Block Message"
@@ -1486,6 +1546,10 @@ msgstr "Yasak Nedeni"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}"
 msgstr "{}'yi yasakla"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Ban {} from Server"
+msgstr ""
 
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}?"
@@ -1623,6 +1687,18 @@ msgstr "BOT"
 msgid "Bot Invite"
 msgstr "Bot Daveti"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom right"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Brings your quiet and loud moments closer together."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Browse"
 msgstr "Göz At"
@@ -1707,21 +1783,33 @@ msgstr "İptal"
 msgid "cancel"
 msgstr "İptal"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel all Events"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Cancel AutoMod Rule"
 msgstr "AutoMod Kuralı İptal Et"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Cancel Event"
 msgstr "Etkinliği İptal Et"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel Event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Cancel friend request"
+msgid "Cancel Friend Request"
 msgstr "Arkadaşlık İsteğini İptal Et"
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cancel reply"
 msgstr "Yanıt iptali"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Canceling this event will also cancel all events in this series."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Cards for links, videos and bots under messages. Linked pictures still show."
@@ -1730,6 +1818,10 @@ msgstr "Mesajların altındaki bağlantılar, videolar ve botlar için kartlar. 
 #: crates/yapfast-iced-kit/src/form.rs
 msgid "Careful — you have unsaved changes!"
 msgstr "Dikkat — kaydetmediğin değişiklikler var!"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "category"
@@ -1760,16 +1852,16 @@ msgid "Change Display Name Style"
 msgstr "Görünen Ad Stilini Değiştir"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Change friend nickname"
+msgid "Change Friend Nickname"
 msgstr "Arkadaş Takma Adını Değiştir"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Change local nickname"
+msgstr ""
+
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Change Nickname"
 msgstr "Takma Ad Değiştir"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Change nickname"
-msgstr "Takma ad değiştirme"
 
 #: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Change Server Icon"
@@ -1983,6 +2075,10 @@ msgstr "Aramayı temizle"
 msgid "Clear status"
 msgstr "Durumu temizle"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Clear voice"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/stickers.rs
 msgid "Click a sticker to send it."
 msgstr "Bir stilin üzerinde tıklayarak gönderin."
@@ -2011,12 +2107,12 @@ msgstr "Yeni şeylerin ne olduğunu görmek için tıklayınız."
 msgid "Clicks, hovers, menus and send. Only while Yapfast is in front, never in Do Not Disturb."
 msgstr "Tıklamalar, gezintiler, menüler ve gönderiler. Sadece Yapfast penceresi önünde, Herhangi bir \"Bilgiyi Gösterme\" modunda değil."
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced-kit/src/dialog.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced/src/whats_new.rs crates/yapfast-iced-kit/src/dialog.rs
 msgid "Close"
 msgstr "Kapat"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close all folders"
+msgid "Close All Folders"
 msgstr "Tüm Klasörleri Kapat"
 
 #: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/rows.rs
@@ -2024,7 +2120,7 @@ msgid "Close DM"
 msgstr "DM'yi Kapat"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close post"
+msgid "Close Post"
 msgstr "Gönderiyi Kapat"
 
 #: crates/yapfast-iced/src/search.rs
@@ -2035,7 +2131,11 @@ msgstr "Arama kapat"
 msgid "Close Settings"
 msgstr "Ayarları Kapat"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/thread.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Close Thread"
+msgstr "Alt Başlığı Kapat"
+
+#: crates/yapfast-iced/src/thread.rs
 msgid "Close thread"
 msgstr "Alt Başlığı Kapat"
 
@@ -2043,7 +2143,7 @@ msgstr "Alt Başlığı Kapat"
 msgid "Close to tray"
 msgstr "Çubuk yakınına yakın"
 
-#: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced-kit/src/sheet.rs
+#: crates/yapfast-iced-kit/src/sheet.rs
 msgid "Close {}"
 msgstr "{}'yi kapat"
 
@@ -2054,6 +2154,14 @@ msgstr "Pencere kapatıldığında Yapfast sisteme eklenmiş olarak devam eder v
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Collapse"
 msgstr "Daralt"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse All Categories"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Collapse long messages"
@@ -2075,6 +2183,18 @@ msgstr "Renkler ve etkiler sunucularda görünmez ve Discord'ta farklı görüle
 msgid "Colours, fonts, shapes and spacing only: no theme animation, effect or motion."
 msgstr "Renkler, yazı tipleri, şekiller ve boşluklar sadece: tema animasyonu, etki veya hareket yok."
 
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "COMMUNITY"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Community"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Community Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Compact"
 msgstr "Sıkışık"
@@ -2086,6 +2206,10 @@ msgstr "Kompakt mod, her mesajı tek satırda gösterir: zaman, isim, metin. Bir
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Complete"
 msgstr "Tamamlandı"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Compressor"
+msgstr ""
 
 #: crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs
 msgid "Confirm"
@@ -2155,29 +2279,61 @@ msgstr "Kopyalandı"
 msgid "Copied the theme to the clipboard."
 msgstr "Tema panoya kopyalandı."
 
-#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Copy"
 msgstr "Kopyala"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Copy Attachment ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Category ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Channel ID"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Copy diagnostics"
 msgstr "Diagnostikleri kopyala"
 
+#: crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy ID"
-msgstr "ID'yi Kopyala"
+msgid "Copy Event ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Event Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Copy Image"
 msgstr "Görseli Kopyala"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Link"
 msgstr "Bağlantıyı Kopyala"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy link"
-msgstr "Bağlantıyı kopyala"
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Media Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "Copy Message ID"
@@ -2187,19 +2343,47 @@ msgstr "Mesaj ID'sini Kopyala"
 msgid "Copy Message Link"
 msgstr "Mesaj Bağlantısını Kopyala"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Copy selection"
-msgstr "Seçimi kopyala"
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+msgid "Copy Role ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Banner Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Icon Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Copy Sound ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Copy text"
+msgid "Copy Text"
 msgstr "Metni Kopyala"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy thread ID"
+msgid "Copy Thread ID"
 msgstr "Alt Başlık ID'sini Kopyala"
 
-#: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
 msgid "Copy User ID"
 msgstr "Kullanıcı ID'sini Kopyala"
 
@@ -2259,6 +2443,10 @@ msgstr "Seçilen dosyayı okuyamadım. {}"
 msgid "Couldn't remove the sound. {}"
 msgstr "Ses kaldırılamadı. {}"
 
+#: crates/yapfast-iced/src/app/mod.rs
+msgid "Couldn't save the file: {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Couldn't save the sound. {}"
 msgstr "Ses kaydedilemedi. {}"
@@ -2266,6 +2454,10 @@ msgstr "Ses kaydedilemedi. {}"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Couldn't save the theme file: {}"
 msgstr "Tema dosyası kaydedilemedi: {}"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "Couldn't speak the message: {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Couldn't update: {}"
@@ -2291,6 +2483,10 @@ msgstr "Bir Anket Oluştur"
 msgid "Create a Server"
 msgstr "Bir Sunucu Oluştur"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Create a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Create a theme"
 msgstr "Bir tema oluştur"
@@ -2304,14 +2500,14 @@ msgid "Create AutoMod Rule"
 msgstr "AutoMod Kuralı Oluştur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create category"
+msgid "Create Category"
 msgstr "Kategori Oluştur"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Create Channel"
 msgstr "Kanal Oluştur"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create channel"
 msgstr "Kanal Oluştur"
 
@@ -2396,7 +2592,7 @@ msgid "Create Sticker"
 msgstr "Çıkartma Oluştur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create text channel"
+msgid "Create Text Channel"
 msgstr "Metin Kanalı Oluştur"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/thread.rs
@@ -2404,7 +2600,7 @@ msgid "Create Thread"
 msgstr "Alt Başlık Oluştur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create voice channel"
+msgid "Create Voice Channel"
 msgstr "Ses Kanalı Oluştur"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2431,6 +2627,10 @@ msgstr "Oluşturuluyor..."
 msgid "Credentials are stored in the OS credential store."
 msgstr "Kimlik bilgileri işletim sistemi kimlik depolarında saklanmaktadır."
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Crisp"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Current activity"
 msgstr "Mevcut Etkinlik"
@@ -2443,13 +2643,17 @@ msgstr "Mevcut Şifren"
 msgid "Current: {}"
 msgstr "Mevcut: {}"
 
-#: crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/settings/pages/sounds.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Custom"
 msgstr "Özel"
 
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Custom games"
 msgstr "Özel oyunlar"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Custom Invite Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/boosts.rs
 msgid "Custom invite link"
@@ -2498,6 +2702,10 @@ msgstr "Sunucunu Özelleştir"
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cut"
 msgstr "Kes"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Cuts what's below your voice, such as desk thumps and fans."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Dark"
@@ -2555,6 +2763,10 @@ msgstr "Onaydan kaldırılıyor..."
 msgid "Decline"
 msgstr "Reddet"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Deep"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "DeepFilterNet"
 msgstr "DeepFilterNet"
@@ -2595,20 +2807,12 @@ msgstr "Sil"
 msgid "Delete '{}'"
 msgstr "'{}''yi sil"
 
-#: crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Category"
 msgstr "Kategoriyi Sil"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete category"
-msgstr "Kategoriyi Sil"
-
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Channel"
-msgstr "Kanalı Sil"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete channel"
 msgstr "Kanalı Sil"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2623,6 +2827,10 @@ msgstr "Özelleştirme Sorusunu Sil"
 msgid "Delete Emoji"
 msgstr "Emojiyi Sil"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Delete folder"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Delete Integration"
 msgstr "Entegrasyonu Sil"
@@ -2635,13 +2843,9 @@ msgstr "Daveti Sil"
 msgid "Delete it for good"
 msgstr "Kalıcı olarak sil"
 
-#: crates/yapfast-iced/src/dialogs.rs
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
 msgid "Delete Message"
 msgstr "Mesajı Sil"
-
-#: crates/yapfast-iced/src/menus.rs
-msgid "Delete message"
-msgstr "Mesajı sil"
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "delete message"
@@ -2656,7 +2860,7 @@ msgid "Delete Permission Settings"
 msgstr "İzin Ayarlarını Sil"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete post"
+msgid "Delete Post"
 msgstr "Gönderiyi Sil"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/server_settings/roles/mod.rs
@@ -2683,12 +2887,8 @@ msgstr "Mesajlarını sil"
 msgid "Delete theme"
 msgstr "Temayı sil"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Thread"
-msgstr "Alt Başlığı Sil"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete thread"
 msgstr "Alt Başlığı Sil"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2710,6 +2910,10 @@ msgstr "Siliniyor..."
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "DESCRIPTION"
 msgstr "Açıklama"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Description (Alt Text)"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Descriptions are optional but must be more than 1 character."
@@ -2851,7 +3055,7 @@ msgstr "Kapat"
 msgid "Dismiss message"
 msgstr "Mesajı atla"
 
-#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs
+#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Display"
 msgstr "Görünüm"
 
@@ -2903,6 +3107,18 @@ msgstr "Bitti"
 msgid "Download"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Download ICS file"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Download Sound"
+msgstr ""
+
+#: src/desktop.rs
+msgid "Downloaded. Yapfast restarts into it in a few seconds."
+msgstr ""
+
 #: src/desktop.rs
 msgid "Downloading"
 msgstr "İndiriliyor"
@@ -2935,11 +3151,19 @@ msgstr "Rol renk gradyanlarını çizin"
 msgid "Draw text glow"
 msgstr "Metin ışığını çizin"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Draws with the graphics card, for smooth movement on fast screens."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Drop-down lists and scroll bars draw dark to match."
 msgstr "Dropdown listeleri ve kaydırma çubukları koyu renkli olacak şekilde ayarlandı."
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Duplicate Channel"
+msgstr "Kanalı Çoğalt"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Duplicate channel"
 msgstr "Kanalı Çoğalt"
 
@@ -2975,6 +3199,10 @@ msgstr "Her Discord sunucunun bildirim ayarları belirler"
 msgid "Each is numbered in its corner."
 msgstr "Her biri köşesinde numaralandırılır."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Each person is turned up or down by at most 12 dB, before the volume you chose for them. Only you hear it."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Each sound"
 msgstr "Her ses"
@@ -2983,24 +3211,24 @@ msgstr "Her ses"
 msgid "Earlier messages"
 msgstr "Daha eski mesajlar"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Echo cancellation"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Edit"
 msgstr "Düzenle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit category"
+msgid "Edit Category"
 msgstr "Kategoriyi Düzenle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit channel"
+msgid "Edit Channel"
 msgstr "Kanalı düzenle"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit Group"
-msgstr "Grubu Düzenle"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit group"
 msgstr "Grubu Düzenle"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3012,11 +3240,19 @@ msgid "Edit keybind"
 msgstr "Tuş bağlamasını düzenle"
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Edit message"
+msgid "Edit Message"
 msgstr "Mesajı düzenle"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Note"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit post"
+msgid "Edit Per-server Profile"
+msgstr "Sunucu profili düzenle"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Post"
 msgstr "Gönderiyi Düzenle"
 
 #: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/status.rs
@@ -3031,11 +3267,7 @@ msgstr "Profili Düzenle"
 msgid "Edit Role — {}"
 msgstr "Rolü Düzenle — {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit server profile"
-msgstr "Sunucu profili düzenle"
-
-#: crates/yapfast-iced/src/server_settings/soundboard.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "Edit Sound"
 msgstr "Sesi Düzenle"
 
@@ -3043,12 +3275,16 @@ msgstr "Sesi Düzenle"
 msgid "Edit Sticker"
 msgstr "Sticker Düzenle"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Tags"
+msgstr "Etiketleri Düzenle"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit tags"
 msgstr "Etiketleri Düzenle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit thread"
+msgid "Edit Thread"
 msgstr "Alt Başlığı Düzenle"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3075,7 +3311,7 @@ msgstr "Her durumda, telefonunuz, uzakta olduğunuzda bildirim alır."
 msgid "Embed Links"
 msgstr "Bağlantı Yerleştir"
 
-#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "Emoji"
 
@@ -3094,6 +3330,10 @@ msgstr "Azaltılmış Hareketlilik'i etkinleştir"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Encode streams with the GPU"
 msgstr "Akışları GPU ile kodla"
+
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "End Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/polls.rs
 msgid "End Poll Now"
@@ -3183,6 +3423,14 @@ msgstr "Giriş sesi"
 msgid "Entrance sounds play to everyone as you join a voice channel. They need Nitro."
 msgstr "Ses kanalına katıldığınızda giriş sesleri herkes tarafından çalınır. Nitro gerekir."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer and dynamics"
+msgstr ""
+
 #: crates/yapfast-iced-kit/src/sheet.rs
 msgid "ESC"
 msgstr "Esc"
@@ -3194,6 +3442,10 @@ msgstr "kaçınmak için"
 #: crates/yapfast-iced/src/tag_card.rs
 msgid "Est. {}"
 msgstr "Oluşturulma: {}"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Even out other people's voices"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Even out your voice"
@@ -3319,6 +3571,14 @@ msgstr "{}'a aktarıldı."
 msgid "EXPRESSION"
 msgstr "İfade"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Sticker"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/emoji.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/rail.rs crates/yapfast-iced/src/sidebar/rows.rs
 msgid "Favorites"
 msgstr "Favoriler"
@@ -3338,6 +3598,10 @@ msgstr "Dosya"
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "File should be APNG, JPG, PNG or GIF (512 KB max)"
 msgstr "Dosya, APNG, JPG, PNG veya GIF olmalı (maks. 512 KB)"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Filename"
+msgstr ""
 
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "Filter"
@@ -3415,6 +3679,18 @@ msgstr "Tarayıcınızda {}'yi bağlamayı tamamlayın, orada Discord'a giriş y
 msgid "Finish this server's onboarding questions to customize your channels and roles."
 msgstr "Bu sunucunun onboarding sorularını tamamlayarak kanallarınızı ve rollerinizi özelleştirin."
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in List"
+msgstr ""
+
 #: crates/yapfast-core/src/emoji.rs
 msgid "Flags"
 msgstr "Bayraklar"
@@ -3423,13 +3699,41 @@ msgstr "Bayraklar"
 msgid "Flash the taskbar"
 msgstr "Görev çubuğunu ışıklandır"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Flat"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Flute"
 msgstr "Flüt"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Focus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Fold down"
 msgstr "Kısa yap"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER COLOR"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER NAME"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder Settings"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Folder settings"
+msgstr ""
 
 #: crates/yapfast-iced/src/forum.rs
 msgid "Follow"
@@ -3440,7 +3744,7 @@ msgid "Follow category"
 msgstr "Kategoriyi Takip Et"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Follow post"
+msgid "Follow Post"
 msgstr "Gönderiyi Takip Et"
 
 #: crates/yapfast-iced/src/settings/appearance.rs
@@ -3472,11 +3776,11 @@ msgid "Food & drink"
 msgstr "Yiyecek ve İçecekler"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 1 hour"
+msgid "For 1 Hour"
 msgstr "1 Saat"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 15 minutes"
+msgid "For 15 Minutes"
 msgstr "15 Dakika"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -3504,7 +3808,7 @@ msgid "for {} d"
 msgstr "{} d için"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} hours"
+msgid "For {} Hours"
 msgstr "{} saat için"
 
 #: crates/yapfast-iced/src/members.rs
@@ -3516,7 +3820,7 @@ msgid "for {} min"
 msgstr "{} min için"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} minutes"
+msgid "For {} Minutes"
 msgstr "{} dakika için"
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/window_bar.rs
@@ -3534,6 +3838,10 @@ msgstr "İletildi"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "Frame rate"
 msgstr "Kare Hızı"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Frame rate limit"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Free Slots"
@@ -3735,10 +4043,6 @@ msgstr "Gümüş"
 msgid "Happening now"
 msgstr "Şimdi Canlı"
 
-#: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Hardware acceleration. Off, Yapfast draws on the processor, which uses about half the memory."
-msgstr "Donanım hızlandırması. Kapat, Yapfast işlemci üzerinde çizer ve yaklaşık olarak yarım bellek kullanır."
-
 #: crates/yapfast-iced/src/looks.rs crates/yapfast-iced/src/profile/name_style.rs
 msgid "Headbang"
 msgstr "Başlık yap"
@@ -3755,7 +4059,15 @@ msgstr "Yardım"
 msgid "here's a link "
 msgstr "burada bir bağlantı var "
 
-#: crates/yapfast-iced/src/settings/pages/account.rs
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to #{} for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to the current channel for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Hidden by streamer mode"
 msgstr "Akış modu tarafından gizlendi"
 
@@ -3780,7 +4092,7 @@ msgid "Hide messages from people you blocked"
 msgstr "Engellediğiniz kişilerin mesajlarını gizle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Hide muted channels"
+msgid "Hide Muted Channels"
 msgstr "Sust. Kanalları Gizle"
 
 #: crates/yapfast-iced/src/forum.rs
@@ -3830,6 +4142,10 @@ msgstr "Eklemeleri temizlerken bu modalı atlamak için Shift tuşunu basılı t
 #: crates/yapfast-iced/src/signin.rs
 msgid "HOMESERVER"
 msgstr "HOMESERVER"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "How far apart left and right sound."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "How far the mouse wheel or touchpad moves lists and message fields."
@@ -3983,6 +4299,10 @@ msgstr "{} için sesli"
 msgid "In {}"
 msgstr "{} kategorisinde"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "In-game overlay"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "INACTIVE CHANNEL"
 msgstr "Aktif Olmayanlar Kanalı"
@@ -4051,6 +4371,10 @@ msgstr "Kuruldu"
 msgid "Installed themes"
 msgstr "Kurulan temalar"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Installed {}"
+msgstr ""
+
 #: src/update/install.rs
 msgid "Installers are for Windows."
 msgstr "Installers, Windows için kullanılır."
@@ -4063,7 +4387,7 @@ msgstr "Entegrasyon"
 msgid "Integration"
 msgstr "Entegrasyon"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Integrations"
 msgstr "Entegrasyonlar"
 
@@ -4100,11 +4424,11 @@ msgid "Invite people"
 msgstr "İnsanları Davet Et"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to channel"
+msgid "Invite to Channel"
 msgstr "Kanala Davet Et"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to server"
+msgid "Invite to Server"
 msgstr "Sunucuya Davet Et"
 
 #: crates/yapfast-iced/src/call/popups/mod.rs
@@ -4115,7 +4439,7 @@ msgstr "Sesli Sohbete Davet et"
 msgid "INVITER"
 msgstr "Davet eden"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "Invites"
 msgstr "Davetler"
 
@@ -4126,6 +4450,10 @@ msgstr "Performans ayarına göre tutar."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
 msgstr "İşlemci zamanını hafifletir ve düşük bit hızlarında daha iyi görünür. Devre dışı, ya da biri yoksa Yapfast işlemci üzerinde kodlar."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It works on the raw and stereo microphone too."
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "It's quiet for now..."
@@ -4151,12 +4479,16 @@ msgstr "Katıl"
 msgid "Join a Server"
 msgstr "Bir Sunucuya Katıl"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Join a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Join and hang out."
 msgstr "Katıl ve sohbet et."
 
 #: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Join call"
+msgid "Join Call"
 msgstr "Aramaya Katıl"
 
 #: crates/yapfast-iced/src/account.rs
@@ -4192,8 +4524,12 @@ msgid "Join the call"
 msgstr "Aramaya katıl"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Join thread"
+msgid "Join Thread"
 msgstr "Alt Başlığa Katıl"
+
+#: crates/yapfast-iced/src/header.rs
+msgid "Join Video Call"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Join Voice"
@@ -4316,6 +4652,10 @@ msgid "Kick {}"
 msgstr "{} kullanıcısını at"
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Kick {} from Server"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Kick {}?"
 msgstr "{}'yi atla?"
 
@@ -4335,6 +4675,18 @@ msgstr "Dil ve saat"
 msgid "Last active {}"
 msgstr "Son aktivite: {}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in List"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Last ping:"
 msgstr "Son ping:"
@@ -4343,16 +4695,24 @@ msgstr "Son ping:"
 msgid "Last {weekday} at {time}"
 msgstr "Geçen {weekday} saat {time}"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Later"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Leans your voice to the left or the right."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Leave '{}'"
 msgstr "'{}' dan ayrıl"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave group"
+msgid "Leave Group"
 msgstr "Gruptan Ayrıl"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave server"
+msgid "Leave Server"
 msgstr "Sunucudan Ayrıl"
 
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/account.rs
@@ -4360,7 +4720,7 @@ msgid "Leave this account on this device."
 msgstr "Bu cihazda bu hesabını kalıcı olarak bırakın"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave thread"
+msgid "Leave Thread"
 msgstr "Alt Başlıktan Ayrıl"
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
@@ -4390,6 +4750,10 @@ msgstr "Yapfast'tan ayrılma"
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Less"
 msgstr "Daha az"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Less boom"
+msgstr ""
 
 #: crates/yapfast-iced/src/status.rs
 msgid "less than a minute"
@@ -4591,6 +4955,14 @@ msgstr "Yerel sadece"
 msgid "Local preview: sample data. Nothing leaves this computer."
 msgstr "Yerel önizleme: örnek veri. Bu bilgisayardan hiçbir şey çıkmaz."
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Log"
 msgstr "Kayıt"
@@ -4630,6 +5002,10 @@ msgstr "Bu profil hâlâ geliştirme aşamasında. Selam vermek için bir mesaj 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Low"
 msgstr "Düşük"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Low delay"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/styles.rs crates/yapfast-iced/src/settings/pages/profiles.rs
 msgid "Main Profile"
@@ -4743,23 +5119,23 @@ msgstr "Tümünü Okundu Olarak İşaretle"
 msgid "Mark all as read?"
 msgstr "Tümünü okundu olarak işaretlemek istiyor musun?"
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Mark As Read"
 msgstr "Okunmuş Olarak İşaretle"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/timeline/view.rs
 msgid "Mark as read"
 msgstr "Okunmuş Olarak İşaretle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mark folder as read"
+msgid "Mark Folder As Read"
 msgstr "Klasörü Okundu Olarak İşaretle"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mark messages read on Discord"
 msgstr "Discord'ta mesajları okundu olarak işaretle"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mark Unread"
 msgstr "Okunmadı Olarak İşaretle"
 
@@ -4770,6 +5146,18 @@ msgstr "{}'yi gizli olarak işaretleyin"
 #: crates/yapfast-iced/src/settings/theme_page.rs
 msgid "Marketplace"
 msgstr "Pazar"
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match All"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match Some"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Match the application icon to the theme"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "MATRIX ID"
@@ -4803,7 +5191,7 @@ msgstr "Orta"
 msgid "Mellow Rhodes"
 msgstr "Hafif Rhodes"
 
-#: crates/yapfast-iced/src/tag_card.rs
+#: crates/yapfast-iced/src/shell.rs crates/yapfast-iced/src/tag_card.rs
 msgid "Member"
 msgstr "Üye"
 
@@ -4871,7 +5259,7 @@ msgstr "Bu izine sahip üyeler, her izni alacak ve kanal özel izinlerini veya k
 msgid "Membership Permissions"
 msgstr "Üyelik İzinleri"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mention"
 msgstr "Bahset"
 
@@ -4914,6 +5302,10 @@ msgstr "Mesaj #{}"
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Message @{}"
 msgstr "@{} kullanıcısına mesaj gönder"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Message Details"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Message requests"
@@ -4963,6 +5355,14 @@ msgstr "Mikrofon güçlendirme"
 msgid "Microphone volume"
 msgstr "Mikrofon Ses Seviyesi"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Middle"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mobile Push Notifications"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "MODERATION"
 msgstr "Moderasyon"
@@ -4999,7 +5399,7 @@ msgstr "Daha fazla eylem"
 msgid "More channels with mentions"
 msgstr "İfade etmelerle daha fazla kanal"
 
-#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "More Options"
 msgstr "Daha Fazla Seçenek"
 
@@ -5039,6 +5439,10 @@ msgstr "Rolü Taşı"
 msgid "Move to"
 msgstr "Git"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Move to..."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs
 msgid "Move Up"
 msgstr "Yukarı Taşı"
@@ -5071,17 +5475,21 @@ msgstr "Discord hesapları e-posta ile doğrulanmalıdır."
 msgid "Must have a verified phone on their Discord account."
 msgstr "Discord hesabında doğrulanmış bir telefonu bulunmalı."
 
-#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
+#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
 msgid "Mute"
 msgstr "Sustur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute category"
+msgid "Mute Category"
 msgstr "Kategoriyi Sustur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute channel"
+msgid "Mute Channel"
 msgstr "Kanalı Sustur"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute folder"
@@ -5092,24 +5500,36 @@ msgid "Mute Members"
 msgstr "Üyeleri Sustur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute post"
+msgid "Mute New Events"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Post"
 msgstr "Gönderiyi Sustur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute server"
+msgid "Mute Server"
 msgstr "Sunucuyu sustur"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Soundboard"
 msgstr "Ses Panelini Sustur"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Stream"
 msgstr "Akışı sessize al"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute thread"
+msgid "Mute Thread"
 msgstr "Alt Başlığı Sustur"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Mute Voice"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Mute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mute, deafen or talk from any app."
@@ -5179,6 +5599,10 @@ msgstr "Asla"
 msgid "never expires"
 msgstr "Hiç sona ermez"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Never Mind"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Never show"
 msgstr "Asla gösterme"
@@ -5215,6 +5639,10 @@ msgstr "Yeni Mesaj"
 msgid "New Post"
 msgstr "Yeni Gönderi"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "New Posts Created"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "New theme"
 msgstr "Yeni tema"
@@ -5242,6 +5670,10 @@ msgstr "{} için isim"
 #: src/build_info.rs
 msgid "Nightly"
 msgstr "Gecikmeli"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "No"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "NO ACTIVE INVITE LINKS"
@@ -5273,6 +5705,10 @@ msgstr "Kamera bulunamadı. Birini bağlatın ve yeniden yükleyin."
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "No cameras found. Connect one, then reopen this menu."
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Category"
 msgstr ""
 
 #: crates/yapfast-iced/src/browse_channels.rs
@@ -5310,6 +5746,10 @@ msgstr "Aramanla eşleşen favori GIF yok."
 #: crates/yapfast-iced/src/sidebar/rows.rs
 msgid "No Favorites yet. Right-click a Discord channel or DM to add one."
 msgstr "Favoriler yok. Discord kanalı veya DM'yi sağ tıklayarak ekleyin."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "No friend's name matches that."
@@ -5451,6 +5891,10 @@ msgstr "Sonuç bulunamadı"
 msgid "No roles"
 msgstr "Rol yok"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "No roles found"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/menus.rs
 msgid "No Server Tag"
 msgstr "Sunucu Etiketi yok"
@@ -5543,10 +5987,6 @@ msgstr "Renk değil"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "Tüm üyeler gösterilmiyor, özel bir üye bulmak için aramayı dene"
 
-#: crates/yapfast-iced/src/settings/pages/about.rs
-msgid "Not available yet."
-msgstr "Henüz Mevcut Değil"
-
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "Sahne kanallarında değil. Sunucunun kendi sesi, tüm sunucuların sesinden önce gelir. Seçmek için Nitro gerekir."
@@ -5619,11 +6059,11 @@ msgstr "İstek listenizde henüz hiçbir şey yok."
 msgid "Nothing to complete right now."
 msgstr "Şu anda tamamlamak için hiçbir şey yok."
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Notification Settings"
 msgstr "Bildirim Ayarları"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/header.rs
 msgid "Notification settings"
 msgstr "Bildirim Ayarları"
 
@@ -5642,6 +6082,10 @@ msgstr "Bildirimler"
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Notifications disabled"
 msgstr "Bildirimler devre dışı"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Notify @everyone"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Number keys for quick reactions"
@@ -5720,6 +6164,10 @@ msgid "Off, the tray icon has its own choice."
 msgstr "Kapat, çubuk simgesi kendi tercihini yapar."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Off, Yapfast draws on the processor, which uses about half the memory."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Off, you join muted and unmute when you're ready."
 msgstr "Kapat, hazır olduğunda gürültüden gürültüye katılır."
 
@@ -5738,6 +6186,10 @@ msgstr "Çevrim dışı"
 #: crates/yapfast-iced/src/account.rs
 msgid "Offline, sync paused"
 msgstr "Offline, senkronizasyon durduruldu"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Oh yeah. Pin it"
+msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Okay"
@@ -5762,6 +6214,10 @@ msgstr "Gözüyle"
 #: crates/yapfast-iced/src/signin.rs
 msgid "On your phone, open Discord, go to Settings, tap Scan QR Code, and point the camera here. A new code replaces this one after a couple of minutes."
 msgstr "Telefonunuzda Discord'u açın, Ayarlar'a gidin, QR Kodunu Taramak'ı seçin ve kameraları buraya tutun. Birkaç dakika sonra yeni bir kod bu kodun yerine konar."
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Onboarding"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Once moderators begin moderating, you can moderate the moderation here."
@@ -5804,6 +6260,10 @@ msgid "Only you see the nickname you give a friend. Leave it empty to remove it.
 msgstr "Sadece sen, arkadaşın ismini görürsün. Boş bırakarak kaldırabilirsin."
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Only you see this nickname. Leave it empty to remove it."
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Only you see your note, in Discord too."
 msgstr "Not sadece senin için görünür, Discord'da da görünür."
 
@@ -5819,7 +6279,11 @@ msgstr "Açık"
 msgid "Open beside"
 msgstr "Yana aç"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Chat"
+msgstr "Sohbeti Aç"
+
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Open chat"
 msgstr "Sohbeti Aç"
 
@@ -5827,9 +6291,17 @@ msgstr "Sohbeti Aç"
 msgid "Open Discord links in Yapfast"
 msgstr "Yapfast'ta Discord bağlantılarını aç"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open GIF picker"
 msgstr "GIF seçiciyi aç"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/components.rs
 msgid "Open in Discord"
@@ -5839,13 +6311,25 @@ msgstr "Discord'ta aç"
 msgid "Open in full view"
 msgstr "Tam Görünüm'de aç"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open in Server Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/signin.rs
 msgid "Open it again"
 msgstr "Yine açın"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
 msgid "Open Link"
 msgstr "Bağlantıyı Aç"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Media Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Post"
+msgstr "Mesajı yeniden aç"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Open Server"
@@ -5854,6 +6338,10 @@ msgstr "Sunucuyu Aç"
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Open Soundboard"
 msgstr "Ses Panelini Aç"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open sticker picker"
@@ -5870,6 +6358,10 @@ msgstr "Gelen Kutusunu açmak için CMD+I tuşlarına bas ve en üstteki mesajı
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Open the Inbox by pressing CTRL+I, and mark your top message as read with CTRL+Shift+E."
 msgstr "Gelen Kutusunu açmak için CTRL+I tuşlarına bas ve en üstteki mesajı okundu yapmak için CTRL+Shift+E tuşlarına bas."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Thread"
+msgstr "Thread'i yeniden aç"
 
 #: crates/yapfast-iced/src/friends/requests.rs
 msgid "Open to read their message"
@@ -5919,6 +6411,10 @@ msgstr "Çıkış"
 msgid "Output options"
 msgstr "Çıkış Seçenekleri"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Overlay corner"
+msgstr ""
+
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Overview"
 msgstr "Genel Görünüm"
@@ -5950,6 +6446,10 @@ msgstr "Yapıştır"
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Paste an invite link or code to join a server you were invited to."
 msgstr "Bir sunucuya katılmak için davet linki veya kodunu yapıştırın."
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Paste as Plain Text"
+msgstr ""
 
 #: crates/yapfast-iced/src/playback.rs
 msgid "Pause"
@@ -6046,20 +6546,28 @@ msgid "Pin"
 msgstr "Sabitle"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Pin channel to top"
+msgid "Pin Channel to Top"
 msgstr "Kanalı Üste Sabitle"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
-msgid "Pin Message"
-msgstr "Mesajı Sabitle"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Pin It. Pin It Good."
+msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Pin message"
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/menus.rs
+msgid "Pin Message"
 msgstr "Mesajı Sabitle"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Pin Messages"
 msgstr "Mesajları Sabitle"
+
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin this post?"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/channels.rs
 msgid "PINNED CHANNELS"
@@ -6205,6 +6713,10 @@ msgstr "Önizleme"
 msgid "Preview"
 msgstr "Önizleme"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Preview Camera"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Preview formatting"
 msgstr "Biçimlendirme önizlemesi"
@@ -6253,7 +6765,11 @@ msgstr "Gizlilik ve senkronizasyon"
 msgid "Privacy Policy"
 msgstr "Gizlilik Politikası"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Privacy Settings"
+msgstr "Gizlilik Ayarları"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy settings"
 msgstr "Gizlilik Ayarları"
 
@@ -6373,6 +6889,10 @@ msgstr "{0} / {1} soru"
 msgid "Quick switcher results"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Quiet and loud friends come out at the same level."
+msgstr ""
+
 #: src/tray.rs
 msgid "Quit"
 msgstr "Çık"
@@ -6384,6 +6904,14 @@ msgstr "Çubuk menüsünden çık"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raises a quiet microphone before anything else hears it."
 msgstr "Diğerlerinden önce sessiz mikrofonu yükselt"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises and lowers your microphone for you."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises or lowers parts of your voice, from the lows to the highs."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raw microphone"
@@ -6521,6 +7049,10 @@ msgstr "Kaldır"
 msgid "Remove All Embeds"
 msgstr "Tüm Eklemeleri Kaldır"
 
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
+msgid "Remove All Reactions"
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Remove answer"
 msgstr "Yanıtı Kaldır"
@@ -6537,25 +7069,25 @@ msgstr "Arka Planı Kaldır"
 msgid "Remove Banner"
 msgstr "Afişi Kaldır"
 
-#: crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Remove Friend"
 msgstr "Arkadaşı Çıkar"
 
-#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Remove friend"
-msgstr "Arkadaşı Çıkar"
-
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Remove from channel list"
+msgid "Remove from Channel List"
 msgstr "Kanal Listesinden Kaldır"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Remove from Favorites"
 msgstr "Favorilerden çıkar"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove From Group"
 msgstr "Gruptan Çıkar"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Remove from Thread"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popout.rs
 msgid "Remove From Top"
@@ -6564,6 +7096,10 @@ msgstr "En Üstten İn"
 #: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Remove Icon"
 msgstr "Simgeyi Kaldır"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove it please!"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Remove Item from Home"
@@ -6581,9 +7117,25 @@ msgstr "Üyeyi kaldır"
 msgid "Remove Reaction"
 msgstr "Tepkiyi Sil"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Remove Reactions"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove Reactions for Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Remove role"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove timeout"
 msgstr "Zamanaşımını Kaldır"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove Timeout From {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Remove tracking from links you send"
@@ -6609,21 +7161,17 @@ msgstr "{} rolünü/kişisini sil"
 msgid "Remove {} as a friend?"
 msgstr "{}'ı arkadaş olarak kaldır?"
 
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Render with the GPU"
 msgstr "GPU ile render yap"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen post"
-msgstr "Mesajı yeniden aç"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen thread"
-msgstr "Thread'i yeniden aç"
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Reopen {}"
-msgstr "{}'yi Yeniden Aç"
 
 #: crates/yapfast-iced/src/settings/desktop_icons.rs
 msgid "Replace"
@@ -6681,7 +7229,7 @@ msgstr "Avatarı Sıfırla"
 msgid "Reset Banner"
 msgstr "Afişi Sıfırla"
 
-#: crates/yapfast-iced/src/settings/font.rs
+#: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/settings/font.rs
 msgid "Reset to default"
 msgstr "Varsayılana sıfırla"
 
@@ -6692,6 +7240,10 @@ msgstr "Çözünürlük"
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "RESOLVING INVITE"
 msgstr "Davet Çözümleniyor"
+
+#: crates/yapfast-iced/src/banners.rs
+msgid "Restart"
+msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Restart Yapfast"
@@ -6765,7 +7317,7 @@ msgstr "Rol/Üye"
 msgid "ROLES"
 msgstr "Roller"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "Roles"
 msgstr "Roller"
 
@@ -6776,6 +7328,10 @@ msgstr "Roller - {}"
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "ROLES/MEMBERS"
 msgstr "ROLLER/ÜYELİKLER"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Rumble filter"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Runs the effects Windows and your sound driver add to the microphone."
@@ -6809,6 +7365,10 @@ msgstr "Ek dosyasını kaydet"
 msgid "Save Changes"
 msgstr "Değişiklikleri Kaydet"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Save File"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Save game"
 msgstr "Oyunu kaydet"
@@ -6820,6 +7380,10 @@ msgstr "Görseli Kaydet"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Save or cancel the theme being edited first."
 msgstr "Düzenlenen tema kaydedilmesi veya iptal edilmesi önce yapılmalıdır."
+
+#: crates/yapfast-iced/src/message/attachments.rs
+msgid "Save the file to see the rest"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Save Video"
@@ -6933,9 +7497,17 @@ msgstr "Arama Sonuçları"
 msgid "Search Roles"
 msgstr "Rolleri Ara"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search roles"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Search settings"
 msgstr "Ayarlarda ara"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search with Google"
+msgstr ""
 
 #: crates/yapfast-iced/src/header.rs
 msgid "Search {}"
@@ -6945,7 +7517,7 @@ msgstr "{} sunucusunu ara"
 msgid "Searching..."
 msgstr "Aranıyor..."
 
-#: crates/yapfast-iced/src/search.rs
+#: crates/yapfast-iced/src/search.rs crates/yapfast-iced/src/suggest.rs
 msgid "Searching…"
 msgstr "Aranıyor…"
 
@@ -7162,12 +7734,16 @@ msgid "Server Boosts"
 msgstr "Sunucu Takviyeleri"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server deafen"
+msgid "Server Deafen"
 msgstr "Sunucuda Sağırlaştır"
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Server Discovery"
 msgstr "Sunucu Keşfi"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Server Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "SERVER INVITE BACKGROUND"
@@ -7178,7 +7754,7 @@ msgid "Server Members"
 msgstr "Sunucu Üyeleri"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server mute"
+msgid "Server Mute"
 msgstr "Sunucuda Sustur"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -7197,7 +7773,11 @@ msgstr "Sunucu takma adı"
 msgid "Server Profile"
 msgstr "Sunucu Profili"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Server Settings"
+msgstr "Sunucu ayarları"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Server settings"
 msgstr "Sunucu ayarları"
 
@@ -7220,6 +7800,14 @@ msgstr "Boost seviyesi 1 ve üzeri olan sunuculara özel davet gövdesi ile öze
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/status.rs
 msgid "Set a custom status"
 msgstr "Bir özel durum belirle"
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Global Entrance Sound"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Server Entrance Sound"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Set how loud each one is, as a share of the event volume. 0% turns a sound off."
@@ -7282,7 +7870,7 @@ msgid "Show All"
 msgstr "Tümünü Göster"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Show all channels"
+msgid "Show All Channels"
 msgstr "Tüm Kanalları Göster"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -7333,7 +7921,7 @@ msgstr "Discord çubuğunu burada altına göster"
 msgid "Show it"
 msgstr "Göster"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show less"
 msgstr "Daha az göster"
 
@@ -7353,11 +7941,11 @@ msgstr "Üye Listesini Göster"
 msgid "Show Members"
 msgstr "Üyeleri Göster"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show more"
 msgstr "Daha fazla göster"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show My Own Camera"
 msgstr "Kameramı Göster"
 
@@ -7373,7 +7961,7 @@ msgstr "İsim tarzlarını göster"
 msgid "Show nameplates"
 msgstr "İsim plakalarını göster"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show Non-Video Participants"
 msgstr "Görüntüsü Olmayan Katılımcıları Göster"
 
@@ -7408,6 +7996,10 @@ msgstr "Sunucu etiketlerini göster"
 #: crates/yapfast-iced/src/profile/editor/styles.rs
 msgid "Show Styles"
 msgstr "Stilleri Göster"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Show the call over your games"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Show the code"
@@ -7480,6 +8072,10 @@ msgstr "Sinyaller"
 #: crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Signs Yapfast out of Discord on this computer."
 msgstr "Bu bilgisayarda Discord'tan Yapfast'ı çıkarır."
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Size"
+msgstr ""
 
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Skip"
@@ -7637,6 +8233,10 @@ msgstr "SPAM — {}"
 msgid "Speak"
 msgstr "Konuş"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Speak Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Speaker volume"
 msgstr "Hoparlör Ses Seviyesi"
@@ -7669,6 +8269,10 @@ msgstr "Uzun Discord mesajlarını böl"
 msgid "SPOILER"
 msgstr "SPOILER"
 
+#: crates/yapfast-iced/src/speak.rs
+msgid "Spoiler"
+msgstr ""
+
 #: src/build_info.rs
 msgid "Stable"
 msgstr "Kararlı"
@@ -7681,6 +8285,10 @@ msgstr "Sahne Kanalı İzinleri"
 msgid "Start"
 msgstr "Başla"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Start a Call"
+msgstr "Arama Başlat"
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Start a search with @ for people, # for text channels, ! for voice channels or * for servers."
 msgstr "@ ile kişiler, # ile metin kanalları, ! ile ses kanalları veya * ile sunucular için arama başlat"
@@ -7689,9 +8297,9 @@ msgstr "@ ile kişiler, # ile metin kanalları, ! ile ses kanalları veya * ile 
 msgid "Start Call"
 msgstr "Arama Başlat"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Start call"
-msgstr "Arama Başlat"
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Start Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "START FROM"
@@ -7758,8 +8366,16 @@ msgid "Stay On Top"
 msgstr "Üstte Kalsın"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo balance"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Stereo microphone"
 msgstr "Stereo mikrofon"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo width"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "STICKER NAME"
@@ -7789,10 +8405,6 @@ msgstr "Durdur"
 msgid "Stop covering {}"
 msgstr "{} için gizlemeyi durdur"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Stop ignoring"
-msgstr "İneglenmeyi durdur"
-
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Stop recording"
 msgstr "Kaydı Durdur"
@@ -7800,6 +8412,14 @@ msgstr "Kaydı Durdur"
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/dock.rs
 msgid "Stop sharing"
 msgstr "Paylaşmayı durdur"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Stop Speaking Message"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Streaming"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Stop testing"
@@ -7809,6 +8429,10 @@ msgstr "Testi Durdur"
 msgid "Stop video"
 msgstr "Videoyu durdur"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Watching"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stop watching"
 msgstr "İzlemeyi bırak"
@@ -7817,13 +8441,17 @@ msgstr "İzlemeyi bırak"
 msgid "Stream"
 msgstr "Yayın yap"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stream Quality"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stream Settings"
 msgstr "Yayın Ayarları"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "Stream volume"
-msgstr "Akış ses seviyesi"
+msgid "Stream Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
@@ -7874,8 +8502,12 @@ msgid "Suppress @everyone and @here"
 msgstr "@everyone ve @here bildirimlerini sustur"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Suppress all role @mentions"
+msgid "Suppress All Role @mentions"
 msgstr "Tüm @Rol bahsetmelerini sustur"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Suppress Highlights"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/name_style.rs
 msgid "Surprise Me"
@@ -7900,6 +8532,10 @@ msgstr "Ses kanalını değiştir"
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "Switch voice channel?"
 msgstr "Ses kanalını değiştir?"
+
+#: crates/yapfast-iced/src/call/dm.rs
+msgid "Switch with your camera on?"
+msgstr ""
 
 #: crates/yapfast-core/src/emoji.rs
 msgid "Symbols"
@@ -7938,6 +8574,10 @@ msgid "SYSTEM MESSAGES CHANNEL"
 msgstr "Sistem Mesajları Kanalı"
 
 #: crates/yapfast-iced/src/forum.rs
+msgid "TAG MATCHING"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
 msgid "TAGS"
 msgstr "Etiketler"
 
@@ -7956,6 +8596,10 @@ msgstr "Mikrofonunuzdaki arka plan gürültüsünü kaldırır."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Takes out tags like utm_source and fbclid, and share ids from YouTube, Spotify and X."
 msgstr "utm_source ve fbclid gibi etiketleri, YouTube, Spotify ve X'ten paylaşılan kimlikleri kaldırır."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Takes what your speakers play out of your microphone."
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Tell everyone a bit about yourself"
@@ -8074,6 +8718,10 @@ msgid "The Discord token is stored in the OS credential store."
 msgstr "Discord token'u işletim sistemi kimlik bilgileri depolamasında saklanmaktadır."
 
 #: src/update/install.rs
+msgid "The download is too large."
+msgstr ""
+
+#: src/update/install.rs
 msgid "The download of {} couldn't be verified, so it wasn't installed."
 msgstr "{} indirimi doğrulanamadığı için kurulmadı."
 
@@ -8137,6 +8785,10 @@ msgstr "Ekladığınız mesaj, yavaş mod kanallarına gönderilmeyecektir: {}."
 msgid "the Microsoft Store"
 msgstr "Microsoft Store"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The most frames a second Yapfast draws. Your screen's refresh rate is the ceiling."
+msgstr ""
+
 #: src/update/install.rs
 msgid "The new version didn't pass its start-up check."
 msgstr "Yeni sürüm başlangıç kontrolünü geçemedi."
@@ -8156,6 +8808,10 @@ msgstr "Gün, ay ve yılın sırası."
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "the other channel"
 msgstr "diğer kanal"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "The overlay is off."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The pictures around people's avatars."
@@ -8204,6 +8860,10 @@ msgstr "Sunucunun kanallarında bulunan yükseltme ilerleme çubuğu."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The soft edge a theme puts round text."
 msgstr "Bir tema ile metin etrafına verilen yumuşak kenar."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The start of a sentence plays a little faster for a moment, to catch up. It takes about 65 MB more memory in a call. Turn it off if voices stutter."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The tag and its badge beside people's names."
@@ -8429,6 +9089,10 @@ msgstr "Bu bağlantı şu yere gitmektedir"
 msgid "This link {0}{1}."
 msgstr "Bu bağlantı {0}{1}."
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "This message will be deleted in all servers following this channel. It may take some time before it’s removed from all servers."
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "This one only shows in Discord for now."
 msgstr "Sadece Discord'ta şu anda görünüyor."
@@ -8529,10 +9193,6 @@ msgstr "Saat biçimi"
 msgid "Time out"
 msgstr "Süre doldu"
 
-#: crates/yapfast-iced/src/person_menu.rs
-msgid "Time out {}"
-msgstr "Süre doldu {}"
-
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Time to impress them with your taste...drop an invite link to your favorite server"
 msgstr "Tarzını sergileme zamanı... Favori sunucuna bir davet bağlantısı bırak"
@@ -8544,6 +9204,10 @@ msgstr "{} süresince süresi doldu"
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Timeout Members"
 msgstr "Üyelere Zaman Aşımı Uygula"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Timeout {}"
+msgstr "Süre doldu {}"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "TITLE"
@@ -8589,6 +9253,14 @@ msgstr "{} fazla"
 msgid "Toon"
 msgstr "Toon"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top right"
+msgstr ""
+
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Transfer Group Ownership"
 msgstr "Grup Sahipliğini Aktar"
@@ -8625,6 +9297,10 @@ msgstr "Çubuk ikonu"
 msgid "Trending GIFs"
 msgstr "Popüler GIF'ler"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Triggered this message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
 msgid "Try again"
 msgstr "Tekrar dene"
@@ -8636,6 +9312,18 @@ msgstr "Yeni bir davet göndermeyi dene"
 #: crates/yapfast-iced/src/signin.rs
 msgid "Try the layout with sample conversations. Nothing leaves this computer."
 msgstr "Örnek konularla düzeni deneyin. Bu bilgisayarda hiçbir şey kaybolmaz."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off if your voice pumps or background noise swells between words."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off to keep the lows of your voice."
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Turn off"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Turn off camera"
@@ -8660,6 +9348,10 @@ msgstr "Kamerayı Aç"
 #: crates/yapfast-iced/src/call/dock.rs
 msgid "Turn on noise suppression"
 msgstr "Gürültü gidermesini etkinleştir"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Turn on Stereo microphone under Advanced."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
@@ -8733,15 +9425,27 @@ msgstr "Sessizliği kaldırma"
 msgid "Unencrypted room. Reading only in this build."
 msgstr "Şifrelenmemiş odası. Bu sürümde sadece okuma izni vardır."
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Sticker"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Unfocus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow channel category"
+msgid "Unfollow Channel Category"
 msgstr "Kanal Kategorisini Takibi Bırak"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow post"
+msgid "Unfollow Post"
 msgstr "Gönderiyi Takip Etmeyi Bırak"
 
-#: crates/yapfast-iced/src/settings/pages/discord.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Unignore"
 msgstr "Yok Saymayı Kaldır"
 
@@ -8769,6 +9473,14 @@ msgstr "Discord'ı bağla"
 msgid "Unlink {}"
 msgstr "{} bağlantısını kes"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Unlock with Nitro"
 msgstr "Nitro ile aç"
@@ -8790,28 +9502,36 @@ msgid "Unmute"
 msgstr "Susturmayı Kaldır"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute category"
+msgid "Unmute Category"
 msgstr "Kategori Susturmasını Kaldır"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute channel"
+msgid "Unmute Channel"
 msgstr "Kanaldaki Susturmayı Kaldır"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Unmute folder"
 msgstr "Klasörü açın"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute post"
+msgid "Unmute Post"
 msgstr "Gönderi Susturmasını Kaldır"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute server"
+msgid "Unmute Server"
 msgstr "Sunucudaki Susturmayı Kaldır"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute thread"
+msgid "Unmute Thread"
 msgstr "Alt Başlıktaki Susturmayı Kaldır"
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Unmuting"
@@ -8822,16 +9542,20 @@ msgid "Unpin"
 msgstr "Sabitlemeyi kaldır"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unpin channel"
+msgid "Unpin Channel"
 msgstr "Kanal Sabitlemesini Kaldır"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/found.rs crates/yapfast-iced/src/menus.rs
 msgid "Unpin Message"
 msgstr "Mesaj Sabitlemesini Kaldır"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Unpin message"
-msgstr "Mesaj Sabitlemesini Kaldır"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "unpin message"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unpin Post"
+msgstr ""
 
 #: src/tray.rs
 msgid "Unread messages"
@@ -8953,6 +9677,10 @@ msgstr "Alt Başlığı Güncelle"
 msgid "Update Webhook"
 msgstr "Webhook'u Güncelle"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Updated to {}."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Updates"
 msgstr "Güncellemeler"
@@ -9054,11 +9782,11 @@ msgid "Use Application Commands"
 msgstr "Uygulama Komutlarını Kullan"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use category default"
+msgid "Use Category Default"
 msgstr "Kategori Varsayılanını Kullan"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use channel default"
+msgid "Use Channel Default"
 msgstr "Kanal varsayılmasını kullan"
 
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
@@ -9098,7 +9826,7 @@ msgid "Use roles to group your server members and assign permissions."
 msgstr "Sunucu üyelerini gruplandırmak ve izinlerini atamak için rolleri kullanabilirsin."
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use server default"
+msgid "Use Server Default"
 msgstr "Sunucu Varsayılanını Kullan"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
@@ -9112,6 +9840,10 @@ msgstr "Çubukta uygulama ikonunu kullan"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Use the system title bar"
 msgstr "Sistem başlığı kullan"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Use the Yapfast icon for themes without a matching icon."
+msgstr ""
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Use Voice Activity"
@@ -9146,8 +9878,8 @@ msgid "User Settings"
 msgstr "Kullanıcı Ayarları"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "User volume"
-msgstr "Kullanıcı Ses Seviyesi"
+msgid "User Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "USERNAME"
@@ -9241,6 +9973,10 @@ msgstr "Kanalı Görüntüle"
 msgid "View Channels"
 msgstr "Kanalları Görüntüle"
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "View Details"
+msgstr ""
+
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "View Friend Requests"
 msgstr "Arkadaşlık İsteklerini Görüntüle"
@@ -9253,9 +9989,25 @@ msgstr "Tam Biyografiyi Görüntüle"
 msgid "View Full Profile"
 msgstr "Profilin Tamamını Görüntüle"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "View Interaction Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "View More"
+msgstr ""
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "View on GitHub"
+msgstr ""
+
 #: crates/yapfast-iced/src/polls.rs
 msgid "View original message to interact"
 msgstr "Etkileşime girmek için asıl mesajı görüntüle"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "View Profile"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "View Reactions"
@@ -9297,7 +10049,7 @@ msgstr "Ses"
 msgid "Voice & Video"
 msgstr "Ses ve Görüntü"
 
-#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Voice & Video Settings"
 msgstr "Ses ve Görüntü Ayarları"
 
@@ -9369,11 +10121,15 @@ msgstr "Botlardan arama sonuçlarını filtrelemek istiyor musunuz?"
 msgid "Wants to message you"
 msgstr "Sana mesaj göndermek istiyor"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Warm"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Watch"
 msgstr "İzle"
 
-#: crates/yapfast-iced/src/call/popout.rs
+#: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Watch Stream"
 msgstr "Yayını izle"
 
@@ -9453,9 +10209,17 @@ msgstr "Hangi soruyu sormak istiyorsun?"
 msgid "What's happening?"
 msgstr "Ne oluyor?"
 
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+msgid "What's new"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "WHAT'S NEW IN {}"
 msgstr "{}'de YENİLER"
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "What's new in {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "When a friend starts an activity — like playing a game or hanging out on voice — we'll show it here!"
@@ -9481,6 +10245,10 @@ msgstr "Bir kullanıcıyı zamanaşımına soktuğunda sohbette mesaj göndereme
 msgid "Whenever someone mentions you it will be saved here for 7 days."
 msgstr "Ne zaman biri sizden bahsederse 7 gün boyunca burada kaydedilecek."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Where on the screen it sits."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Where would you like to go?"
 msgstr "Nereye gitmek istersin?"
@@ -9504,6 +10272,14 @@ msgstr "Yapfast odaklanırken"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Whispers and shouts still come through as they are."
 msgstr "Sessizlikler ve çığlıklar hâlâ aynı şekilde gelir."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Who's in your call and who's speaking, in a corner of the screen."
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Widget"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Window"
@@ -9653,9 +10429,21 @@ msgstr "Yapfast ses işleme tek bir kanalı dinler, dolayısıyla stereo orijina
 msgid "Year-Month-Day"
 msgstr "Yıl-Ay-Gün"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes, end the event"
+msgstr ""
+
 #: crates/yapfast-core/src/clock.rs
 msgid "Yesterday at {time}"
 msgstr "Dün saat {time}"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You are about to start this event"
+msgstr ""
 
 #: crates/yapfast-iced/src/uploads.rs
 msgid "You can add comments before uploading."
@@ -9743,6 +10531,10 @@ msgstr "Kimseyi yasaklamadın...\nama eğer yaparsan ve yapmak zorundaysan, tere
 msgid "You haven't blocked anyone."
 msgstr "Kimse engellenmemiş."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "You hear each other sooner, for more work for your processor."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You installed Yapfast with {}, so update it there."
 msgstr "Yapfast'ı {} ile yüklediniz, bu yüzden orada güncelleyin."
@@ -9782,6 +10574,10 @@ msgstr "Bir davet gönderdin ama"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You skipped {}. We'll tell you about the next one."
 msgstr "{} atladınız. Sonrısını size anlatacağız."
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You sure you want to remove this pinned message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "You will no longer be able to access features of the \"{}\" connection on your Discord account. You will also be removed from servers that require it."
@@ -10316,6 +11112,14 @@ msgstr "{} Kişi"
 #: crates/yapfast-iced/src/message/reaction_chips.rs
 msgid "{} people"
 msgstr "{} kişi"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} replied to {} {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} said {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "{} The channel stays here when empty."

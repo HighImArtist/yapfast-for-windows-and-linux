@@ -172,6 +172,7 @@ pub(super) fn found(
         voice: chat_voice(message),
         notice,
         used: used_command(discord, guild, server, message).map(Box::new),
+        app_use: app_use(discord, guild, message).map(Box::new),
         ..Default::default()
     }
 }
@@ -217,6 +218,38 @@ pub(super) fn used_command(
             .target_user
             .as_ref()
             .map(|(target, fallback)| named(target, fallback)),
+    })
+}
+
+/// Whose use of an app a message answers, where Discord said.
+pub(super) fn app_use(
+    discord: &Discord,
+    guild: Option<&str>,
+    message: &Message,
+) -> Option<crate::chat::AppUse> {
+    let interaction = message.interaction.as_ref()?;
+    let named = |user: &str| {
+        discord
+            .name(guild.unwrap_or(yapfast_discord::ready::PRIVATE), user)
+            .unwrap_or_else(|| {
+                if user == interaction.user_id {
+                    interaction.user.clone()
+                } else {
+                    "Discord user".to_owned()
+                }
+            })
+    };
+    let snapshot = discord.snapshots();
+    let snapshot = snapshot.borrow();
+    let server = interaction.server.as_deref().and_then(|id| {
+        let known = snapshot.servers.iter().find(|server| server.id == id)?;
+        Some(known.name.clone())
+    });
+    let installer = interaction.installer.as_ref();
+    Some(crate::chat::AppUse {
+        server,
+        installer: installer.map(|id| (id.clone(), named(id))),
+        user: (interaction.user_id.clone(), named(&interaction.user_id)),
     })
 }
 
@@ -465,15 +498,47 @@ pub(super) fn decode(url: &str, data: &[u8], (width, height): (u32, u32)) -> Opt
     picture.map(|picture| crate::discord::read_kept(url, picture))
 }
 
+/// A found message with what this account may do to it where it is, which
+/// its menu in the search results offers.
+fn with_rights(
+    snapshot: &yapfast_discord::service::Snapshot,
+    guild: &str,
+    message: &Message,
+    shown: ChatMessage,
+) -> ChatMessage {
+    let me = snapshot.user_id.as_deref().unwrap_or_default();
+    let server = snapshot.servers.iter().find(|server| server.id == guild);
+    let place = server.and_then(|server| {
+        let channel = server.server.channel(&message.channel_id)?;
+        Some((server, channel))
+    });
+    let deletes = place.map_or(yapfast_discord::ready::Deletes::Own, |(server, channel)| {
+        server.deletes(channel, me, &server.marks.roles)
+    });
+    let may_pin = match place {
+        Some((server, channel)) => server.pins(channel, me, &server.marks.roles),
+        None => guild == yapfast_discord::ready::PRIVATE,
+    };
+    ChatMessage {
+        pinned: message.pinned,
+        can_pin: may_pin && message.system.is_none(),
+        can_delete: deletes.allow(message, me),
+        ..shown
+    }
+}
+
 /// Messages found in a room, as [`found`] shows them, with the room's server.
 pub(super) fn found_in(discord: &Discord, room: &str, messages: &[Message]) -> Vec<ChatMessage> {
     let snapshot = discord.snapshots().borrow().clone();
-    let server = discord::parse_room(room)
-        .and_then(|(guild, _)| snapshot.servers.iter().find(|server| server.id == guild))
+    let guild = discord::parse_room(room).map_or("", |(guild, _)| guild);
+    let server = snapshot
+        .servers
+        .iter()
+        .find(|server| server.id == guild)
         .map(|server| &*server.server);
     messages
         .iter()
-        .map(|message| found(discord, server, message))
+        .map(|message| with_rights(&snapshot, guild, message, found(discord, server, message)))
         .collect()
 }
 
@@ -532,7 +597,7 @@ pub(super) fn hits_in(
         .iter()
         .map(|message| SearchHit {
             room: discord::room_id(guild, &message.channel_id),
-            message: found(discord, server, message),
+            message: with_rights(&snapshot, guild, message, found(discord, server, message)),
             thread: threads
                 .iter()
                 .find(|(id, ..)| *id == message.channel_id)

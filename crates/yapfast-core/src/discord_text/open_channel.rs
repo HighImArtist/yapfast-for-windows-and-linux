@@ -18,7 +18,7 @@ use crate::chat::SendOptions;
 use super::{
     channels::SharedPreviews,
     render::{
-        chat_card, chat_embed, chat_notice, chat_poll, chat_voice, custom_emoji, rendered,
+        app_use, chat_card, chat_embed, chat_notice, chat_poll, chat_voice, custom_emoji, rendered,
         reply_snippet, sent_id, system_body, used_command,
     },
     *,
@@ -1264,6 +1264,44 @@ impl OpenChannel {
         });
     }
 
+    /// Removes everyone's reactions to `item`, as a moderator, or only those
+    /// with `key`; Discord's event takes them off.
+    pub fn clear_reactions(
+        &self,
+        discord: &Discord,
+        done: &UnboundedSender<Done>,
+        item: &str,
+        key: Option<&str>,
+    ) {
+        let Some(message) =
+            sent_id(item).and_then(|id| self.message(id.parse().unwrap_or_default()))
+        else {
+            return;
+        };
+        let emoji = key.map(|key| {
+            let mut reactions = message.reactions.iter();
+            reactions
+                .find(|reaction| reaction.key == key)
+                .map(|reaction| reaction.emoji.clone())
+        });
+        // One gone meanwhile leaves nothing to remove.
+        if emoji == Some(None) {
+            return;
+        }
+        let emoji = emoji.flatten();
+        let (discord, done) = (discord.clone(), done.clone());
+        let (room, channel, id) = (self.room.clone(), self.channel.clone(), message.id.clone());
+        tokio::spawn(async move {
+            let cleared = discord.clear_reactions(&channel, &id, emoji.as_deref());
+            if let Err(error) = cleared.await {
+                let _ = done.send(Done::Failed {
+                    room,
+                    message: format!("Couldn't remove the reactions: {error}"),
+                });
+            }
+        });
+    }
+
     /// Who reacted to `item` with `key`: a page of them, as
     /// [`Event::Reactors`].
     pub fn reactors(
@@ -1754,11 +1792,10 @@ impl OpenChannel {
             .find(|server| server.id == self.guild)
             .cloned();
         let may_pin = server.as_ref().is_none_or(|server| {
-            server.server.channel(&self.channel).is_some_and(|channel| {
-                server.channel_permissions(channel, &me, &server.marks.roles)
-                    & yapfast_discord::ready::permission::PIN_MESSAGES
-                    != 0
-            })
+            server
+                .server
+                .channel(&self.channel)
+                .is_some_and(|channel| server.pins(channel, &me, &server.marks.roles))
         });
         // An announcement channel's messages may be published: one's own
         // with Send Messages, anyone's with Manage Messages.
@@ -2108,6 +2145,7 @@ impl OpenChannel {
                 .as_ref()
                 .map(|interaction| interaction.id.clone()),
             used: used_command(discord, Some(&self.guild), server, message).map(Box::new),
+            app_use: app_use(discord, Some(&self.guild), message).map(Box::new),
             flags: message.flags,
             author,
             sender: discord::sender_id(&message.author_id),

@@ -1137,6 +1137,7 @@ pub fn menu_rows(
                 side: Vec::new(),
                 shortcut: None,
                 hidden: false,
+                emoji: false,
                 click: None,
             });
         }

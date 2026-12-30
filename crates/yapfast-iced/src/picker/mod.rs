@@ -22,13 +22,14 @@ use iced::{
     Color, Element, Length, Padding, Point, Size, Task,
     widget::{column, container, operation, scrollable::AbsoluteOffset, scrollable::Viewport},
 };
-use yapfast_core::application::Action;
+use yapfast_core::{application::Action, i18n::tr};
 
 use crate::{
     app::{App, Message},
     composer::Writing,
     ctx::{Ctx, Cx, Focus, Request, Screen, cx},
     field::{self, Draft},
+    pictures::Icon,
     slot::{Closes, Why},
 };
 use kit::{FIELD, GRID, Scroll};
@@ -65,6 +66,8 @@ pub enum Event {
     Pick(usize),
     /// A tile's star.
     Star(usize),
+    /// A right click on a tile: its menu, which the window opens.
+    Menu(usize),
     /// A section on the rail, by its place.
     Jump(usize),
     /// The pointer came onto a section on the rail, or left it.
@@ -370,6 +373,7 @@ impl Picker {
                 Tab::Gifs => self.gif_pick(index, cx),
                 Tab::Stickers => self.sticker_pick(index, cx),
             },
+            Event::Menu(_) => Task::none(),
             Event::Star(index) => {
                 match tab {
                     Tab::Emoji => self.emoji_star(index, cx),
@@ -652,6 +656,9 @@ pub fn gifs_key(
 
 /// The picker's: its edge dragged widens it in the room it has.
 pub fn picker_event(app: &mut App, event: Event) -> Task<Message> {
+    if let Event::Menu(index) = event {
+        return open_tile_menu(app, index);
+    }
     let room = picker_room(app);
     let mut cx = cx!(app);
     let Some(picker) = app.win.picker.get_mut() else {
@@ -664,6 +671,64 @@ pub fn picker_event(app: &mut App, event: Event) -> Task<Message> {
         }
         event => picker.update(event, &mut cx),
     }
+}
+
+/// An emoji's or sticker's own menu, as Discord's picker has it: a
+/// favourite or not, and with Developer Mode its id and picture's address,
+/// or the emoji itself where it's a character.
+fn open_tile_menu(app: &mut App, index: usize) -> Task<Message> {
+    use crate::menus::{Menu, MenuAct, MenuRow};
+    let Some(picker) = app.win.picker.get() else {
+        return Task::none();
+    };
+    let Some(tile) = (match picker.tab {
+        Tab::Emoji => picker.emoji_tile(index),
+        Tab::Stickers => picker.sticker_tile(index),
+        Tab::Gifs => None,
+    }) else {
+        return Task::none();
+    };
+    let sticker = picker.tab == Tab::Stickers;
+    let mut rows = Vec::new();
+    if let Some(name) = tile.name {
+        let act = if sticker {
+            MenuAct::FavoriteSticker
+        } else {
+            MenuAct::FavoriteEmoji
+        };
+        rows.push(crate::menus::favorite(act, tile.favorite, name));
+    }
+    if app.layout.developer_mode {
+        let copy = |label, icon, text: &str| {
+            MenuRow::new(MenuAct::CopyTextLink, label, icon).key(text.to_owned())
+        };
+        match (&tile.picture, sticker) {
+            (Some(picture), true) => {
+                rows.push(crate::menus::copy_id(tr("Copy Sticker ID"), &tile.id));
+                rows.push(copy(tr("Copy Sticker Image Link"), Icon::Chain, picture));
+            }
+            (Some(picture), false) => {
+                rows.push(crate::menus::copy_id(tr("Copy Emoji ID"), &tile.id));
+                rows.push(copy(tr("Copy Emoji Image Link"), Icon::Chain, picture));
+            }
+            (None, _) => rows.push(copy(tr("Copy Emoji"), Icon::Copy, &tile.id)),
+        }
+    }
+    if rows.is_empty() {
+        return Task::none();
+    }
+    app.win.menu = Some(Menu::new(app.pressed.get(), rows));
+    iced::widget::operation::focus(crate::app::NOBODY)
+}
+
+/// What a tile's menu is about.
+pub(crate) struct TileItem {
+    /// Its id, or the emoji itself.
+    pub id: String,
+    /// What the favourites know it by, where they can.
+    pub name: Option<String>,
+    pub picture: Option<String>,
+    pub favorite: bool,
 }
 
 /// An emoji picked goes where the picker was opened for: the

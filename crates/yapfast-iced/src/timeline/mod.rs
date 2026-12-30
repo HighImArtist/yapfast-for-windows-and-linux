@@ -629,12 +629,19 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
                 .take()
                 .filter(|(_, at)| *at == pressed)
                 .map(|(link, _)| link);
+            // On a mention, whom or what it names has its own menu.
+            if let Some(menu) = link
+                .as_deref()
+                .and_then(|link| crate::menus::open_mention_menu(app, link))
+            {
+                return menu;
+            }
             match row_of(app, &item) {
                 Some(row) => {
                     let task = crate::menus::open_menu(app, row, at);
                     if let Some(link) = link {
                         crate::menus::add_link_rows(app, &link);
-                        crate::menus::add_mention_row(app, &link);
+                        crate::menus::add_emoji(app, &link);
                         #[cfg(feature = "plugins")]
                         crate::menus::add_emoji_rows(app, &item, &link);
                     }
@@ -697,7 +704,7 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             app.sync()
         }
         Event::SuppressEmbeds(item) => {
-            app.suppressing = Some(item);
+            app.suppressing = Some(crate::dialogs::Asking::Embeds(item));
             Task::none()
         }
         Event::AcceptInvite(code) => {

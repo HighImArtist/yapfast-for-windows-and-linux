@@ -119,4 +119,62 @@ impl Application {
         }
         vec![]
     }
+
+    /// An event a listed server has coming up or under way.
+    pub fn server_event(&self, server: &str, event: &str) -> Option<&chat::ServerEvent> {
+        let server = self.state.servers.iter().find(|known| known.id == server)?;
+        server.events.iter().find(|known| known.id == event)
+    }
+
+    /// Where an event is, as a calendar's entry says it: its own words, or
+    /// its server's channel on Discord.
+    pub fn event_place(&self, server: &str, event: &chat::ServerEvent) -> String {
+        let named = event.room.as_ref().and_then(|room| {
+            let channel = self.state.rooms.iter().find(|known| known.id == *room)?;
+            let server = self.state.servers.iter().find(|known| known.id == server)?;
+            Some(format!("Discord: {} server, {}", server.name, channel.name))
+        });
+        named
+            .or_else(|| event.location.clone())
+            .unwrap_or_else(|| "Discord".into())
+    }
+
+    /// Starts, ends or cancels an event this account may manage. Starting
+    /// one in a channel joins that channel too, as in Discord's client.
+    pub(super) fn change_event(
+        &mut self,
+        server: &str,
+        event: String,
+        change: chat::EventChange,
+    ) -> Vec<Effect> {
+        let Some(guild) = discord::parse_server(server).map(str::to_owned) else {
+            return vec![];
+        };
+        let starts = matches!(change, chat::EventChange::Start { .. });
+        let known = self
+            .server_event(server, &event)
+            .filter(|known| known.manages && (!starts || !known.active));
+        let (Some(known), true) = (known, self.state.discord_online) else {
+            return vec![];
+        };
+        let room = known.room.clone().filter(|_| starts);
+        let stage = room.as_deref().filter(|_| known.stage).and_then(|room| {
+            let (_, channel) = discord::parse_room(room)?;
+            Some((channel.to_owned(), known.name.clone()))
+        });
+        let mut effects = vec![Effect::Backend(Command::Discord(
+            DiscordCommand::ChangeEvent {
+                guild,
+                event,
+                change,
+                stage,
+            },
+        ))];
+        if let Some(room) = room
+            && self.state.voice.room.as_deref() != Some(room.as_str())
+        {
+            effects.extend(self.request_join_voice(room));
+        }
+        effects
+    }
 }

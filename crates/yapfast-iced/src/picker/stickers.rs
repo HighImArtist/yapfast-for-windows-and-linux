@@ -275,6 +275,25 @@ impl Picker {
         }
     }
 
+    /// What a sticker's own menu is about.
+    pub(super) fn sticker_tile(&self, index: usize) -> Option<super::TileItem> {
+        let Item::Sticker {
+            id,
+            picture,
+            favorite,
+            ..
+        } = self.sticker_item(index)?
+        else {
+            return None;
+        };
+        Some(super::TileItem {
+            id: id.clone(),
+            name: Some(id.clone()),
+            picture: Some(picture.clone()),
+            favorite: *favorite,
+        })
+    }
+
     pub(super) fn sticker_star(&self, index: usize, cx: &mut Cx<'_>) {
         if let Some(Item::Sticker { id, .. }) = self.sticker_item(index) {
             let id = id.clone();
@@ -423,6 +442,7 @@ impl<'a> View<'a> {
                         ));
                     }
                     mouse_area(layers)
+                        .on_right_press(Message::Picker(Event::Menu(index)))
                         .on_enter(Message::Picker(Event::Hover(index)))
                         .on_exit(Message::Picker(Event::Left(index)))
                         .into()

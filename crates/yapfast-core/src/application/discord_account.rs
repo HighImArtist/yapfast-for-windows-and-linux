@@ -469,7 +469,8 @@ impl Application {
                     .as_ref()
                     .filter(|view| view.profile.id == user)
                     .map(|view| view.profile.name.clone())
-            });
+            })
+            .or_else(|| self.state.voice_name(&user));
         let Some(name) = name else {
             return vec![];
         };
@@ -552,7 +553,10 @@ impl Application {
                 return self.call_person(user);
             }
             PersonAsk::LocalNickname => return vec![],
-            PersonAsk::Note => DiscordCommand::SetNote { user, note: text },
+            PersonAsk::Note => {
+                self.state.noted.insert(user.clone(), !text.is_empty());
+                DiscordCommand::SetNote { user, note: text }
+            }
             PersonAsk::Nickname => DiscordCommand::SetNickname {
                 user,
                 nickname: text,

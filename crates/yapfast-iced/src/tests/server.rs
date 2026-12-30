@@ -94,7 +94,7 @@ pub(super) fn discord_server(
 pub(super) fn open_settings(app: &mut App) {
     let _ = crate::place_menus::open_place_menu(app, SERVER, Point::new(80.0, 44.0), true);
     interact(app, |ui| {
-        ui.click("Server settings").expect("Server settings");
+        ui.click("Server Settings").expect("Server Settings");
     });
     assert!(app.client.state().server_settings.is_some());
 }
@@ -1110,7 +1110,7 @@ fn server_privacy_dialog_opens_from_menu_and_saves_toggles() {
     let _ = app.sync();
     let _ = crate::place_menus::open_place_menu(&mut app, SERVER, Point::new(80.0, 44.0), true);
     interact(&mut app, |ui| {
-        ui.click("Privacy settings")
+        ui.click("Privacy Settings")
             .expect("Privacy settings menu item");
     });
     assert!(shows(&app, "Privacy settings"));

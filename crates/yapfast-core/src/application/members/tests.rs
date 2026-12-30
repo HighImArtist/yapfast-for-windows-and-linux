@@ -28,6 +28,11 @@ fn a_member_below_gets_every_choice_in_discords_order() {
             Ignore,
             Block,
             Roles,
+            // Dave is in one of the server's voice channels.
+            MoveTo,
+            ServerMute,
+            ServerDeafen,
+            Disconnect,
             Timeout,
             Kick,
             Ban,
@@ -73,12 +78,21 @@ fn ones_own_entry_has_no_friend_or_moderation_choices() {
     // has it, whether or not she may change it.
     assert_eq!(
         staff().person_choices("1"),
-        [Profile, EditServerProfile, Roles, CopyId]
+        [
+            Profile,
+            EditServerProfile,
+            Roles,
+            // In one of its voice channels, on another client.
+            MoveTo,
+            ServerMute,
+            ServerDeafen,
+            CopyId
+        ]
     );
     // Without Manage Roles.
     assert_eq!(
         server(&["20"]).person_choices("1"),
-        [Profile, EditServerProfile, CopyId]
+        [Profile, EditServerProfile, MoveTo, CopyId]
     );
 }
 
@@ -463,6 +477,9 @@ fn invite_to_server_lists_where_one_may_invite_but_the_server_theyre_shown_in() 
             Ignore,
             Block,
             Roles,
+            ServerMute,
+            ServerDeafen,
+            Disconnect,
             Timeout,
             Kick,
             Ban,
@@ -594,18 +611,28 @@ fn the_compact_voice_menu_keeps_call_controls_and_permitted_moderation() {
             LocalMute,
             SoundboardMute,
             DisableVideo,
+            Ignore,
+            Block,
             MoveTo,
             ServerMute,
             ServerDeafen,
             Disconnect,
+            Timeout,
+            Kick,
+            Ban,
             CopyId
         ]
     );
+    // A right click in the call has all of the member menu, and its mutes.
+    let whole = app.call_person_choices(LOUNGE, "4");
+    let elsewhere = app.person_choices("4");
+    assert!(elsewhere.iter().all(|choice| whole.contains(choice)));
+    assert_eq!(whole.len(), elsewhere.len() + 3, "{whole:?}");
     // Her own, in the call on another client: no mute of her own here,
-    // and she moves by joining, so not disconnecting.
+    // and no moderation, which the member menu has.
     assert_eq!(
         app.voice_person_choices(LOUNGE, "1"),
-        [Profile, MoveTo, ServerMute, ServerDeafen, CopyId]
+        [Profile, MoveTo, CopyId]
     );
     // Without the voice permissions, and for someone not in the call.
     let crew = server(&["20"]);

@@ -77,6 +77,8 @@ pub struct ServerSettings {
     pub nudge: u32,
     /// Delete Server's or Transfer Ownership's dialog, while open.
     pub ownership: Option<Ownership>,
+    /// The role Roles opens on once it has loaded, by id.
+    pub open_role: Option<String>,
 }
 
 /// A page of the settings, holding what Discord has and the draft.
@@ -303,8 +305,36 @@ impl Application {
             error: None,
             nudge: 0,
             ownership: None,
+            open_role: None,
         });
         self.load_settings(server, section)
+    }
+
+    /// Opens a server's settings on a page this account may open.
+    pub(super) fn open_server_page(
+        &mut self,
+        server: String,
+        section: SettingsSection,
+    ) -> Vec<Effect> {
+        if !self.settings_sections(&server).contains(&section) {
+            return vec![];
+        }
+        let mut effects = self.open_server_settings(server);
+        effects.extend(self.server_settings_section(section));
+        effects
+    }
+
+    /// Opens a role in its server's settings, as Open in Server Settings in
+    /// a role's menu does.
+    pub(super) fn open_role_settings(&mut self, server: String, role: String) -> Vec<Effect> {
+        let effects = self.open_server_page(server, SettingsSection::Roles);
+        if effects.is_empty() {
+            return effects;
+        }
+        if let Some(settings) = &mut self.state.server_settings {
+            settings.open_role = Some(role);
+        }
+        effects
     }
 
     /// Goes to another page, unless the draft has changes, which the bar
@@ -389,6 +419,11 @@ impl Application {
         match result {
             Ok(page) => settings.page = page,
             Err(error) => settings.error = Some(error),
+        }
+        if section == SettingsSection::Roles
+            && let Some(role) = settings.open_role.take()
+        {
+            self.role_input(RoleInput::Open(Some(role)));
         }
         #[cfg(feature = "discord")]
         self.follow_emojis();

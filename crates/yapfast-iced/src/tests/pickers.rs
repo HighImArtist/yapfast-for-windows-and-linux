@@ -530,3 +530,48 @@ fn a_tap_on_a_sticker_sends_it_though_its_star_comes_mid_press() {
     }
     assert!(picked, "the tap sends the sticker");
 }
+
+/// The labels of the open menu's rows.
+fn menu_rows(app: &App) -> Vec<String> {
+    let menu = app.win.menu.as_ref();
+    menu.map_or_else(Vec::new, |menu| {
+        menu.rows.iter().map(|row| row.label.to_string()).collect()
+    })
+}
+
+#[test]
+fn a_right_click_on_an_emoji_in_the_picker_has_discords_menu() {
+    let (mut app, _folder, urls) = server_with_emoji(3);
+    change(&mut app, |state| {
+        state.selected = Some("discord:10:11".into());
+        state.room_ready = true;
+    });
+    let _ = app.update(Message::OpenPicker(Target::Composer, Tab::Emoji));
+    let tiles = |app: &App| {
+        let picker = app.win.picker.get().expect("the picker");
+        (0..400)
+            .filter_map(|index| Some((index, picker.emoji_tile(index)?)))
+            .map(|(index, tile)| (index, tile.id, tile.picture))
+            .collect::<Vec<_>>()
+    };
+    let all = tiles(&app);
+    let custom = all.iter().find(|tile| tile.2.is_some()).expect("custom");
+    let plain = all.iter().find(|tile| tile.2.is_none()).expect("unicode");
+    let _ = app.update(Message::Picker(Event::Menu(custom.0)));
+    assert_eq!(menu_rows(&app), ["Favorite Emoji"]);
+    app.layout.developer_mode = true;
+    let _ = app.update(Message::Picker(Event::Menu(custom.0)));
+    assert_eq!(
+        menu_rows(&app),
+        ["Favorite Emoji", "Copy Emoji ID", "Copy Emoji Image Link"]
+    );
+    let keys: Vec<_> = app.win.menu.as_ref().unwrap().rows[1..]
+        .iter()
+        .map(|row| row.key.clone())
+        .collect();
+    assert_eq!(keys[0], custom.1);
+    assert!(urls.contains(&keys[1]), "{keys:?}");
+    let _ = app.update(Message::Picker(Event::Menu(plain.0)));
+    assert_eq!(menu_rows(&app), ["Favorite Emoji", "Copy Emoji"]);
+    assert!(app.win.picker.get().is_some(), "the picker stays");
+}

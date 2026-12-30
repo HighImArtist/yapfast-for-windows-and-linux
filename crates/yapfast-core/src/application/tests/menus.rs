@@ -524,6 +524,7 @@ fn a_discord_dms_menu_manages_its_person_and_notifications() {
             Block,
             Mute,
             CopyLink,
+            CopyUserId,
             CopyId
         ]
     );
@@ -555,6 +556,7 @@ fn a_discord_dms_menu_manages_its_person_and_notifications() {
             Unblock,
             Unmute,
             CopyLink,
+            CopyUserId,
             CopyId
         ],
         "no nickname nor unfriending for someone who isn't a friend, nor a request to someone blocked"
@@ -565,7 +567,7 @@ fn a_discord_dms_menu_manages_its_person_and_notifications() {
     // DM's, less what's about the conversation in the list.
     app.dispatch(Action::Open(dm.into()));
     let mut in_dm = app.state.menu_choices(dm);
-    in_dm.retain(|choice| *choice != CopyLink);
+    in_dm.retain(|choice| !matches!(choice, CopyLink | CopyUserId));
     assert_eq!(app.state.person_choices("2"), in_dm);
     app.apply(discord_event(snapshot(false, true, true, true)));
 

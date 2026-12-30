@@ -603,7 +603,41 @@ pub(crate) fn media_menu(app: &mut App, item: String, index: usize, video: bool)
         not(feature = "plugins"),
         allow(unused_mut, reason = "a build without the plugin system adds no row")
     )]
-    let mut rows = media_rows(index, video, preview, !link.is_empty());
+    let mut rows = media_rows(index, video, preview, &link);
+    let mut about = None;
+    let state = app.client.state();
+    if let Some(attachment) = state
+        .message(&item)
+        .and_then(|message| message.attachments.get(index))
+    {
+        // A sticker or GIF goes among the favourites from its menu.
+        if attachment.placement == yapfast_core::chat::Placement::Sticker {
+            if let Some(id) = sticker_id(&link) {
+                let starred = state.stickers.is_favorite_sticker(id);
+                rows.insert(
+                    0,
+                    crate::menus::favorite(MenuAct::FavoriteSticker, starred, id.to_owned()),
+                );
+                about = Some(id.to_owned());
+            }
+        } else if let Some(gif) = &attachment.gif {
+            let starred = state.is_favorite_gif(&gif.url);
+            rows.insert(
+                0,
+                crate::menus::favorite(MenuAct::FavoriteGif, starred, index.to_string()),
+            );
+        }
+    }
+    // An opened file's own: what it is, and its id with Developer Mode.
+    if app.client.state().viewer.is_some()
+        && let Some(attachment) = app
+            .client
+            .state()
+            .message(&item)
+            .and_then(|message| message.attachments.get(index))
+    {
+        rows.extend(detail_rows(attachment, app.layout.developer_mode));
+    }
     // What plugins add to a picture's or a sticker's menu: a picture is named
     // as its attachment (`<message>:<index>`), a sticker by its id.
     #[cfg(feature = "plugins")]
@@ -666,23 +700,12 @@ pub(crate) fn media_menu(app: &mut App, item: String, index: usize, video: bool)
     }
     if let Some(menu) = &mut app.win.menu {
         // A plugin's rows about the picture sit with the picture's own rows
-        // (Save, Copy, Open), not at the menu's end with the message's
-        // plugins' rows after Copy Message ID: they are about the picture.
-        let mut extra = rows.into_iter();
-        if let Some(first) = extra.next() {
-            // Before Delete and Copy Message ID.
-            let at = menu
-                .rows
-                .iter()
-                .position(|row| row.separated)
-                .unwrap_or(menu.rows.len());
-            let mut inserted = vec![MenuRow {
-                separated: true,
-                ..first
-            }];
-            inserted.extend(extra);
-            menu.rows.splice(at..at, inserted);
+        // (Save, Copy, Open), under Discord's and above the message's own
+        // and plugins' rows: they are about the picture.
+        if let Some(id) = about {
+            crate::menus::add_details(menu, true, &id, &link);
         }
+        crate::menus::add_group(menu, rows);
         #[cfg(feature = "plugins")]
         {
             menu.rows = crate::menus::plugin_rows_tidied(std::mem::take(&mut menu.rows));
@@ -715,13 +738,13 @@ pub fn media_act(app: &mut App, act: MenuAct, item: String, index: usize) -> Tas
 }
 
 /// The rows a picture's or video's menu adds: Copy Image (a picture with an
-/// address), Save, Copy Link and Open Link (with one), each carrying the
-/// attachment's place.
-pub fn media_rows(index: usize, video: bool, preview: bool, link: bool) -> Vec<MenuRow> {
+/// address), Save, and copying and opening its address (with one), each
+/// carrying the attachment's place.
+pub fn media_rows(index: usize, video: bool, preview: bool, link: &str) -> Vec<MenuRow> {
     let key = index.to_string();
     let mut rows = Vec::new();
     let row = |act, label, icon| MenuRow::new(act, label, icon).key(key.clone());
-    if link && !video && !preview {
+    if !link.is_empty() && !video && !preview {
         rows.push(row(MenuAct::CopyImage, tr("Copy Image"), Icon::Image));
     }
     if !preview {
@@ -735,11 +758,69 @@ pub fn media_rows(index: usize, video: bool, preview: bool, link: bool) -> Vec<M
             Icon::Download,
         ));
     }
-    if link {
-        rows.push(row(MenuAct::CopyMediaLink, tr("Copy Link"), Icon::Chain));
-        rows.push(row(MenuAct::OpenMediaLink, tr("Open Link"), Icon::Link));
+    if !link.is_empty() {
+        let (copy, open) = crate::menus::link_names(link);
+        rows.push(MenuRow {
+            separated: !rows.is_empty(),
+            ..row(MenuAct::CopyMediaLink, copy, Icon::Chain)
+        });
+        rows.push(row(MenuAct::OpenMediaLink, open, Icon::Link));
     }
     rows
+}
+
+/// What Discord's viewer says of a file it holds: View Details, whose rows
+/// copy what they say, and with Developer Mode its id to copy.
+fn detail_rows(attachment: &Attachment, developer: bool) -> Vec<MenuRow> {
+    let Some(id) = attachment.url.as_deref().and_then(attachment_id) else {
+        return Vec::new();
+    };
+    let copies = |label, text: String| MenuRow {
+        subtitle: Some(text.clone().into()),
+        ..MenuRow::plain(MenuAct::CopyTextLink, label).key(text)
+    };
+    let mut details = vec![copies(tr("Filename"), attachment.name.clone())];
+    let size = match (attachment.dimensions, attachment.size) {
+        (Some((width, height)), Some(size)) => Some(format!(
+            "{width}x{height} ({})",
+            yapfast_core::chat::file_size(size)
+        )),
+        (Some((width, height)), None) => Some(format!("{width}x{height}")),
+        (None, size) => size.map(yapfast_core::chat::file_size),
+    };
+    details.extend(size.map(|size| copies(tr("Size"), size)));
+    let about = attachment
+        .description
+        .as_ref()
+        .filter(|text| !text.is_empty());
+    details.extend(about.map(|text| copies(tr("Description (Alt Text)"), text.clone())));
+    let mut rows = vec![MenuRow {
+        separated: true,
+        submenu: details,
+        ..MenuRow::new(
+            MenuAct::OpenSide,
+            tr("View Details"),
+            Icon::CircleInfoFilled,
+        )
+    }];
+    if developer {
+        rows.push(crate::menus::copy_id(tr("Copy Attachment ID"), id));
+    }
+    rows
+}
+
+/// The id of the uploaded file an address is of.
+fn attachment_id(link: &str) -> Option<&str> {
+    let (_, rest) = link.split_once("/attachments/")?;
+    let id = rest.split('/').nth(1)?;
+    (!id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit())).then_some(id)
+}
+
+/// The id of the sticker an address shows.
+fn sticker_id(link: &str) -> Option<&str> {
+    let (_, name) = link.split_once("/stickers/")?;
+    let id = name.split(['.', '?', '/']).next()?;
+    id.bytes().all(|byte| byte.is_ascii_digit()).then_some(id)
 }
 
 /// A picture's full size where it's known, else the size its full picture
@@ -813,21 +894,36 @@ mod tests {
 
     #[test]
     fn a_picture_menu_offers_what_its_address_allows() {
+        const PICTURE: &str = "https://cdn.discordapp.com/attachments/1/2/cat.png?ex=3";
+        const VIDEO: &str = "https://cdn.discordapp.com/attachments/1/2/cat.mp4";
         let labels = |rows: Vec<MenuRow>| -> Vec<String> {
             rows.into_iter().map(|row| row.label.into_owned()).collect()
         };
         assert_eq!(
-            labels(media_rows(0, false, false, true)),
-            ["Copy Image", "Save Image", "Copy Link", "Open Link"]
+            labels(media_rows(0, false, false, PICTURE)),
+            [
+                "Copy Image",
+                "Save Image",
+                "Copy Image Link",
+                "Open Image Link"
+            ]
         );
         assert_eq!(
-            labels(media_rows(0, true, false, true)),
-            ["Save Video", "Copy Link", "Open Link"]
+            labels(media_rows(0, true, false, VIDEO)),
+            ["Save Video", "Copy Media Link", "Open Media Link"]
         );
-        assert_eq!(labels(media_rows(0, false, false, false)), ["Save Image"]);
+        assert_eq!(labels(media_rows(0, false, false, "")), ["Save Image"]);
         assert_eq!(
-            labels(media_rows(0, false, true, true)),
-            ["Copy Link", "Open Link"]
+            labels(media_rows(0, false, true, PICTURE)),
+            ["Copy Image Link", "Open Image Link"]
+        );
+        assert_eq!(
+            crate::menus::link_names("https://example.org/cat.png").0,
+            "Copy Media Link"
+        );
+        assert_eq!(
+            crate::menus::link_names("https://example.org/cat").0,
+            "Copy Link"
         );
     }
 }

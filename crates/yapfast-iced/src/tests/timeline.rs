@@ -370,7 +370,7 @@ fn a_messages_menu_replies_to_it() {
     interact(&mut app, |ui| right_click(ui, text));
     assert!(app.win.menu.is_some(), "the menu opened");
     assert!(
-        !shows(&app, "Delete message"),
+        !shows(&app, "Delete Message"),
         "Riley's message isn't ours to delete"
     );
     interact(&mut app, |ui| {
@@ -399,7 +399,7 @@ fn deleting_ones_own_message_asks_first() {
     });
     interact(&mut app, |ui| right_click(ui, text));
     interact(&mut app, |ui| {
-        ui.click("Delete message").expect("Delete message");
+        ui.click("Delete Message").expect("Delete Message");
     });
     assert!(app.client.state().confirm_delete.is_some());
     assert!(shows(&app, "Are you sure you want to delete this message?"));
@@ -567,7 +567,7 @@ fn shift_and_a_click_on_the_menus_delete_deletes_without_asking() {
     interact(&mut app, |ui| right_click(ui, text));
     let _ = app.update(Message::Modifiers(keyboard::Modifiers::SHIFT));
     interact(&mut app, |ui| {
-        ui.click("Delete message").expect("Delete message");
+        ui.click("Delete Message").expect("Delete Message");
     });
     assert!(app.client.state().confirm_delete.is_none(), "it didn't ask");
     assert!(!shows(&app, text), "the message went");
@@ -1247,7 +1247,7 @@ fn reacting_follows_what_the_channel_allows() {
     };
     let adds = |app: &mut crate::app::App| {
         interact(app, |ui| right_click(ui, text));
-        let adds = shows(app, "Add reaction");
+        let adds = shows(app, "Add Reaction");
         let _ = app.update(Message::Menu(crate::menus::Event::Close));
         adds
     };

@@ -1282,6 +1282,21 @@ impl Api {
         self.empty(self.request(Method::DELETE, &path)).await
     }
 
+    /// Removes everyone's reactions to a message, or with `emoji` only those
+    /// with it, which takes Manage Messages.
+    pub async fn clear_reactions(
+        &self,
+        channel: &str,
+        message: &str,
+        emoji: Option<&str>,
+    ) -> Result<()> {
+        let mut path = format!("/channels/{channel}/messages/{message}/reactions");
+        if let Some(emoji) = emoji {
+            path = format!("{path}/{}", encode(emoji));
+        }
+        self.empty(self.request(Method::DELETE, &path)).await
+    }
+
     /// Who reacted to a message with `emoji` (itself, or `name:id` for a
     /// custom one), as user objects: up to `limit`, by user id, after the
     /// user `after`. Super reactions aren't among them.
@@ -1666,6 +1681,15 @@ impl Api {
         );
         let method = if join { Method::POST } else { Method::DELETE };
         self.empty(self.request(method, &path)).await
+    }
+
+    /// Takes someone else out of a thread, as its member list's menu does.
+    pub async fn remove_thread_member(&self, thread: &str, user: &str) -> Result<()> {
+        let path = format!(
+            "/channels/{thread}/thread-members/{user}?location={}",
+            encode("Context Menu")
+        );
+        self.empty(self.request(Method::DELETE, &path)).await
     }
 
     /// Shows others that this account is typing in `channel`.
@@ -2550,6 +2574,52 @@ impl Api {
     pub async fn own_scheduled_events(&self, guild: &str) -> Result<Value> {
         let path = format!("/users/@me/scheduled-events?guild_ids={guild}");
         self.json(self.request(Method::GET, &path)).await
+    }
+
+    /// Starts or ends a server's scheduled event, or cancels it for good.
+    pub async fn change_scheduled_event(
+        &self,
+        guild: &str,
+        event: &str,
+        change: scheduled_event::Change,
+    ) -> Result<()> {
+        use scheduled_event::Change;
+        let path = format!("/guilds/{guild}/scheduled-events/{event}");
+        let to = |status: u8| {
+            with_json(
+                self.request(Method::PATCH, &path),
+                &json!({ "status": status }),
+            )
+        };
+        self.empty(match change {
+            Change::Start => to(2),
+            Change::End => to(3),
+            Change::Cancel => self.request(Method::DELETE, &path),
+        })
+        .await
+    }
+
+    /// Opens a stage in a stage channel for its scheduled event, which
+    /// starts the event; `everyone` hears of it.
+    pub async fn start_stage_event(
+        &self,
+        channel: &str,
+        event: &str,
+        topic: &str,
+        everyone: bool,
+    ) -> Result<()> {
+        let body = json!({
+            "channel_id": channel,
+            "topic": topic,
+            "privacy_level": 2,
+            "guild_scheduled_event_id": event,
+            "send_start_notification": everyone,
+        });
+        self.empty(with_json(
+            self.request(Method::POST, "/stage-instances"),
+            &body,
+        ))
+        .await
     }
 
     /// Marks this account interested in a server's scheduled event, or

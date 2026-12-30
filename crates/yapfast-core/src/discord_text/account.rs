@@ -533,6 +533,31 @@ pub(super) fn command(
         }
         return None;
     }
+    if let Command::Discord(DiscordCommand::SaveSound { sound, path }) = command {
+        match discord {
+            Ok(discord) => {
+                let (discord, events) = (discord.clone(), events.clone());
+                tokio::spawn(async move {
+                    let saved = async {
+                        let data = discord.sound_file(&sound).await?;
+                        let path = sound_path(path, &data);
+                        tokio::fs::write(&path, &data).await?;
+                        let name = path.file_name().unwrap_or_default();
+                        anyhow::Ok(name.to_string_lossy().into_owned())
+                    };
+                    let saved = saved.await.map_err(|error| {
+                        tracing::warn!("could not save a soundboard sound");
+                        format!("Couldn't save the sound: {error}")
+                    });
+                    let _ = events.send(Event::SoundSaved(saved));
+                });
+            }
+            Err(why) => {
+                let _ = events.send(Event::SoundSaved(Err(why.into())));
+            }
+        }
+        return None;
+    }
     if let Command::Discord(DiscordCommand::SetJoinSound { server, sound }) = command {
         match discord {
             Ok(discord) => {
@@ -1969,6 +1994,7 @@ pub(super) fn command(
         | DiscordCommand::SetNickname { .. }
         | DiscordCommand::CloseDm { .. }
         | DiscordCommand::Mute { .. }
+        | DiscordCommand::NewPosts { .. }
         | DiscordCommand::ThreadNotifications { .. }
         | DiscordCommand::Notifications { .. }
         | DiscordCommand::FolderNotifications { .. }
@@ -1977,6 +2003,10 @@ pub(super) fn command(
         | DiscordCommand::FollowChannel { .. }
         | DiscordCommand::ShowAllChannels { .. }
         | DiscordCommand::JoinThread { .. }
+        | DiscordCommand::RemoveFromThread { .. }
+        | DiscordCommand::ChangeMessage { .. }
+        | DiscordCommand::ChangeThread { .. }
+        | DiscordCommand::ChangeEvent { .. }
         | DiscordCommand::Member { .. }),
     ) = command
     {
@@ -1984,6 +2014,42 @@ pub(super) fn command(
         return None;
     }
     Some(command)
+}
+
+/// Changes a thread as its menu asks, in the steps Discord's client takes.
+async fn change_thread(
+    discord: &Discord,
+    thread: &str,
+    change: &crate::chat::ThreadChange,
+) -> anyhow::Result<()> {
+    use crate::chat::ThreadChange;
+    use serde_json::json;
+    let body = match change {
+        ThreadChange::Archived(archived) => json!({"archived": archived}),
+        ThreadChange::Locked { locked, archived } => {
+            if *archived {
+                let mut open = json!({"archived": false});
+                if !locked {
+                    open["locked"] = json!(false);
+                }
+                discord
+                    .stepping_up(|| discord.edit_thread(thread, &open))
+                    .await?;
+            }
+            json!({"locked": locked, "archived": archived})
+        }
+        ThreadChange::Flags { flags, archived } => {
+            let mut body = json!({"flags": flags});
+            if *archived {
+                body["archived"] = json!(false);
+            }
+            body
+        }
+        ThreadChange::Invitable(invitable) => json!({"invitable": invitable}),
+    };
+    discord
+        .stepping_up(|| discord.edit_thread(thread, &body))
+        .await
 }
 
 /// Whether a member's change comes from a dialog, which waits for how it
@@ -2204,7 +2270,6 @@ fn manage_channel(
                 let body = match edit {
                     ThreadEdit::Name(name) => serde_json::json!({"name": name}),
                     ThreadEdit::Tags(tags) => serde_json::json!({"applied_tags": tags}),
-                    ThreadEdit::Archived(archived) => serde_json::json!({"archived": archived}),
                 };
                 let result = match channel(&room) {
                     Some(id) => discord
@@ -2283,6 +2348,9 @@ fn notification_change(change: NotificationChange) -> yapfast_discord::notificat
         NotificationChange::HideMuted(on) => Change::HideMutedChannels(on),
         NotificationChange::SuppressEveryone(on) => Change::SuppressEveryone(on),
         NotificationChange::SuppressRoles(on) => Change::SuppressRoles(on),
+        NotificationChange::SuppressHighlights(on) => Change::SuppressHighlights(on),
+        NotificationChange::MuteEvents(on) => Change::MuteEvents(on),
+        NotificationChange::MobilePush(on) => Change::MobilePush(on),
     }
 }
 
@@ -2557,6 +2625,13 @@ fn change_person(
                 };
                 (result, "move the channel")
             }
+            DiscordCommand::NewPosts { room, flags } => {
+                let result = match discord::parse_room(&room) {
+                    Some((guild, channel)) => discord.channel_flags(guild, channel, flags).await,
+                    None => Err(anyhow::anyhow!(NOT_DISCORD)),
+                };
+                (result, "change the notification settings")
+            }
             DiscordCommand::FollowChannel { room, flags } => {
                 let result = match discord::parse_room(&room) {
                     Some((guild, channel)) => discord.channel_flags(guild, channel, flags).await,
@@ -2587,6 +2662,30 @@ fn change_person(
                 };
                 (result, "change which channels show")
             }
+            DiscordCommand::ChangeMessage { room, item, change } => {
+                use crate::chat::MessageChange;
+                let id = discord::item_order(&item).unwrap_or_default().to_string();
+                let place = channel(&room);
+                let result = match change {
+                    MessageChange::Pinned(pinned) => discord.pin(&place, &id, pinned).await,
+                    MessageChange::Deleted => discord.delete(&place, &id).await,
+                };
+                if result.is_ok() {
+                    let _ = events.send(Event::MessageChanged { room, item, change });
+                }
+                (
+                    result,
+                    match change {
+                        MessageChange::Pinned(true) => "pin the message",
+                        MessageChange::Pinned(false) => "unpin the message",
+                        MessageChange::Deleted => "delete the message",
+                    },
+                )
+            }
+            DiscordCommand::RemoveFromThread { room, user } => (
+                discord.remove_from_thread(&channel(&room), &user).await,
+                "remove them from the thread",
+            ),
             DiscordCommand::JoinThread {
                 room,
                 join,
@@ -2599,6 +2698,39 @@ fn change_person(
                     "leave the thread"
                 },
             ),
+            DiscordCommand::ChangeThread { room, change } => (
+                change_thread(&discord, &channel(&room), &change).await,
+                "update the thread",
+            ),
+            DiscordCommand::ChangeEvent {
+                guild,
+                event,
+                change,
+                stage,
+            } => {
+                use crate::chat::EventChange;
+                use yapfast_discord::scheduled_event::Change;
+                match (stage, change) {
+                    (Some((channel, topic)), EventChange::Start { everyone }) => (
+                        discord
+                            .start_stage_event(&channel, &event, &topic, everyone)
+                            .await,
+                        "start the event",
+                    ),
+                    (None, EventChange::Start { .. }) => (
+                        discord.change_event(&guild, &event, Change::Start).await,
+                        "start the event",
+                    ),
+                    (_, EventChange::End) => (
+                        discord.change_event(&guild, &event, Change::End).await,
+                        "end the event",
+                    ),
+                    (_, EventChange::Cancel) => (
+                        discord.change_event(&guild, &event, Change::Cancel).await,
+                        "cancel the event",
+                    ),
+                }
+            }
             DiscordCommand::Mute { room, muting } => {
                 let (muted, seconds) = mute(muting);
                 let result = discord.mute_private(&channel(&room), muted, seconds).await;
@@ -2897,5 +3029,37 @@ fn channel_extras(raw: &serde_json::Value) -> crate::chat::ChannelExtras {
                 flags,
             }
         }),
+    }
+}
+
+/// Where a sound is written: as chosen, but called what it is, as Discord
+/// says only by its bytes whether it's an MP3 or an Ogg. A file already
+/// there by that other name isn't written over.
+fn sound_path(path: std::path::PathBuf, data: &[u8]) -> std::path::PathBuf {
+    let kind = if data.starts_with(b"OggS") {
+        "ogg"
+    } else {
+        "mp3"
+    };
+    if path.extension().is_some_and(|known| known == kind) {
+        return path;
+    }
+    let named = path.with_extension(kind);
+    if named.exists() { path } else { named }
+}
+
+#[cfg(test)]
+mod sound_file_tests {
+    use super::sound_path;
+
+    #[test]
+    fn a_saved_sound_is_called_what_it_is_and_writes_over_nothing_else() {
+        let folder = tempfile::tempdir().unwrap();
+        let chosen = folder.path().join("Quack.mp3");
+        assert_eq!(sound_path(chosen.clone(), b"ID3 ..."), chosen);
+        let ogg = folder.path().join("Quack.ogg");
+        assert_eq!(sound_path(chosen.clone(), b"OggS..."), ogg);
+        std::fs::write(&ogg, b"other").unwrap();
+        assert_eq!(sound_path(chosen.clone(), b"OggS..."), chosen);
     }
 }

@@ -182,6 +182,7 @@ pub fn rows(
             side: Vec::new(),
             shortcut: None,
             hidden: false,
+            emoji: false,
             click: None,
         });
     }
@@ -305,6 +306,7 @@ pub fn row_name(act: &MenuAct) -> Option<&'static str> {
         MenuAct::CopyLink => "copy-link",
         MenuAct::CopyId => "copy-id",
         MenuAct::ShowAll => "show-all-channels",
+        MenuAct::NewPosts => "new-forum-threads-created",
         _ => return None,
     };
     ui::EDITABLE_ROWS.contains(&name).then_some(name)

@@ -221,9 +221,11 @@ mod tests {
                 .iter()
                 .find_map(|mark| line.strip_prefix(mark))
                 .unwrap_or_else(|| panic!("neither a heading nor a point: {line}"));
-            for mark in ["**", "`", "<", "](", "://", "#"] {
+            for mark in ["**", "`", "<", "](", "://"] {
                 assert!(!words.contains(mark), "{mark} in {line}");
             }
+            // A deeper heading; a #channel in a sentence is only its name.
+            assert!(!words.starts_with('#'), "{line}");
         }
         for notes in parse(NOTES) {
             assert!(!notes.groups.is_empty(), "{} has groups", notes.version);

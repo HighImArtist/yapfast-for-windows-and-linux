@@ -321,6 +321,10 @@ msgstr "Một viên ngọc mang tên mỗi thành viên đang hỗ trợ server 
 msgid "A light line along the top and left, and a soft shadow inside the edges, as themes' glass has."
 msgstr "Một đường viền mỏng ở trên và bên trái, cùng bóng mềm ở các cạnh, giống như giao diện kính trong của chủ đề."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A limiter keeps the loudest from clipping."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "A mention"
 msgstr "Một nhắc nhở"
@@ -369,6 +373,10 @@ msgstr "Một âm thanh đã bị tắt"
 msgid "A theme's fade or dissolve when you change channel or server, at Full."
 msgstr "Sự chuyển đổi mờ hoặc phai màu của chủ đề khi bạn chuyển kênh hoặc server, ở chế độ Toàn bộ."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "A window of the desktop's own, above fullscreen games, that takes no clicks. Nothing is added to the game."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "About"
 msgstr "Giới thiệu"
@@ -389,12 +397,8 @@ msgstr "Nổi bật"
 msgid "Accept"
 msgstr "Chấp nhận"
 
-#: crates/yapfast-iced/src/profile/look.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Accept Friend Request"
-msgstr "Chấp Nhận Yêu Cầu Kết Bạn"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Accept friend request"
 msgstr "Chấp Nhận Yêu Cầu Kết Bạn"
 
 #: crates/yapfast-iced/src/timeline/view.rs
@@ -501,16 +505,12 @@ msgstr "Thêm Bot"
 msgid "Add date"
 msgstr "Thêm ngày"
 
-#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/look.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Add Friend"
 msgstr "Thêm Bạn"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend"
-msgstr "Thêm Bạn"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Add friend nickname"
+msgid "Add Friend Nickname"
 msgstr "Thêm Biệt danh Bạn bè"
 
 #: crates/yapfast-iced/src/header.rs
@@ -537,21 +537,33 @@ msgstr "Thêm Thành Viên"
 msgid "Add members"
 msgstr "Thêm thành viên"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Add nickname"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add note"
+msgid "Add Note"
 msgstr "Thêm ghi chú"
 
 #: crates/yapfast-iced/src/profile/editor/card.rs
 msgid "Add pronouns"
 msgstr "Thêm đại từ nhân xưng"
 
-#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Add Reaction"
+msgstr "Thêm Biểu Cảm"
+
+#: crates/yapfast-iced/src/message/hover_bar.rs
 msgid "Add reaction"
 msgstr "Thêm Biểu Cảm"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Add Reactions"
 msgstr "Thêm Biểu Cảm"
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Add role"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "Add someone with their Discord username."
@@ -562,20 +574,36 @@ msgid "Add tags"
 msgstr "Thêm tag"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Add to channel list"
+msgid "Add to Calendar"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Channel List"
 msgstr "Thêm vào Danh sách kênh"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Add to Favorites"
 msgstr "Thêm vào Ưa thích"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Google Calendar"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Add to Group"
 msgstr "Thêm vào Nhóm"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Outlook"
+msgstr ""
+
 #: crates/yapfast-iced/src/link_dialogs.rs
 msgid "ADD TO SERVER"
 msgstr "Thêm vào Máy Chủ"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Add to Yahoo"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Add up to {} custom emojis that anyone can use in this server. Animated GIF emojis may be used by members with Discord Nitro. Emoji names must be at least 2 characters long and can only contain alphanumeric characters and underscores. Emoji must be under 256 KB in size."
@@ -653,12 +681,8 @@ msgstr "Tất cả Hành Động"
 msgid "All Friends"
 msgstr "Tất cả bạn bè"
 
-#: crates/yapfast-iced/src/server_settings/profile.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "All Messages"
-msgstr "Tất cả các tin nhắn"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "All messages"
 msgstr "Tất cả các tin nhắn"
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
@@ -1229,6 +1253,10 @@ msgstr "Luôn luôn"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "Biểu tượng hoạt động được giải khóa ở cấp độ tăng cường 1."
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "An update is ready."
+msgstr ""
+
 #: crates/yapfast-iced/src/sidebar/voice.rs
 msgid "and {} more"
 msgstr "và {} thêm"
@@ -1269,6 +1297,10 @@ msgstr "Biểu ngữ máy chủ sinh động"
 msgid "Animated server icon"
 msgstr "Biểu tượng máy chủ động"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Another post is pinned already. Pinning this one unpins it."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "ANSWERS"
 msgstr "Câu trả lời"
@@ -1276,6 +1308,10 @@ msgstr "Câu trả lời"
 #: crates/yapfast-iced/src/thread.rs
 msgid "Any changes you made will be lost if you exit now."
 msgstr "Những thay đổi bạn đã thực hiện sẽ bị mất nếu bạn thoát lúc này."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Anyone can invite"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Anyone with your token can use your account. Paste it only here, and never share it."
@@ -1337,6 +1373,10 @@ msgstr "Ứng dụng và bot được phép sử dụng tài khoản Discord c�
 msgid "Apps Permissions"
 msgstr "Quyền Hạn Ứng Dụng"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to cancel this event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/mod.rs
 msgid "Are you sure you want to delete the {} role? This action cannot be undone."
 msgstr "Bạn có chắc muốn xóa vai trò {}? Hành động này không thể hoàn tác."
@@ -1357,6 +1397,10 @@ msgstr "Bạn có chắc muốn xóa {}? Hành động này không thể hoàn t
 msgid "Are you sure you want to delete {}? This cannot be undone."
 msgstr "Bạn có chắc muốn xóa {}? Hành động này không thể hoàn tác."
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to end the event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/thread.rs
 msgid "Are you sure you want to go?"
 msgstr "Bạn có chắc chắn muốn rời đi không?"
@@ -1368,6 +1412,14 @@ msgstr "Bạn có chắc muốn rời khỏi {}? Bạn sẽ không thể gia nh�
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Are you sure you want to leave {}? You won't be able to rejoin this server unless you are re-invited."
 msgstr "Bạn có chắc muốn rời khỏi {}? Bạn sẽ không thể tham gia lại server này trừ khi được mời lại."
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all of the reactions for this emoji from this message?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Are you sure you want to remove all reactions from this message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/dialogs.rs
 msgid "Are you sure?"
@@ -1417,6 +1469,10 @@ msgstr "Chế độ tự động dùng định dạng giờ của hệ thống."
 msgid "Automatic"
 msgstr "Tự động"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Automatic gain control"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Automatically move members to this channel and mute them when they have been idle for longer than the inactive timeout. This does not affect browsers."
 msgstr "Tự động di chuyển các thành viên có thời gian không hoạt động lâu hơn thời hạn cho phép đến kênh này và tắt âm họ. Cài đặt này không ảnh hưởng đến trình duyệt."
@@ -1424,6 +1480,10 @@ msgstr "Tự động di chuyển các thành viên có thời gian không hoạt
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Automatically open Yapfast when your computer starts up"
 msgstr "Tự động mở Yapfast khi máy tính khởi động"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "AutoMod"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "AutoMod Block Message"
@@ -1484,6 +1544,10 @@ msgstr "Lý Do Cấm"
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}"
 msgstr "Cấm {}"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Ban {} from Server"
+msgstr ""
 
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Ban {}?"
@@ -1621,6 +1685,18 @@ msgstr "BOT"
 msgid "Bot Invite"
 msgstr "Lời mời bot"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Bottom right"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Brings your quiet and loud moments closer together."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Browse"
 msgstr "Tìm duyệt"
@@ -1705,21 +1781,33 @@ msgstr "Hủy bỏ"
 msgid "cancel"
 msgstr "Hủy bỏ"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel all Events"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Cancel AutoMod Rule"
 msgstr "Hủy Quy Tắc AutoMod"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Cancel Event"
 msgstr "Hủy Sự Kiện"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Cancel Event?"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Cancel friend request"
+msgid "Cancel Friend Request"
 msgstr "Hủy Yêu Cầu Kết Bạn"
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cancel reply"
 msgstr "Hủy phản hồi"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Canceling this event will also cancel all events in this series."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Cards for links, videos and bots under messages. Linked pictures still show."
@@ -1728,6 +1816,10 @@ msgstr "Các thẻ cho liên kết, video và bot dưới các tin nhắn. Ảnh
 #: crates/yapfast-iced-kit/src/form.rs
 msgid "Careful — you have unsaved changes!"
 msgstr "Hãy cẩn thận – bạn chưa lưu các thay đổi!"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "category"
@@ -1758,16 +1850,16 @@ msgid "Change Display Name Style"
 msgstr "Thay Đổi Kiểu Tên Hiển Thị"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Change friend nickname"
+msgid "Change Friend Nickname"
 msgstr "Đổi Biệt danh Bạn bè"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Change local nickname"
+msgstr ""
+
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Change Nickname"
 msgstr "Đổi Biệt Danh"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Change nickname"
-msgstr "Đổi biệt danh"
 
 #: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "Change Server Icon"
@@ -1981,6 +2073,10 @@ msgstr "Xóa tìm kiếm"
 msgid "Clear status"
 msgstr "Xóa Trạng Thái"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Clear voice"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/stickers.rs
 msgid "Click a sticker to send it."
 msgstr "Nhấp vào sticker để gửi nó."
@@ -2009,12 +2105,12 @@ msgstr "Nhấn để xem những điều mới nhất"
 msgid "Clicks, hovers, menus and send. Only while Yapfast is in front, never in Do Not Disturb."
 msgstr "Nhấp, di chuột, mở menu và gửi. Chỉ khi Yapfast ở phía trước, không bao giờ trong chế độ Không bị gián đoạn"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced-kit/src/dialog.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/profile/editor/mod.rs crates/yapfast-iced/src/profile/name_style.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/sidebar/boosts.rs crates/yapfast-iced/src/thread.rs crates/yapfast-iced/src/whats_new.rs crates/yapfast-iced-kit/src/dialog.rs
 msgid "Close"
 msgstr "Tắt"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close all folders"
+msgid "Close All Folders"
 msgstr "Đóng tất cả các thư mục"
 
 #: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/rows.rs
@@ -2022,7 +2118,7 @@ msgid "Close DM"
 msgstr "Đóng trò chuyện"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Close post"
+msgid "Close Post"
 msgstr "Đóng bài đăng"
 
 #: crates/yapfast-iced/src/search.rs
@@ -2033,7 +2129,11 @@ msgstr "Đóng tìm kiếm"
 msgid "Close Settings"
 msgstr "Đóng cài đặt"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/thread.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Close Thread"
+msgstr "Đóng chủ đề"
+
+#: crates/yapfast-iced/src/thread.rs
 msgid "Close thread"
 msgstr "Đóng chủ đề"
 
@@ -2041,7 +2141,7 @@ msgstr "Đóng chủ đề"
 msgid "Close to tray"
 msgstr "Gần thanh hệ thống"
 
-#: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced-kit/src/sheet.rs
+#: crates/yapfast-iced-kit/src/sheet.rs
 msgid "Close {}"
 msgstr "Đóng {}"
 
@@ -2052,6 +2152,14 @@ msgstr "Đóng cửa sổ sẽ giữ Yapfast chạy trong thanh hệ thống, v�
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Collapse"
 msgstr "Thu gọn"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse All Categories"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Collapse Category"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Collapse long messages"
@@ -2073,6 +2181,18 @@ msgstr "Màu sắc và hiệu ứng không hiển thị trên các server, và c
 msgid "Colours, fonts, shapes and spacing only: no theme animation, effect or motion."
 msgstr "Màu sắc, font, hình dạng và khoảng cách chỉ: không có hiệu ứng, chuyển động hay hoạt động chủ đề."
 
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "COMMUNITY"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Community"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Community Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Compact"
 msgstr "Tối giản"
@@ -2084,6 +2204,10 @@ msgstr "Gọn gàng đặt mỗi tin nhắn trên một dòng: thời gian, tên
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Complete"
 msgstr "Hoàn thành"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Compressor"
+msgstr ""
 
 #: crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs
 msgid "Confirm"
@@ -2153,29 +2277,61 @@ msgstr "Đã sao chép"
 msgid "Copied the theme to the clipboard."
 msgstr "Đã sao chép chủ đề vào bộ nhớ tạm."
 
-#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
+#: crates/yapfast-iced/src/call/details.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Copy"
 msgstr "Sao chép"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Copy Attachment ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Category ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Channel ID"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Copy diagnostics"
 msgstr "Sao chép thông tin chẩn đoán"
 
+#: crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy ID"
-msgstr "Sao chép ID"
+msgid "Copy Event ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Event Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Copy Image"
 msgstr "Sao Chép Hình Ảnh"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Copy Link"
 msgstr "Sao Chép Link"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy link"
-msgstr "Sao chép liên kết"
+#: crates/yapfast-iced/src/menus.rs
+msgid "Copy Media Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "Copy Message ID"
@@ -2185,19 +2341,47 @@ msgstr "Sao chép ID Tin Nhắn"
 msgid "Copy Message Link"
 msgstr "Sao Chép Đường Dẫn Tin Nhắn"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Copy selection"
-msgstr "Sao chép phần đã chọn"
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+msgid "Copy Role ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Banner Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Icon Image Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Copy Server Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Copy Sound ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker ID"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/picker/mod.rs
+msgid "Copy Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Copy text"
+msgid "Copy Text"
 msgstr "Sao Chép Văn Bản"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Copy thread ID"
+msgid "Copy Thread ID"
 msgstr "Sao chép ID Chủ Đề"
 
-#: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/status.rs
 msgid "Copy User ID"
 msgstr "Sao chép ID Người Dùng"
 
@@ -2257,6 +2441,10 @@ msgstr "Không thể đọc tập tin đã chọn. {}"
 msgid "Couldn't remove the sound. {}"
 msgstr "Không thể xóa âm thanh. {}"
 
+#: crates/yapfast-iced/src/app/mod.rs
+msgid "Couldn't save the file: {}"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Couldn't save the sound. {}"
 msgstr "Không thể lưu âm thanh. {}"
@@ -2264,6 +2452,10 @@ msgstr "Không thể lưu âm thanh. {}"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Couldn't save the theme file: {}"
 msgstr "Không thể lưu tệp chủ đề: {}"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "Couldn't speak the message: {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Couldn't update: {}"
@@ -2289,6 +2481,10 @@ msgstr "Tạo một khảo sát"
 msgid "Create a Server"
 msgstr "Tạo máy chủ"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Create a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Create a theme"
 msgstr "Tạo chủ đề"
@@ -2302,14 +2498,14 @@ msgid "Create AutoMod Rule"
 msgstr "Tạo Quy Tắc AutoMod"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create category"
+msgid "Create Category"
 msgstr "Tạo Danh Mục"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Create Channel"
 msgstr "Tạo kênh"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create channel"
 msgstr "Tạo kênh"
 
@@ -2394,7 +2590,7 @@ msgid "Create Sticker"
 msgstr "Tạo Sticker"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create text channel"
+msgid "Create Text Channel"
 msgstr "Tạo Kênh Chat"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/thread.rs
@@ -2402,7 +2598,7 @@ msgid "Create Thread"
 msgstr "Tạo Chủ Đề"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Create voice channel"
+msgid "Create Voice Channel"
 msgstr "Tạo kênh đàm thoại"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2429,6 +2625,10 @@ msgstr "Đang tạo..."
 msgid "Credentials are stored in the OS credential store."
 msgstr "Tài khoản được lưu trữ trong kho lưu trữ xác thực của hệ điều hành."
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Crisp"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Current activity"
 msgstr "Hoạt động hiện tại"
@@ -2441,13 +2641,17 @@ msgstr "Mật Khẩu Hiện Tại"
 msgid "Current: {}"
 msgstr "Hiện tại: {}"
 
-#: crates/yapfast-iced/src/settings/pages/sounds.rs
+#: crates/yapfast-iced/src/settings/pages/sounds.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Custom"
 msgstr "Tùy biến"
 
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Custom games"
 msgstr "Trò chơi tùy chỉnh"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Custom Invite Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/boosts.rs
 msgid "Custom invite link"
@@ -2496,6 +2700,10 @@ msgstr "Tùy chỉnh máy chủ của bạn"
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cut"
 msgstr "Cắt"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Cuts what's below your voice, such as desk thumps and fans."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Dark"
@@ -2553,6 +2761,10 @@ msgstr "Đang huỷ ủy quyền..."
 msgid "Decline"
 msgstr "Từ chối"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Deep"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "DeepFilterNet"
 msgstr "DeepFilterNet"
@@ -2593,20 +2805,12 @@ msgstr "Xóa"
 msgid "Delete '{}'"
 msgstr "Xóa '{}'"
 
-#: crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Category"
 msgstr "Xóa mục"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete category"
-msgstr "Xóa mục"
-
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Channel"
-msgstr "Xóa kênh"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete channel"
 msgstr "Xóa kênh"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2621,6 +2825,10 @@ msgstr "Xóa câu hỏi tùy chỉnh"
 msgid "Delete Emoji"
 msgstr "Xóa Emoji"
 
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Delete folder"
+msgstr ""
+
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Delete Integration"
 msgstr "Xóa Tích Hợp"
@@ -2633,12 +2841,8 @@ msgstr "Xóa Lời Mời"
 msgid "Delete it for good"
 msgstr "Xóa vĩnh viễn"
 
-#: crates/yapfast-iced/src/dialogs.rs
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
 msgid "Delete Message"
-msgstr "Xoá tin nhắn"
-
-#: crates/yapfast-iced/src/menus.rs
-msgid "Delete message"
 msgstr "Xoá tin nhắn"
 
 #: crates/yapfast-iced/src/dialogs.rs
@@ -2654,7 +2858,7 @@ msgid "Delete Permission Settings"
 msgstr "Xóa Cài Đặt Quyền"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete post"
+msgid "Delete Post"
 msgstr "Xóa bài đăng"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/server_settings/roles/mod.rs
@@ -2681,12 +2885,8 @@ msgstr "XÓA TIN NHẮN CỦA HỌ TỪ"
 msgid "Delete theme"
 msgstr "Xóa chủ đề"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Delete Thread"
-msgstr "Xóa Chủ Đề"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Delete thread"
 msgstr "Xóa Chủ Đề"
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
@@ -2708,6 +2908,10 @@ msgstr "Đang xóa..."
 #: crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/profile.rs
 msgid "DESCRIPTION"
 msgstr "Mô tả"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Description (Alt Text)"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Descriptions are optional but must be more than 1 character."
@@ -2849,7 +3053,7 @@ msgstr "Bỏ qua"
 msgid "Dismiss message"
 msgstr "Bỏ qua tin nhắn"
 
-#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs
+#: crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Display"
 msgstr "Hiển thị"
 
@@ -2901,6 +3105,18 @@ msgstr "Xong"
 msgid "Download"
 msgstr ""
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Download ICS file"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Download Sound"
+msgstr ""
+
+#: src/desktop.rs
+msgid "Downloaded. Yapfast restarts into it in a few seconds."
+msgstr ""
+
 #: src/desktop.rs
 msgid "Downloading"
 msgstr "Đang tải xuống"
@@ -2933,11 +3149,19 @@ msgstr "Vẽ các bậc màu vai"
 msgid "Draw text glow"
 msgstr "Vẽ hiệu ứng phát sáng văn bản"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Draws with the graphics card, for smooth movement on fast screens."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Drop-down lists and scroll bars draw dark to match."
 msgstr "Danh sách thả xuống và thanh cuộn sẽ có màu tối để phù hợp."
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Duplicate Channel"
+msgstr "Trùng lặp Kênh"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Duplicate channel"
 msgstr "Trùng lặp Kênh"
 
@@ -2973,6 +3197,10 @@ msgstr "Cài đặt thông báo của từng server Discord quyết định"
 msgid "Each is numbered in its corner."
 msgstr "Mỗi mục được đánh số ở góc."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Each person is turned up or down by at most 12 dB, before the volume you chose for them. Only you hear it."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Each sound"
 msgstr "Mỗi âm thanh"
@@ -2981,24 +3209,24 @@ msgstr "Mỗi âm thanh"
 msgid "Earlier messages"
 msgstr "Tin nhắn cũ"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Echo cancellation"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/appearance.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Edit"
 msgstr "Chỉnh sửa"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit category"
+msgid "Edit Category"
 msgstr "Chỉnh Sửa Danh Mục"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit channel"
+msgid "Edit Channel"
 msgstr "Sửa kênh"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit Group"
-msgstr "Chỉnh Sửa Nhóm"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit group"
 msgstr "Chỉnh Sửa Nhóm"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3010,11 +3238,19 @@ msgid "Edit keybind"
 msgstr "Sửa phím tắt"
 
 #: crates/yapfast-iced/src/menus.rs
-msgid "Edit message"
+msgid "Edit Message"
 msgstr "Chỉnh sửa tin nhắn"
 
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Note"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit post"
+msgid "Edit Per-server Profile"
+msgstr "Sửa thông tin server"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Post"
 msgstr "Chỉnh sửa bài đăng"
 
 #: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/status.rs
@@ -3029,11 +3265,7 @@ msgstr "Sửa Hồ Sơ"
 msgid "Edit Role — {}"
 msgstr "Sửa đổi Vai trò – {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit server profile"
-msgstr "Sửa thông tin server"
-
-#: crates/yapfast-iced/src/server_settings/soundboard.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/server_settings/soundboard.rs
 msgid "Edit Sound"
 msgstr "Chỉnh sửa âm thanh"
 
@@ -3041,12 +3273,16 @@ msgstr "Chỉnh sửa âm thanh"
 msgid "Edit Sticker"
 msgstr "Sửa Sticker"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Edit Tags"
+msgstr "Chỉnh sửa thẻ"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Edit tags"
 msgstr "Chỉnh sửa thẻ"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Edit thread"
+msgid "Edit Thread"
 msgstr "Sửa Chủ Đề"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -3073,7 +3309,7 @@ msgstr "Dù sao đi nữa, điện thoại bạn sẽ nhận được thông bá
 msgid "Embed Links"
 msgstr "Nhúng liên kết"
 
-#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "Emoji"
 
@@ -3092,6 +3328,10 @@ msgstr "Kích Hoạt Giảm Hiệu Ứng Động"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Encode streams with the GPU"
 msgstr "Mã hóa luồng bằng card đồ họa"
+
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "End Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/polls.rs
 msgid "End Poll Now"
@@ -3181,6 +3421,14 @@ msgstr "Âm thanh chào đón"
 msgid "Entrance sounds play to everyone as you join a voice channel. They need Nitro."
 msgstr "Âm thanh khi vào kênh nói sẽ phát cho tất cả người dùng khi bạn tham gia kênh nói. Cần Nitro."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Equalizer and dynamics"
+msgstr ""
+
 #: crates/yapfast-iced-kit/src/sheet.rs
 msgid "ESC"
 msgstr "Esc"
@@ -3192,6 +3440,10 @@ msgstr "thoát sang"
 #: crates/yapfast-iced/src/tag_card.rs
 msgid "Est. {}"
 msgstr "Thành lập từ {}"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Even out other people's voices"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Even out your voice"
@@ -3315,6 +3567,14 @@ msgstr "Đã xuất ra {}."
 msgid "EXPRESSION"
 msgstr "Biểu Cảm"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Favorite Sticker"
+msgstr ""
+
 #: crates/yapfast-iced/src/picker/emoji.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/rail.rs crates/yapfast-iced/src/sidebar/rows.rs
 msgid "Favorites"
 msgstr "Ưa thích"
@@ -3334,6 +3594,10 @@ msgstr "Tệp"
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "File should be APNG, JPG, PNG or GIF (512 KB max)"
 msgstr "Tệp phải là APNG, JPG, PNG hoặc GIF (tối đa 512 KB)"
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Filename"
+msgstr ""
 
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "Filter"
@@ -3411,6 +3675,18 @@ msgstr "Hoàn thành việc liên kết {} trong trình duyệt, đăng nhập v
 msgid "Finish this server's onboarding questions to customize your channels and roles."
 msgstr "Hoàn thành các câu hỏi chào mừng của server để tùy chỉnh các kênh và vai trò của bạn."
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "First in List"
+msgstr ""
+
 #: crates/yapfast-core/src/emoji.rs
 msgid "Flags"
 msgstr "Đánh dấu"
@@ -3419,13 +3695,41 @@ msgstr "Đánh dấu"
 msgid "Flash the taskbar"
 msgstr "Đèn sáng thanh bar"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Flat"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Flute"
 msgstr "Flute"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Focus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Fold down"
 msgstr "Gập xuống"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER COLOR"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "FOLDER NAME"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Folder Settings"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Folder settings"
+msgstr ""
 
 #: crates/yapfast-iced/src/forum.rs
 msgid "Follow"
@@ -3436,7 +3740,7 @@ msgid "Follow category"
 msgstr "Theo dõi Danh mục"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Follow post"
+msgid "Follow Post"
 msgstr "Theo dõi bài đăng"
 
 #: crates/yapfast-iced/src/settings/appearance.rs
@@ -3468,11 +3772,11 @@ msgid "Food & drink"
 msgstr "Thức ăn & Đồ uống"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 1 hour"
+msgid "For 1 Hour"
 msgstr "Trong vòng 1 Giờ"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For 15 minutes"
+msgid "For 15 Minutes"
 msgstr "Trong vòng 15 Phút"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -3500,7 +3804,7 @@ msgid "for {} d"
 msgstr "trong {} ngày"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} hours"
+msgid "For {} Hours"
 msgstr "Trong {} giờ"
 
 #: crates/yapfast-iced/src/members.rs
@@ -3512,7 +3816,7 @@ msgid "for {} min"
 msgstr "trong {} phút"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "For {} minutes"
+msgid "For {} Minutes"
 msgstr "Trong {} phút"
 
 #: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/hover_bar.rs crates/yapfast-iced/src/window_bar.rs
@@ -3530,6 +3834,10 @@ msgstr "Đã chuyển tiếp"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "Frame rate"
 msgstr "Tỷ Lệ Khung Hình"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Frame rate limit"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "Free Slots"
@@ -3731,10 +4039,6 @@ msgstr "Dẻo dẻo"
 msgid "Happening now"
 msgstr "Đang Diễn Ra"
 
-#: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Hardware acceleration. Off, Yapfast draws on the processor, which uses about half the memory."
-msgstr "Tăng tốc phần cứng. Tắt, Yapfast vẽ trên bộ xử lý, sử dụng khoảng một nửa bộ nhớ."
-
 #: crates/yapfast-iced/src/looks.rs crates/yapfast-iced/src/profile/name_style.rs
 msgid "Headbang"
 msgstr "Headbang"
@@ -3751,7 +4055,15 @@ msgstr "Trợ giúp"
 msgid "here's a link "
 msgstr "Đây là một liên kết "
 
-#: crates/yapfast-iced/src/settings/pages/account.rs
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to #{} for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Hey, just double checking that you want to pin this message to the current channel for posterity and greatness?"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Hidden by streamer mode"
 msgstr "Ẩn bởi chế độ streamer"
 
@@ -3776,7 +4088,7 @@ msgid "Hide messages from people you blocked"
 msgstr "Ẩn tin nhắn từ những người bạn đã chặn"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Hide muted channels"
+msgid "Hide Muted Channels"
 msgstr "Ẩn Các Kênh Bị Tắt Âm"
 
 #: crates/yapfast-iced/src/forum.rs
@@ -3826,6 +4138,10 @@ msgstr "Giữ phím \"Shift\" khi xóa mã nhúng để bỏ qua chú giải nà
 #: crates/yapfast-iced/src/signin.rs
 msgid "HOMESERVER"
 msgstr "HOMESERVER"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "How far apart left and right sound."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "How far the mouse wheel or touchpad moves lists and message fields."
@@ -3979,6 +4295,10 @@ msgstr "Trong cuộc gọi âm thanh trong {}"
 msgid "In {}"
 msgstr "trong {}"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "In-game overlay"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "INACTIVE CHANNEL"
 msgstr "Kênh Không Hoạt Động"
@@ -4047,6 +4367,10 @@ msgstr "Đã cài đặt"
 msgid "Installed themes"
 msgstr "Chủ đề đã cài đặt"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Installed {}"
+msgstr ""
+
 #: src/update/install.rs
 msgid "Installers are for Windows."
 msgstr "Các bộ cài đặt dành cho Windows."
@@ -4059,7 +4383,7 @@ msgstr "Tích hợp"
 msgid "Integration"
 msgstr "Tích hợp"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Integrations"
 msgstr "Tích hợp"
 
@@ -4096,11 +4420,11 @@ msgid "Invite people"
 msgstr "Mời Mọi Người"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to channel"
+msgid "Invite to Channel"
 msgstr "Mời vào kênh"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Invite to server"
+msgid "Invite to Server"
 msgstr "Mời Vào Máy Chủ"
 
 #: crates/yapfast-iced/src/call/popups/mod.rs
@@ -4111,7 +4435,7 @@ msgstr "Mời vào Kênh thoại"
 msgid "INVITER"
 msgstr "Người mời"
 
-#: crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "Invites"
 msgstr "Lời mời"
 
@@ -4122,6 +4446,10 @@ msgstr "Giữ giá trị tương ứng với cài đặt Hiệu suất."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
 msgstr "Tiêu tốn gần như không thời gian xử lý và có vẻ đẹp hơn ở tốc độ bit thấp. Khi tắt hoặc không có, Yapfast mã hóa trên bộ xử lý."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It works on the raw and stereo microphone too."
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "It's quiet for now..."
@@ -4147,12 +4475,16 @@ msgstr "Tham gia"
 msgid "Join a Server"
 msgstr "Tham gia máy chủ"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Join a server"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Join and hang out."
 msgstr "Tham gia và trò chuyện"
 
 #: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Join call"
+msgid "Join Call"
 msgstr "Tham Gia Cuộc Gọi"
 
 #: crates/yapfast-iced/src/account.rs
@@ -4188,8 +4520,12 @@ msgid "Join the call"
 msgstr "Tham gia cuộc gọi"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Join thread"
+msgid "Join Thread"
 msgstr "Tham Gia Chủ Đề"
+
+#: crates/yapfast-iced/src/header.rs
+msgid "Join Video Call"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Join Voice"
@@ -4312,6 +4648,10 @@ msgid "Kick {}"
 msgstr "Đuổi {}"
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Kick {} from Server"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Kick {}?"
 msgstr "Bắt khỏi {}?"
 
@@ -4331,6 +4671,18 @@ msgstr "Ngôn ngữ và giờ"
 msgid "Last active {}"
 msgstr "Hoạt động lần cuối {}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Category"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in Folder"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Last in List"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/details.rs
 msgid "Last ping:"
 msgstr "Trễ lần cuối:"
@@ -4339,16 +4691,24 @@ msgstr "Trễ lần cuối:"
 msgid "Last {weekday} at {time}"
 msgstr "{weekday} tuần trước lúc {time}"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Later"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Leans your voice to the left or the right."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Leave '{}'"
 msgstr "Rời '{}'"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave group"
+msgid "Leave Group"
 msgstr "Rời Nhóm"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave server"
+msgid "Leave Server"
 msgstr "Rời khỏi máy chủ"
 
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/pages/account.rs
@@ -4356,7 +4716,7 @@ msgid "Leave this account on this device."
 msgstr "Giữ tài khoản này trên thiết bị này"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Leave thread"
+msgid "Leave Thread"
 msgstr "Thoát Khỏi Chủ Đề"
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
@@ -4386,6 +4746,10 @@ msgstr "Đang rời khỏi Yapfast"
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "Less"
 msgstr "Ít hơn"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Less boom"
+msgstr ""
 
 #: crates/yapfast-iced/src/status.rs
 msgid "less than a minute"
@@ -4587,6 +4951,14 @@ msgstr "Chỉ cục bộ"
 msgid "Local preview: sample data. Nothing leaves this computer."
 msgstr "Xem trước cục bộ: dữ liệu mẫu. Không có gì rời khỏi máy tính này."
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Lock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Log"
 msgstr "Nhật ký"
@@ -4626,6 +4998,10 @@ msgstr "Có vẻ như hồ sơ này vẫn đang trong thời gian hoàn thiện 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Low"
 msgstr "Thấp"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Low delay"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/styles.rs crates/yapfast-iced/src/settings/pages/profiles.rs
 msgid "Main Profile"
@@ -4739,23 +5115,23 @@ msgstr "Đánh dấu đã đọc tất cả"
 msgid "Mark all as read?"
 msgstr "Đánh dấu tất cả là đã đọc?"
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Mark As Read"
 msgstr "Đánh Dấu Đã Đọc"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/timeline/view.rs
 msgid "Mark as read"
 msgstr "Đánh Dấu Đã Đọc"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mark folder as read"
+msgid "Mark Folder As Read"
 msgstr "Đánh Dấu Thư Mục Là Đã Đọc"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mark messages read on Discord"
 msgstr "Ghi nhận tin nhắn đã đọc trên Discord"
 
-#: crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mark Unread"
 msgstr "Đánh Dấu Chưa Đọc"
 
@@ -4766,6 +5142,18 @@ msgstr "Ghi chú {} là nội dung bị ẩn"
 #: crates/yapfast-iced/src/settings/theme_page.rs
 msgid "Marketplace"
 msgstr "Thị trường"
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match All"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
+msgid "Match Some"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Match the application icon to the theme"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "MATRIX ID"
@@ -4799,7 +5187,7 @@ msgstr "Trung bình"
 msgid "Mellow Rhodes"
 msgstr "Rhodes dịu nhẹ"
 
-#: crates/yapfast-iced/src/tag_card.rs
+#: crates/yapfast-iced/src/shell.rs crates/yapfast-iced/src/tag_card.rs
 msgid "Member"
 msgstr "Thành viên"
 
@@ -4867,7 +5255,7 @@ msgstr "Các thành viên có quyền này sẽ có tất cả các quyền và 
 msgid "Membership Permissions"
 msgstr "Quyền Thành Viên"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mention"
 msgstr "Đề cập"
 
@@ -4910,6 +5298,10 @@ msgstr "Tin nhắn #{}"
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/profile/look.rs
 msgid "Message @{}"
 msgstr "Tin nhắn @{}"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Message Details"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Message requests"
@@ -4959,6 +5351,14 @@ msgstr "Tăng âm thanh micro"
 msgid "Microphone volume"
 msgstr "Âm Lượng Microphone"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Middle"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mobile Push Notifications"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "MODERATION"
 msgstr "Điều chỉnh"
@@ -4995,7 +5395,7 @@ msgstr "Các hành động khác"
 msgid "More channels with mentions"
 msgstr "Các kênh khác có nhắc đến"
 
-#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
+#: crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/server_settings/people.rs
 msgid "More Options"
 msgstr "Mở Thêm Tùy Chọn"
 
@@ -5035,6 +5435,10 @@ msgstr "Di chuyển Vai trò"
 msgid "Move to"
 msgstr "Chuyển tới"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Move to..."
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/list.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs
 msgid "Move Up"
 msgstr "Chuyển lên"
@@ -5067,17 +5471,21 @@ msgstr "Bạn cần xác nhận email đăng kí Discord."
 msgid "Must have a verified phone on their Discord account."
 msgstr "Phải có số điện thoại đã được xác nhận trên tài khoản Discord."
 
-#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
+#: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/call/popups/person.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/playback.rs
 msgid "Mute"
 msgstr "Tắt âm"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute category"
+msgid "Mute Category"
 msgstr "Tắt Âm Danh Mục"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute channel"
+msgid "Mute Channel"
 msgstr "Tắt Âm Kênh"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute folder"
@@ -5088,24 +5496,36 @@ msgid "Mute Members"
 msgstr "Tắt âm thành viên"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute post"
+msgid "Mute New Events"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Mute Post"
 msgstr "Tắt âm bài đăng"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute server"
+msgid "Mute Server"
 msgstr "Tắt âm máy chủ"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Soundboard"
 msgstr "Tắt âm Biểu Cảm Tiếng"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Mute Stream"
 msgstr "Tắt dòng phát sóng"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Mute thread"
+msgid "Mute Thread"
 msgstr "Tắt tiếng Chủ đề"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Mute Voice"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Mute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Mute, deafen or talk from any app."
@@ -5175,6 +5595,10 @@ msgstr "Không bao giờ"
 msgid "never expires"
 msgstr "Không bao giờ hết hạn"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Never Mind"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Never show"
 msgstr "Không bao giờ hiển thị"
@@ -5211,6 +5635,10 @@ msgstr "Tin Nhắn Mới"
 msgid "New Post"
 msgstr "Bài đăng mới"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "New Posts Created"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "New theme"
 msgstr "Chủ đề mới"
@@ -5238,6 +5666,10 @@ msgstr "Tên gọi cho {}"
 #: src/build_info.rs
 msgid "Nightly"
 msgstr "Đêm hôm đó"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "No"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "NO ACTIVE INVITE LINKS"
@@ -5269,6 +5701,10 @@ msgstr "Không tìm thấy máy ảnh. Kết nối một thiết bị, rồi c�
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "No cameras found. Connect one, then reopen this menu."
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Category"
 msgstr ""
 
 #: crates/yapfast-iced/src/browse_channels.rs
@@ -5306,6 +5742,10 @@ msgstr "Không có ảnh GIF nào khớp với tìm kiếm của bạn."
 #: crates/yapfast-iced/src/sidebar/rows.rs
 msgid "No Favorites yet. Right-click a Discord channel or DM to add one."
 msgstr "Chưa có mục yêu thích. Nhấp phải vào một kênh Discord hoặc tin nhắn DM để thêm vào."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "No Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "No friend's name matches that."
@@ -5447,6 +5887,10 @@ msgstr "Không tìm thấy kết quả nào"
 msgid "No roles"
 msgstr "Không có vai trò"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "No roles found"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/menus.rs
 msgid "No Server Tag"
 msgstr "Không có Tag Máy Chủ"
@@ -5539,10 +5983,6 @@ msgstr "Không phải màu sắc"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "Không phải tất cả thành viên đều được hiển thị, hãy sử dụng công cụ Tìm Kiếm để tìm các thành viên cụ thể"
 
-#: crates/yapfast-iced/src/settings/pages/about.rs
-msgid "Not available yet."
-msgstr "Hiện chưa khả dụng"
-
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "Không ở trong các kênh stage. Âm thanh của server sẽ được phát trước âm thanh chung của tất cả các server. Chọn lựa này cần Nitro."
@@ -5615,11 +6055,11 @@ msgstr "Chưa có gì trên danh sách ước muốn của bạn."
 msgid "Nothing to complete right now."
 msgstr "Không có gì cần hoàn thành lúc này."
 
-#: crates/yapfast-iced/src/unreads.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/unreads.rs
 msgid "Notification Settings"
 msgstr "Cài đặt thông báo"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/header.rs
 msgid "Notification settings"
 msgstr "Cài đặt thông báo"
 
@@ -5638,6 +6078,10 @@ msgstr "Thông báo"
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Notifications disabled"
 msgstr "Đã tắt thông báo"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Notify @everyone"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Number keys for quick reactions"
@@ -5716,6 +6160,10 @@ msgid "Off, the tray icon has its own choice."
 msgstr "Tắt, biểu tượng thanh task có lựa chọn riêng của nó."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Off, Yapfast draws on the processor, which uses about half the memory."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Off, you join muted and unmute when you're ready."
 msgstr "Tắt, bạn sẽ bật hoặc tắt âm thanh khi sẵn sàng."
 
@@ -5734,6 +6182,10 @@ msgstr "Ngoại tuyến"
 #: crates/yapfast-iced/src/account.rs
 msgid "Offline, sync paused"
 msgstr "Offline, đồng bộ tạm dừng"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Oh yeah. Pin it"
+msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Okay"
@@ -5758,6 +6210,10 @@ msgstr "Khi di chuột qua"
 #: crates/yapfast-iced/src/signin.rs
 msgid "On your phone, open Discord, go to Settings, tap Scan QR Code, and point the camera here. A new code replaces this one after a couple of minutes."
 msgstr "Trên điện thoại, mở Discord, vào Cài đặt, chạm Vào mã QR, và hướng camera đến đây. Mã mới sẽ thay thế mã này sau vài phút."
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Onboarding"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Once moderators begin moderating, you can moderate the moderation here."
@@ -5800,6 +6256,10 @@ msgid "Only you see the nickname you give a friend. Leave it empty to remove it.
 msgstr "Chỉ bạn mới thấy tên bạn gán cho bạn bè. Để trống để xóa."
 
 #: crates/yapfast-iced/src/person_menu.rs
+msgid "Only you see this nickname. Leave it empty to remove it."
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
 msgid "Only you see your note, in Discord too."
 msgstr "Chỉ bạn mới thấy ghi chú của bạn, cả trên Discord nữa."
 
@@ -5815,7 +6275,11 @@ msgstr "Mở"
 msgid "Open beside"
 msgstr "Mở bên cạnh"
 
-#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/sidebar/channels.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Chat"
+msgstr "Mở Trò Chuyện"
+
+#: crates/yapfast-iced/src/header.rs crates/yapfast-iced/src/sidebar/channels.rs
 msgid "Open chat"
 msgstr "Mở Trò Chuyện"
 
@@ -5823,9 +6287,17 @@ msgstr "Mở Trò Chuyện"
 msgid "Open Discord links in Yapfast"
 msgstr "Mở liên kết Discord trong Yapfast"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Emoji Image Link"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open GIF picker"
 msgstr "Mở trình chọn ảnh GIF"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/components.rs
 msgid "Open in Discord"
@@ -5835,13 +6307,25 @@ msgstr "Mở trong Discord"
 msgid "Open in full view"
 msgstr "Mở ở chế độ Toàn Màn Hình"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open in Server Settings"
+msgstr ""
+
 #: crates/yapfast-iced/src/signin.rs
 msgid "Open it again"
 msgstr "Mở lại"
 
-#: crates/yapfast-iced/src/image_viewer.rs crates/yapfast-iced/src/menus.rs
+#: crates/yapfast-iced/src/menus.rs
 msgid "Open Link"
 msgstr "Mở liên kết"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Media Link"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Post"
+msgstr "Mở lại bài viết"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Open Server"
@@ -5850,6 +6334,10 @@ msgstr "Mở Server"
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Open Soundboard"
 msgstr "Mở Biểu Cảm Tiếng"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Open Sticker Image Link"
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Open sticker picker"
@@ -5866,6 +6354,10 @@ msgstr "Mở Hộp Thư bằng cách nhấn CMD+I và đánh dấu tin nhắn tr
 #: crates/yapfast-iced/src/unreads.rs
 msgid "Open the Inbox by pressing CTRL+I, and mark your top message as read with CTRL+Shift+E."
 msgstr "Mở Hộp Thư bằng cách nhấn CTRL+I và đánh dấu tin nhắn trên cùng thành đã đọc bằng tổ hợp phím CTRL+Shift+E."
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Open Thread"
+msgstr "Mở lại cuộc thảo luận"
 
 #: crates/yapfast-iced/src/friends/requests.rs
 msgid "Open to read their message"
@@ -5915,6 +6407,10 @@ msgstr "Đầu ra"
 msgid "Output options"
 msgstr "Tùy Chọn Đầu Ra"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Overlay corner"
+msgstr ""
+
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "Overview"
 msgstr "Tổng quan"
@@ -5946,6 +6442,10 @@ msgstr "Dán"
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Paste an invite link or code to join a server you were invited to."
 msgstr "Dán liên kết hoặc mã lời mời để tham gia một server bạn đã được mời vào."
+
+#: crates/yapfast-iced/src/composer.rs
+msgid "Paste as Plain Text"
+msgstr ""
 
 #: crates/yapfast-iced/src/playback.rs
 msgid "Pause"
@@ -6041,20 +6541,28 @@ msgid "Pin"
 msgstr "Ghim"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Pin channel to top"
+msgid "Pin Channel to Top"
 msgstr "Ghim kênh lên đầu"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
-msgid "Pin Message"
-msgstr "Ghim tin nhắn"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Pin It. Pin It Good."
+msgstr ""
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Pin message"
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/menus.rs
+msgid "Pin Message"
 msgstr "Ghim tin nhắn"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Pin Messages"
 msgstr "Ghim Tin Nhắn"
+
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Pin this post?"
+msgstr ""
 
 #: crates/yapfast-iced/src/sidebar/channels.rs
 msgid "PINNED CHANNELS"
@@ -6200,6 +6708,10 @@ msgstr "Xem trước"
 msgid "Preview"
 msgstr "Xem trước"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Preview Camera"
+msgstr ""
+
 #: crates/yapfast-iced/src/composer.rs
 msgid "Preview formatting"
 msgstr "Xem định dạng"
@@ -6248,7 +6760,11 @@ msgstr "Bảo mật và đồng bộ"
 msgid "Privacy Policy"
 msgstr "Chính Sách Bảo Mật"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Privacy Settings"
+msgstr "Cài Đặt Bảo Mật"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy settings"
 msgstr "Cài Đặt Bảo Mật"
 
@@ -6368,6 +6884,10 @@ msgstr "Câu hỏi {0} của {1}"
 msgid "Quick switcher results"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Quiet and loud friends come out at the same level."
+msgstr ""
+
 #: src/tray.rs
 msgid "Quit"
 msgstr "Đóng chương trình"
@@ -6379,6 +6899,14 @@ msgstr "Thoát khỏi menu biểu tượng thanh hệ thống"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raises a quiet microphone before anything else hears it."
 msgstr "Bật micro lặng trước khi ai khác nghe"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises and lowers your microphone for you."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Raises or lowers parts of your voice, from the lows to the highs."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Raw microphone"
@@ -6516,6 +7044,10 @@ msgstr "Gỡ bỏ"
 msgid "Remove All Embeds"
 msgstr "Loại Bỏ Tất Cả Mã Nhúng"
 
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/menus.rs
+msgid "Remove All Reactions"
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Remove answer"
 msgstr "Xóa câu trả lời"
@@ -6532,25 +7064,25 @@ msgstr "Gỡ bỏ nền"
 msgid "Remove Banner"
 msgstr "Xóa Biểu Ngữ"
 
-#: crates/yapfast-iced/src/timeline/view.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/timeline/view.rs
 msgid "Remove Friend"
 msgstr "Xóa Bạn"
 
-#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
-msgid "Remove friend"
-msgstr "Xóa Bạn"
-
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Remove from channel list"
+msgid "Remove from Channel List"
 msgstr "Gỡ khỏi Danh sách kênh"
 
-#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/call/popups/soundboard.rs crates/yapfast-iced/src/menus.rs crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/picker/gifs.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Remove from Favorites"
 msgstr "Xóa khỏi Ưa thích"
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove From Group"
 msgstr "Xóa Khỏi Nhóm"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Remove from Thread"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popout.rs
 msgid "Remove From Top"
@@ -6559,6 +7091,10 @@ msgstr "Bỏ Chế Độ Ở Trên Cùng"
 #: crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/profile.rs crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "Remove Icon"
 msgstr "Loại bỏ biểu tượng"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove it please!"
+msgstr ""
 
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs
 msgid "Remove Item from Home"
@@ -6576,9 +7112,25 @@ msgstr "Xóa thành viên"
 msgid "Remove Reaction"
 msgstr "Loại Bỏ Phản Ứng"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Remove Reactions"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Remove Reactions for Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Remove role"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Remove timeout"
 msgstr "Bỏ hạn chế"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove Timeout From {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Remove tracking from links you send"
@@ -6604,21 +7156,17 @@ msgstr "Gỡ bỏ {}"
 msgid "Remove {} as a friend?"
 msgstr "Xóa {} khỏi danh sách bạn bè?"
 
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Remove {} from Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Render with the GPU"
 msgstr "Hiển thị bằng card đồ họa"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen post"
-msgstr "Mở lại bài viết"
-
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Reopen thread"
-msgstr "Mở lại cuộc thảo luận"
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Reopen {}"
-msgstr "Mở lại {}"
 
 #: crates/yapfast-iced/src/settings/desktop_icons.rs
 msgid "Replace"
@@ -6676,7 +7224,7 @@ msgstr "Đặt Lại Ảnh Đại Diện"
 msgid "Reset Banner"
 msgstr "Đặt Lại Biểu Ngữ"
 
-#: crates/yapfast-iced/src/settings/font.rs
+#: crates/yapfast-iced/src/forum.rs crates/yapfast-iced/src/settings/font.rs
 msgid "Reset to default"
 msgstr "Đặt lại về mặc định"
 
@@ -6687,6 +7235,10 @@ msgstr "Độ phân giải"
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "RESOLVING INVITE"
 msgstr "ĐANG GIẢI QUYẾT MÃ MỜI"
+
+#: crates/yapfast-iced/src/banners.rs
+msgid "Restart"
+msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Restart Yapfast"
@@ -6760,7 +7312,7 @@ msgstr "Vai trò/Thành viên"
 msgid "ROLES"
 msgstr "Vai trò"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/body.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/list.rs
 msgid "Roles"
 msgstr "Vai trò"
 
@@ -6771,6 +7323,10 @@ msgstr "Vai trò – {}"
 #: crates/yapfast-iced/src/channel_settings.rs
 msgid "ROLES/MEMBERS"
 msgstr "VAI TRÒ/THÀNH VIÊN"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Rumble filter"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Runs the effects Windows and your sound driver add to the microphone."
@@ -6804,6 +7360,10 @@ msgstr "Lưu tệp đính kèm"
 msgid "Save Changes"
 msgstr "Lưu Thay Đổi"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Save File"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/games.rs
 msgid "Save game"
 msgstr "Lưu trò chơi"
@@ -6815,6 +7375,10 @@ msgstr "Lưu Hình Ảnh"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Save or cancel the theme being edited first."
 msgstr "Lưu hoặc hủy thay đổi chủ đề đang chỉnh sửa trước."
+
+#: crates/yapfast-iced/src/message/attachments.rs
+msgid "Save the file to see the rest"
+msgstr ""
 
 #: crates/yapfast-iced/src/image_viewer.rs
 msgid "Save Video"
@@ -6928,9 +7492,17 @@ msgstr "Kết Quả Tìm Kiếm"
 msgid "Search Roles"
 msgstr "Tìm kiếm vai trò"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search roles"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Search settings"
 msgstr "Tìm trong cài đặt"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Search with Google"
+msgstr ""
 
 #: crates/yapfast-iced/src/header.rs
 msgid "Search {}"
@@ -6940,7 +7512,7 @@ msgstr "Tìm kiếm {}"
 msgid "Searching..."
 msgstr "Đang tìm kiếm..."
 
-#: crates/yapfast-iced/src/search.rs
+#: crates/yapfast-iced/src/search.rs crates/yapfast-iced/src/suggest.rs
 msgid "Searching…"
 msgstr "Đang tìm kiếm…"
 
@@ -7157,12 +7729,16 @@ msgid "Server Boosts"
 msgstr "Nâng Cấp Máy Chủ"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server deafen"
+msgid "Server Deafen"
 msgstr "Tắt âm từ phòng này"
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Server Discovery"
 msgstr "Khám Phá Máy Chủ"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Server Folder"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/profile.rs
 msgid "SERVER INVITE BACKGROUND"
@@ -7173,7 +7749,7 @@ msgid "Server Members"
 msgstr "Thành Viên Máy Chủ"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Server mute"
+msgid "Server Mute"
 msgstr "Tắt âm Máy chủ"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -7192,7 +7768,11 @@ msgstr "Biệt danh máy chủ"
 msgid "Server Profile"
 msgstr "Hồ Sơ Máy Chủ"
 
-#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_settings/mod.rs
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Server Settings"
+msgstr "Cài đặt máy chủ"
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
 msgid "Server settings"
 msgstr "Cài đặt máy chủ"
 
@@ -7215,6 +7795,14 @@ msgstr "Các server đạt cấp nâng cấp 1 trở lên sẽ có lời mời t
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/status.rs
 msgid "Set a custom status"
 msgstr "Đặt trạng thái tùy chỉnh"
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Global Entrance Sound"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/soundboard.rs
+msgid "Set as Server Entrance Sound"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Set how loud each one is, as a share of the event volume. 0% turns a sound off."
@@ -7277,7 +7865,7 @@ msgid "Show All"
 msgstr "Hiển thị tất cả"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Show all channels"
+msgid "Show All Channels"
 msgstr "Hiện tất cả kênh"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -7328,7 +7916,7 @@ msgstr "Hiển thị thanh Discord dưới nó"
 msgid "Show it"
 msgstr "Hiển thị"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show less"
 msgstr "Rút gọn"
 
@@ -7348,11 +7936,11 @@ msgstr "Hiện Danh sách thành viên"
 msgid "Show Members"
 msgstr "Hiện Thành Viên"
 
-#: crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
+#: crates/yapfast-iced/src/message/attachments.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Show more"
 msgstr "Hiện thêm"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show My Own Camera"
 msgstr "Hiển Thị Camera Của Bản Thân Tôi"
 
@@ -7368,7 +7956,7 @@ msgstr "Hiển thị kiểu tên"
 msgid "Show nameplates"
 msgstr "Hiển thị bảng tên"
 
-#: crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Show Non-Video Participants"
 msgstr "Hiển Thị Thành Viên Tham Gia Không Có Video"
 
@@ -7403,6 +7991,10 @@ msgstr "Hiển thị nhãn server"
 #: crates/yapfast-iced/src/profile/editor/styles.rs
 msgid "Show Styles"
 msgstr "Hiện Phong Cách"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Show the call over your games"
+msgstr ""
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Show the code"
@@ -7475,6 +8067,10 @@ msgstr "Tín hiệu"
 #: crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Signs Yapfast out of Discord on this computer."
 msgstr "Đăng xuất Yapfast khỏi Discord trên máy tính này."
+
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "Size"
+msgstr ""
 
 #: crates/yapfast-iced/src/onboarding.rs
 msgid "Skip"
@@ -7632,6 +8228,10 @@ msgstr "TIN NHẮN RÁC — {}"
 msgid "Speak"
 msgstr "Nói"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Speak Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/voice.rs
 msgid "Speaker volume"
 msgstr "Âm Lượng Loa Ngoài"
@@ -7664,6 +8264,10 @@ msgstr "Tách tin nhắn Discord dài"
 msgid "SPOILER"
 msgstr "BÓNG GIÁN"
 
+#: crates/yapfast-iced/src/speak.rs
+msgid "Spoiler"
+msgstr ""
+
 #: src/build_info.rs
 msgid "Stable"
 msgstr "Ổn định"
@@ -7676,6 +8280,10 @@ msgstr "Quyền của Kênh Sân khấu"
 msgid "Start"
 msgstr "Bắt đầu"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Start a Call"
+msgstr "Bắt Đầu Cuộc Gọi"
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Start a search with @ for people, # for text channels, ! for voice channels or * for servers."
 msgstr "Bắt đầu tìm kiếm bằng @ để tìm người, # để tìm kênh văn bản, ! để tìm kênh thoại hoặc * để tìm server."
@@ -7684,9 +8292,9 @@ msgstr "Bắt đầu tìm kiếm bằng @ để tìm người, # để tìm kên
 msgid "Start Call"
 msgstr "Bắt Đầu Cuộc Gọi"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Start call"
-msgstr "Bắt Đầu Cuộc Gọi"
+#: crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Start Event"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "START FROM"
@@ -7753,8 +8361,16 @@ msgid "Stay On Top"
 msgstr "Luôn Hiện"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo balance"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Stereo microphone"
 msgstr "Microphone stereo"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Stereo width"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/expressions.rs
 msgid "STICKER NAME"
@@ -7784,10 +8400,6 @@ msgstr "Dừng lại"
 msgid "Stop covering {}"
 msgstr "Dừng ẩn {}"
 
-#: crates/yapfast-iced/src/place_menus.rs
-msgid "Stop ignoring"
-msgstr "Dừng bỏ qua"
-
 #: crates/yapfast-iced/src/settings/keybinds.rs
 msgid "Stop recording"
 msgstr "Dừng Lưu"
@@ -7795,6 +8407,14 @@ msgstr "Dừng Lưu"
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/dock.rs
 msgid "Stop sharing"
 msgstr "Ngừng chia sẻ"
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Stop Speaking Message"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Streaming"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Stop testing"
@@ -7804,6 +8424,10 @@ msgstr "Dừng Kiểm Tra"
 msgid "Stop video"
 msgstr "Dừng video"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stop Watching"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/corner.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stop watching"
 msgstr "Ngừng xem"
@@ -7812,13 +8436,17 @@ msgstr "Ngừng xem"
 msgid "Stream"
 msgstr "Stream"
 
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Stream Quality"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Stream Settings"
 msgstr "Cài Đặt Stream"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "Stream volume"
-msgstr "Âm Lượng Stream"
+msgid "Stream Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
@@ -7869,8 +8497,12 @@ msgid "Suppress @everyone and @here"
 msgstr "Tắt thông báo @everyone và @here"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Suppress all role @mentions"
+msgid "Suppress All Role @mentions"
 msgstr "Bỏ Tất Cả Vai Trò @mentions"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Suppress Highlights"
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/name_style.rs
 msgid "Surprise Me"
@@ -7895,6 +8527,10 @@ msgstr "Đổi kênh nói"
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "Switch voice channel?"
 msgstr "Chuyển kênh nói chuyện?"
+
+#: crates/yapfast-iced/src/call/dm.rs
+msgid "Switch with your camera on?"
+msgstr ""
 
 #: crates/yapfast-core/src/emoji.rs
 msgid "Symbols"
@@ -7933,6 +8569,10 @@ msgid "SYSTEM MESSAGES CHANNEL"
 msgstr "Kênh Tin Nhắn Hệ Thống"
 
 #: crates/yapfast-iced/src/forum.rs
+msgid "TAG MATCHING"
+msgstr ""
+
+#: crates/yapfast-iced/src/forum.rs
 msgid "TAGS"
 msgstr "Tag"
 
@@ -7951,6 +8591,10 @@ msgstr "Loại bỏ tiếng ồn nền khỏi micro của bạn."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Takes out tags like utm_source and fbclid, and share ids from YouTube, Spotify and X."
 msgstr "Loại bỏ các tag như utm_source và fbclid, cùng các ID chia sẻ từ YouTube, Spotify và X."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Takes what your speakers play out of your microphone."
+msgstr ""
 
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Tell everyone a bit about yourself"
@@ -8069,6 +8713,10 @@ msgid "The Discord token is stored in the OS credential store."
 msgstr "Token Discord được lưu trong kho thông tin hệ điều hành."
 
 #: src/update/install.rs
+msgid "The download is too large."
+msgstr ""
+
+#: src/update/install.rs
 msgid "The download of {} couldn't be verified, so it wasn't installed."
 msgstr "Tệp {} không thể được xác minh, do đó không được cài đặt."
 
@@ -8132,6 +8780,10 @@ msgstr "Tin nhắn bạn đã thêm sẽ không được gửi vào các kênh c
 msgid "the Microsoft Store"
 msgstr "Cửa hàng Microsoft"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The most frames a second Yapfast draws. Your screen's refresh rate is the ceiling."
+msgstr ""
+
 #: src/update/install.rs
 msgid "The new version didn't pass its start-up check."
 msgstr "Phiên bản mới không qua kiểm tra khởi động."
@@ -8151,6 +8803,10 @@ msgstr "Thứ tự ngày, tháng và năm."
 #: crates/yapfast-iced/src/call/dm.rs
 msgid "the other channel"
 msgstr "kênh khác"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "The overlay is off."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The pictures around people's avatars."
@@ -8199,6 +8855,10 @@ msgstr "Thanh tiến trình nâng cấp của server trên các kênh của nó.
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The soft edge a theme puts round text."
 msgstr "Viền mờ mà chủ đề áp dụng cho văn bản."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "The start of a sentence plays a little faster for a moment, to catch up. It takes about 65 MB more memory in a call. Turn it off if voices stutter."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The tag and its badge beside people's names."
@@ -8424,6 +9084,10 @@ msgstr "Liên kết này dẫn đến"
 msgid "This link {0}{1}."
 msgstr "Liên kết {0}{1}."
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "This message will be deleted in all servers following this channel. It may take some time before it’s removed from all servers."
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "This one only shows in Discord for now."
 msgstr "Chỉ hiển thị trên Discord hiện tại."
@@ -8524,10 +9188,6 @@ msgstr "Định dạng giờ"
 msgid "Time out"
 msgstr "Hạn chế thời gian"
 
-#: crates/yapfast-iced/src/person_menu.rs
-msgid "Time out {}"
-msgstr "Hạn chế thời gian {}"
-
 #: crates/yapfast-iced/src/profile/full.rs
 msgid "Time to impress them with your taste...drop an invite link to your favorite server"
 msgstr "Đã đến lúc để gu của bạn gây ấn tượng với mọi người... thả một liên kết mời đến máy chủ ưa thích của bạn thôi"
@@ -8539,6 +9199,10 @@ msgstr "Hết thời gian trong {}"
 #: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Timeout Members"
 msgstr "Hạn chế thành viên"
+
+#: crates/yapfast-iced/src/person_menu.rs
+msgid "Timeout {}"
+msgstr "Hạn chế thời gian {}"
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "TITLE"
@@ -8584,6 +9248,14 @@ msgstr "Quá dài {}"
 msgid "Toon"
 msgstr "Toon"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top left"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Top right"
+msgstr ""
+
 #: crates/yapfast-iced/src/person_menu.rs
 msgid "Transfer Group Ownership"
 msgstr "Chuyển quyền sở hữu nhóm"
@@ -8620,6 +9292,10 @@ msgstr "Biểu tượng thanh hệ thống"
 msgid "Trending GIFs"
 msgstr "Các ảnh GIF đang là xu hướng"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Triggered this message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
 msgid "Try again"
 msgstr "Thử lại"
@@ -8631,6 +9307,18 @@ msgstr "Hãy thử gửi một lời mời mới"
 #: crates/yapfast-iced/src/signin.rs
 msgid "Try the layout with sample conversations. Nothing leaves this computer."
 msgstr "Thử bố cục với các cuộc trò chuyện mẫu. Không có gì rời khỏi máy này."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off if your voice pumps or background noise swells between words."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turn it off to keep the lows of your voice."
+msgstr ""
+
+#: crates/yapfast-iced/src/profile/body.rs
+msgid "Turn off"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Turn off camera"
@@ -8655,6 +9343,10 @@ msgstr "Bật Máy Ảnh"
 #: crates/yapfast-iced/src/call/dock.rs
 msgid "Turn on noise suppression"
 msgstr "Bật giảm tiếng ồn"
+
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Turn on Stereo microphone under Advanced."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
@@ -8728,15 +9420,27 @@ msgstr "Bỏ im lặng"
 msgid "Unencrypted room. Reading only in this build."
 msgstr "Phòng không được mã hóa. Chỉ đọc trong bản này."
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Emoji"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "Unfavorite Sticker"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "Unfocus This Person"
+msgstr ""
+
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow channel category"
+msgid "Unfollow Channel Category"
 msgstr "Danh Mục Kênh Đã Bỏ Theo Dõi"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unfollow post"
+msgid "Unfollow Post"
 msgstr "Bỏ theo dõi bài đăng"
 
-#: crates/yapfast-iced/src/settings/pages/discord.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/settings/pages/discord.rs
 msgid "Unignore"
 msgstr "Hủy bỏ qua"
 
@@ -8764,6 +9468,14 @@ msgstr "Tách rời Discord"
 msgid "Unlink {}"
 msgstr "Gỡ liên kết với {}"
 
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Post"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unlock Thread"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/editor/page.rs
 msgid "Unlock with Nitro"
 msgstr "Mở khóa với Nitro"
@@ -8785,28 +9497,36 @@ msgid "Unmute"
 msgstr "Bỏ tắt âm"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute category"
+msgid "Unmute Category"
 msgstr "Bỏ tắt âm Danh mục"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute channel"
+msgid "Unmute Channel"
 msgstr "Bỏ tắt âm Kênh"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute Conversation"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Unmute folder"
 msgstr "Bật thư mục"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute post"
+msgid "Unmute Post"
 msgstr "Bỏ tắt âm bài đăng"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute server"
+msgid "Unmute Server"
 msgstr "Bỏ tắt âm Máy chủ"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unmute thread"
+msgid "Unmute Thread"
 msgstr "Bật tiếng chủ đề"
+
+#: crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/place_menus.rs
+msgid "Unmute {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "Unmuting"
@@ -8817,16 +9537,20 @@ msgid "Unpin"
 msgstr "Bỏ ghim"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Unpin channel"
+msgid "Unpin Channel"
 msgstr "Bỏ ghim Kênh"
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/found.rs crates/yapfast-iced/src/menus.rs
 msgid "Unpin Message"
 msgstr "Bỏ ghim tin nhắn"
 
-#: crates/yapfast-iced/src/menus.rs
-msgid "Unpin message"
-msgstr "Bỏ ghim tin nhắn"
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "unpin message"
+msgstr ""
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Unpin Post"
+msgstr ""
 
 #: src/tray.rs
 msgid "Unread messages"
@@ -8948,6 +9672,10 @@ msgstr "Cập Nhật Chủ Đề"
 msgid "Update Webhook"
 msgstr "Cập nhật Webhook"
 
+#: crates/yapfast-iced/src/banners.rs
+msgid "Updated to {}."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Updates"
 msgstr "Cập nhật"
@@ -9049,11 +9777,11 @@ msgid "Use Application Commands"
 msgstr "Sử Dụng Câu Lệnh Ứng Dụng"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use category default"
+msgid "Use Category Default"
 msgstr "Mặc Định Dùng Danh Mục"
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use channel default"
+msgid "Use Channel Default"
 msgstr "Sử dụng mặc định của kênh"
 
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
@@ -9093,7 +9821,7 @@ msgid "Use roles to group your server members and assign permissions."
 msgstr "Sử dụng vai trò để phân nhóm các thành viên máy chủ và chỉ định quyền của họ."
 
 #: crates/yapfast-iced/src/place_menus.rs
-msgid "Use server default"
+msgid "Use Server Default"
 msgstr "Sử dụng Mặc Định Máy Chủ"
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
@@ -9107,6 +9835,10 @@ msgstr "Sử dụng biểu tượng ứng dụng trong thanh hệ thống"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Use the system title bar"
 msgstr "Sử dụng thanh tiêu đề hệ thống"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Use the Yapfast icon for themes without a matching icon."
+msgstr ""
 
 #: crates/yapfast-core/src/application/channel_settings/permissions.rs crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
 msgid "Use Voice Activity"
@@ -9141,8 +9873,8 @@ msgid "User Settings"
 msgstr "Cài đặt người dùng"
 
 #: crates/yapfast-iced/src/call/popups/person.rs
-msgid "User volume"
-msgstr "Âm Lượng Người Dùng"
+msgid "User Volume"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "USERNAME"
@@ -9236,6 +9968,10 @@ msgstr "Xem Kênh"
 msgid "View Channels"
 msgstr "Xem Các Kênh"
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "View Details"
+msgstr ""
+
 #: crates/yapfast-iced/src/window_bar.rs
 msgid "View Friend Requests"
 msgstr "Xem Yêu Cầu Kết Bạn"
@@ -9248,9 +9984,25 @@ msgstr "Xem Tiểu Sử Đầy Đủ"
 msgid "View Full Profile"
 msgstr "Xem hồ sơ đầy đủ"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "View Interaction Info"
+msgstr ""
+
+#: crates/yapfast-iced/src/menus.rs
+msgid "View More"
+msgstr ""
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "View on GitHub"
+msgstr ""
+
 #: crates/yapfast-iced/src/polls.rs
 msgid "View original message to interact"
 msgstr "Xem tin nhắn gốc để tương tác"
+
+#: crates/yapfast-iced/src/call/popups/person.rs
+msgid "View Profile"
+msgstr ""
 
 #: crates/yapfast-iced/src/menus.rs
 msgid "View Reactions"
@@ -9292,7 +10044,7 @@ msgstr "Giọng nói"
 msgid "Voice & Video"
 msgstr "Thoại và video"
 
-#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs
+#: crates/yapfast-iced/src/call/popups/device.rs crates/yapfast-iced/src/call/popups/mod.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Voice & Video Settings"
 msgstr "Cài Đặt Cuộc Gọi Thoại & Video"
 
@@ -9364,11 +10116,15 @@ msgstr "Bạn muốn loại bỏ kết quả tìm kiếm từ các bot?"
 msgid "Wants to message you"
 msgstr "Muốn nhắn tin với bạn"
 
+#: crates/yapfast-iced/src/settings/voice.rs
+msgid "Warm"
+msgstr ""
+
 #: crates/yapfast-iced/src/profile/activity.rs
 msgid "Watch"
 msgstr "Xem"
 
-#: crates/yapfast-iced/src/call/popout.rs
+#: crates/yapfast-iced/src/call/popout.rs crates/yapfast-iced/src/call/popups/person.rs
 msgid "Watch Stream"
 msgstr "Xem Stream"
 
@@ -9448,9 +10204,17 @@ msgstr "Câu hỏi bạn muốn đặt ra là gì?"
 msgid "What's happening?"
 msgstr "Đang xảy ra điều gì?"
 
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+msgid "What's new"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "WHAT'S NEW IN {}"
 msgstr "CÓ GÌ MỚI TRONG {}"
+
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "What's new in {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/active_now.rs
 msgid "When a friend starts an activity — like playing a game or hanging out on voice — we'll show it here!"
@@ -9476,6 +10240,10 @@ msgstr "Khi bạn đặt một người dùng về trạng thái chờ (timeout)
 msgid "Whenever someone mentions you it will be saved here for 7 days."
 msgstr "Khi có ai đó đề cập đến bạn, nó sẽ được lưu ở đây trong 7 ngày."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Where on the screen it sits."
+msgstr ""
+
 #: crates/yapfast-iced/src/switcher.rs
 msgid "Where would you like to go?"
 msgstr "Bạn muốn đi đâu?"
@@ -9499,6 +10267,14 @@ msgstr "Khi Yapfast đang được tập trung"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Whispers and shouts still come through as they are."
 msgstr "Những tin nhắn riêng và tiếng hét vẫn được truyền đi như bình thường."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Who's in your call and who's speaking, in a corner of the screen."
+msgstr ""
+
+#: crates/yapfast-iced/src/server_settings/mod.rs
+msgid "Widget"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Window"
@@ -9648,9 +10424,21 @@ msgstr "Yapfast xử lý âm thanh chỉ một kênh, nên âm thanh stereo sẽ
 msgid "Year-Month-Day"
 msgstr "Năm-Tháng-Ngày"
 
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes"
+msgstr ""
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "Yes, end the event"
+msgstr ""
+
 #: crates/yapfast-core/src/clock.rs
 msgid "Yesterday at {time}"
 msgstr "Hôm qua lúc {time}"
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You are about to start this event"
+msgstr ""
 
 #: crates/yapfast-iced/src/uploads.rs
 msgid "You can add comments before uploading."
@@ -9737,6 +10525,10 @@ msgstr "Bạn chưa cấm một ai cả...\nnhưng nếu và khi bắt buộc ph
 msgid "You haven't blocked anyone."
 msgstr "Bạn chưa chặn ai."
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "You hear each other sooner, for more work for your processor."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You installed Yapfast with {}, so update it there."
 msgstr "Bạn đã cài đặt Yapfast bằng {}, hãy cập nhật tại đó."
@@ -9776,6 +10568,10 @@ msgstr "Bạn đã gửi lời mời, nhưng"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "You skipped {}. We'll tell you about the next one."
 msgstr "Bạn đã bỏ qua {}. Chúng tôi sẽ thông báo về bản tiếp theo."
+
+#: crates/yapfast-iced/src/dialogs.rs
+msgid "You sure you want to remove this pinned message?"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/connected_apps.rs
 msgid "You will no longer be able to access features of the \"{}\" connection on your Discord account. You will also be removed from servers that require it."
@@ -10283,6 +11079,14 @@ msgstr "{} người"
 #: crates/yapfast-iced/src/message/reaction_chips.rs
 msgid "{} people"
 msgstr "{} người"
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} replied to {} {}"
+msgstr ""
+
+#: crates/yapfast-iced/src/speak.rs
+msgid "{} said {}"
+msgstr ""
 
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "{} The channel stays here when empty."

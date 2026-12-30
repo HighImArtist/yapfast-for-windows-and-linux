@@ -186,7 +186,164 @@ impl Application {
         vec![Effect::Backend(Command::Discord(
             DiscordCommand::MarkUnread {
                 room,
-                last,
+                last: Some(last),
+                mentions,
+                sync: self.state.sync_discord_reads,
+            },
+        ))]
+    }
+
+    /// A message the search found or the list of pins shows, by its room.
+    fn found_message(&self, room: &str, item: &str) -> Option<&ChatMessage> {
+        let hits = self.state.search.iter().flat_map(|search| &search.results);
+        let hit = hits
+            .into_iter()
+            .find(|hit| hit.room == room && hit.message.item == item)
+            .map(|hit| &hit.message);
+        hit.or_else(|| {
+            let pins = self.state.pins.as_ref().filter(|pins| pins.room == room)?;
+            let pinned = pins.messages.as_ref()?.as_ref().ok()?;
+            pinned.iter().find(|message| message.item == item)
+        })
+    }
+
+    /// Whether a found message's menu offers Mark Unread, as its own in the
+    /// timeline does: not in a thread this account isn't in, or one that's
+    /// archived.
+    pub fn found_marks_unread(&self, room: &str, item: &str) -> bool {
+        let listed = self.state.rooms.iter().any(|listed| listed.id == room);
+        Network::of(room) == Network::Discord
+            && discord::item_order(item).is_some()
+            && match self.thread_state(room) {
+                Some((joined, archived)) => joined && !archived,
+                None => listed,
+            }
+    }
+
+    /// Marks a found message's room unread from it on: as the timeline does
+    /// where it's loaded, else read up to the millisecond before it.
+    pub(super) fn found_unread(&mut self, room: String, item: String) -> Vec<Effect> {
+        if self.state.room_of(&item) == Some(&room) && self.state.message(&item).is_some() {
+            return self.mark_unread(item);
+        }
+        let Some(order) = discord::item_order(&item) else {
+            return vec![];
+        };
+        if self.state.preview || !self.found_marks_unread(&room, &item) {
+            return vec![];
+        }
+        let mut mentions = crate::mention::MentionKinds::default();
+        let dm = discord::parse_room(&room).is_some_and(|(guild, _)| guild == discord::DM_GUILD);
+        if dm {
+            mentions.add(crate::mention::MentionKind::Direct);
+        }
+        vec![Effect::Backend(Command::Discord(
+            DiscordCommand::MarkUnread {
+                room,
+                last: Some(((order >> 22).saturating_sub(1)) << 22),
+                mentions,
+                sync: self.state.sync_discord_reads,
+            },
+        ))]
+    }
+
+    /// Pins, unpins or deletes a found message, where this account may.
+    pub(super) fn change_found(
+        &mut self,
+        room: String,
+        item: String,
+        change: chat::MessageChange,
+    ) -> Vec<Effect> {
+        let allowed = self
+            .found_message(&room, &item)
+            .is_some_and(|message| match change {
+                chat::MessageChange::Pinned(_) => message.can_pin,
+                chat::MessageChange::Deleted => message.can_delete,
+            });
+        if !allowed {
+            return vec![];
+        }
+        if self.state.preview {
+            self.found_changed(&room, &item, change);
+            return vec![];
+        }
+        vec![Effect::Backend(Command::Discord(
+            DiscordCommand::ChangeMessage { room, item, change },
+        ))]
+    }
+
+    /// A found message changed: the results and the list of pins follow.
+    pub(super) fn found_changed(&mut self, room: &str, item: &str, change: chat::MessageChange) {
+        if let Some(search) = &mut self.state.search {
+            match change {
+                chat::MessageChange::Deleted => search
+                    .results
+                    .retain(|hit| hit.room != room || hit.message.item != item),
+                chat::MessageChange::Pinned(pinned) => {
+                    for hit in &mut search.results {
+                        if hit.room == room && hit.message.item == item {
+                            hit.message.pinned = pinned;
+                        }
+                    }
+                }
+            }
+        }
+        if change != chat::MessageChange::Pinned(true)
+            && let Some(pins) = self.state.pins.as_mut().filter(|pins| pins.room == room)
+            && let Some(Ok(pinned)) = &mut pins.messages
+        {
+            pinned.retain(|message| message.item != item);
+        }
+    }
+
+    /// Whether a room's menu offers Mark Unread: one on Discord with
+    /// messages, all of them read.
+    pub(super) fn unread_again(&self, room: &str) -> bool {
+        if self.state.preview || !self.state.discord_online {
+            return false;
+        }
+        #[cfg(feature = "discord")]
+        if let Some((server, Some(channel), _)) = self.discord_place(room) {
+            return server
+                .channel(channel)
+                .is_some_and(|channel| channel.marks.written && !channel.marks.unread);
+        }
+        #[cfg(feature = "discord")]
+        if let Some((discord::DM_GUILD, channel)) = discord::parse_room(room)
+            && let Some(snapshot) = self.discord.as_ref()
+        {
+            return snapshot.conversations.iter().any(|conversation| {
+                conversation.id == channel && !conversation.empty && !conversation.unread
+            });
+        }
+        let _ = room;
+        false
+    }
+
+    /// Marks a room unread from its newest message on, as Mark Unread in
+    /// Discord's channel menu does. In the room on screen that's the
+    /// message's own Mark Unread, with the "New" divider above it.
+    pub(super) fn mark_room_unread(&mut self, room: String) -> Vec<Effect> {
+        if !self.unread_again(&room) {
+            return vec![];
+        }
+        let newest = (self.state.selected.as_deref() == Some(room.as_str()))
+            .then(|| self.state.messages.last())
+            .flatten()
+            .map(|message| message.item.clone());
+        if let Some(item) = newest
+            && self.marks_unread(&item)
+        {
+            return self.mark_unread(item);
+        }
+        let mut mentions = crate::mention::MentionKinds::default();
+        if discord::parse_room(&room).is_some_and(|(guild, _)| guild == discord::DM_GUILD) {
+            mentions.add(crate::mention::MentionKind::Direct);
+        }
+        vec![Effect::Backend(Command::Discord(
+            DiscordCommand::MarkUnread {
+                room,
+                last: None,
                 mentions,
                 sync: self.state.sync_discord_reads,
             },

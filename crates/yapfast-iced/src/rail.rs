@@ -629,17 +629,7 @@ pub fn rail(app: &App, open_folders: &BTreeSet<String>) -> Vec<RailItem> {
         // A closed folder's speaker is only for the call this account is
         // in, as Discord's is, never for others in its servers' channels.
         let call = inside.iter().any(|server| in_call(server));
-        let name = folder.name.clone().unwrap_or_else(|| {
-            let mut names: Vec<_> = inside
-                .iter()
-                .take(3)
-                .map(|server| server.name.as_str())
-                .collect();
-            if inside.len() > 3 {
-                names.push("…");
-            }
-            names.join(", ")
-        });
+        let name = folder_name(app, folder);
         items.push(RailItem {
             id: folder.id.clone(),
             name,
@@ -1212,6 +1202,14 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
         Event::Join => app.client.dispatch(Action::OpenJoinServer),
         Event::Discover => app.client.dispatch(Action::OpenDiscover),
         Event::Menu(id, at) => {
+            let adds = app
+                .rail
+                .items
+                .iter()
+                .any(|item| item.kind == Kind::Add && item.id == id);
+            if adds {
+                return crate::place_menus::open_add_menu(app, at);
+            }
             return crate::place_menus::open_place_menu(app, &id, at, false);
         }
         Event::MarkRead(id) => app.client.dispatch(Action::MarkRead(id)),
@@ -2838,8 +2836,7 @@ impl<'a> View<'a> {
             pointed,
             folder: matches!(item.kind, Kind::Folder { .. }),
             open_folder,
-            menu: !matches!(item.kind, Kind::Add | Kind::Discover)
-                && !item.id.starts_with(PLUGIN_ITEM),
+            menu: item.kind != Kind::Discover && !item.id.starts_with(PLUGIN_ITEM),
             draggable: !self.column
                 && self.can_drag()
                 && !self.cx.state.preview
@@ -3692,4 +3689,17 @@ mod tests {
         );
         assert_eq!(drop_at(&discord::server_id("4"), LIST_TOP - GAP), None);
     }
+}
+
+/// A folder's name, or for one without, its first servers' names, as the
+/// rail's tooltip has it.
+pub(crate) fn folder_name(app: &App, folder: &yapfast_core::chat::ServerFolder) -> String {
+    folder.name.clone().unwrap_or_else(|| {
+        let servers = app.client.state().folder_servers(&folder.id);
+        let mut names: Vec<_> = servers.take(4).map(|server| server.name.as_str()).collect();
+        if names.len() > 3 {
+            names[3] = "…";
+        }
+        names.join(", ")
+    })
 }

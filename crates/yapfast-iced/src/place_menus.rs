@@ -1,22 +1,31 @@
 //! The menus of places: a server's (from its name over the channels), a
 //! channel's, a category's or a DM's (a right click on its row), built
-//! from the core's `menu_choices`: Discord's wording, each row with its
-//! icon, a line between groups, and Copy ID only with Developer Mode on.
+//! from the core's `menu_choices`: Discord's wording and order
+//! (`menu_order.rs`), each row with its icon, a line between groups, and
+//! the ids only with Developer Mode on.
 //! Muting opens the times it mutes for (a click on the row itself
 //! mutes until it's turned back on), notification settings their levels,
 //! and a server's switches tick in place. The header's bell opens the open
 //! channel's notification choices.
 
+use std::borrow::Cow;
+
 use iced::{Point, Task, widget::operation};
 use yapfast_core::{
-    application::{Action, ChannelAsk, MUTE_TIMES, MenuChoice, network_id, network_link},
-    chat::{ChannelKind, MemberChange, Muting, NotificationChange, Notifications, NotifyLevel},
+    application::{
+        Action, ChannelAsk, MUTE_TIMES, MenuChoice, RailPlace, network_id, network_link,
+    },
+    chat::{
+        ChannelKind, MemberChange, Muting, NotificationChange, Notifications, NotifyLevel,
+        SettingsSection,
+    },
     i18n::{self, tr},
 };
 
 use crate::{
     app::{App, Message, NOBODY},
     controls::Check,
+    menu_order::{Kind, spot},
     menus::{Context, Menu, MenuAct, MenuRow},
     pictures::Icon,
 };
@@ -25,12 +34,45 @@ use crate::{
 /// when `header`.
 pub fn open_place_menu(app: &mut App, id: &str, at: Point, header: bool) -> Task<Message> {
     let core = &app.client.app;
-    let choices = if header {
-        core.header_choices(id)
+    if header {
+        place_menu(app, id, at, From::Header, core.header_choices(id))
     } else {
-        core.menu_choices(id)
-    };
-    place_menu(app, id, at, header, choices)
+        place_menu(app, id, at, From::Row, core.menu_choices(id))
+    }
+}
+
+/// The menu of the empty space in a server's channel list, as Discord's:
+/// hiding muted channels, making one, and inviting.
+pub fn open_blank_menu(app: &mut App, server: &str, at: Point) -> Task<Message> {
+    let choices = app.client.app.menu_choices(server);
+    place_menu(app, server, at, From::Blank, choices)
+}
+
+/// The menu of the + under the servers.
+pub fn open_add_menu(app: &mut App, at: Point) -> Task<Message> {
+    let rows = vec![
+        MenuRow::new(
+            MenuAct::AddServer { new: false },
+            tr("Join a server"),
+            Icon::Plus,
+        ),
+        MenuRow::new(
+            MenuAct::AddServer { new: true },
+            tr("Create a server"),
+            Icon::Pencil,
+        ),
+    ];
+    app.win.menu = Some(Menu::new(at, rows).width(crate::menus::FIELD_WIDTH));
+    operation::focus(NOBODY)
+}
+
+/// Where a place's menu was opened from: its row or icon, its name at the
+/// top, or the empty space of its list.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum From {
+    Row,
+    Header,
+    Blank,
 }
 
 /// A thread's header's More, beside its channel or in full view: its
@@ -65,16 +107,17 @@ pub fn open_thread_more(app: &mut App, room: &str, at: Point) -> Task<Message> {
             .unwrap_or(choices.len());
         choices.splice(at..at, [MenuChoice::SearchThread, MenuChoice::ThreadPins]);
     }
-    place_menu(app, room, at, false, choices)
+    place_menu(app, room, at, From::Row, choices)
 }
 
 fn place_menu(
     app: &mut App,
     id: &str,
     at: Point,
-    header: bool,
+    from: From,
     mut choices: Vec<MenuChoice>,
 ) -> Task<Message> {
+    let (header, blank) = (from == From::Header, from == From::Blank);
     let core = &app.client.app;
     let state = &core.state;
     let server = state.servers.iter().any(|server| server.id == id);
@@ -95,6 +138,7 @@ fn place_menu(
         && !state.preview
         && (server || state.rooms.iter().any(|room| room.id == id))
         && !choices.contains(&MenuChoice::MarkRead)
+        && !choices.contains(&MenuChoice::MarkUnread)
     {
         choices.insert(0, MenuChoice::MarkRead);
         unread = false;
@@ -130,6 +174,8 @@ fn place_menu(
         .iter()
         .find(|room| room.id == id)
         .and_then(|room| room.person.as_deref());
+    let noted = person.is_some_and(|user| state.noted.get(user) == Some(&true));
+    let user = person.map(str::to_owned);
     // How each of a folder's Discord servers notifies, in the rail's order.
     let folder_known: Vec<(String, Option<yapfast_core::chat::ServerNotifications>)> = if folder {
         core.folder_notifications(id)
@@ -138,33 +184,77 @@ fn place_menu(
     } else {
         Vec::new()
     };
-    // A folder's settings come after its servers, as in Discord's menu.
-    let folder_settings = folder && choices.contains(&MenuChoice::FolderSettings);
-    choices.retain(|choice| *choice != MenuChoice::FolderSettings);
+    let direct = state.rooms.iter().find(|room| room.id == id && room.direct);
+    let kind = match direct {
+        _ if blank => Kind::Blank,
+        _ if server && header => Kind::Header,
+        _ if server => Kind::Server,
+        _ if folder => Kind::Folder,
+        _ if category => Kind::Category,
+        _ if thread => Kind::Thread,
+        Some(room) if room.person.is_some() => Kind::Dm,
+        Some(_) => Kind::Group,
+        None => Kind::Channel,
+    };
+    // What the window folds is its own.
+    if category {
+        choices.extend([MenuChoice::CollapseCategory, MenuChoice::CollapseCategories]);
+    }
+    if folder {
+        choices.push(MenuChoice::FolderServers);
+        if !crate::sidebar::tree::folders_shown(app).is_empty() {
+            choices.push(MenuChoice::CloseFolders);
+        }
+    }
+    if blank {
+        choices.retain(|choice| crate::menu_order::offers(kind, *choice));
+    }
+    choices.sort_by_key(|choice| spot(kind, *choice));
     let mut group = None;
     let mut rows: Vec<MenuRow> = choices
         .into_iter()
-        .filter(|choice| developer || *choice != MenuChoice::CopyId)
+        .filter(|choice| {
+            developer || !matches!(choice, MenuChoice::CopyId | MenuChoice::CopyUserId)
+        })
         .map(|choice| {
-            let label = match choice {
-                MenuChoice::MarkRead if folder => tr("Mark folder as read"),
-                MenuChoice::Invite if server => tr("Invite to server"),
-                MenuChoice::CreateChannel if server => tr("Create channel"),
-                MenuChoice::CreateChannel if voice => tr("Create voice channel"),
-                MenuChoice::EditChannel if category => tr("Edit category"),
-                MenuChoice::DeleteChannel if category => tr("Delete category"),
-                MenuChoice::DeleteChannel if post => tr("Delete post"),
-                MenuChoice::DeleteChannel if thread => tr("Delete thread"),
-                MenuChoice::EditThread if post => tr("Edit post"),
-                MenuChoice::CloseThread if post => tr("Close post"),
-                MenuChoice::ReopenThread if post => tr("Reopen post"),
-                MenuChoice::JoinThread if post => tr("Follow post"),
-                MenuChoice::LeaveThread if post => tr("Unfollow post"),
-                MenuChoice::CopyId if thread => tr("Copy thread ID"),
-                MenuChoice::Call if in_call => tr("Join call"),
-                choice => label(choice),
+            let label: std::borrow::Cow<'static, str> = match choice {
+                MenuChoice::MarkRead if folder => tr("Mark Folder As Read").into(),
+                MenuChoice::Invite if server => tr("Invite to Server").into(),
+                MenuChoice::CreateChannel if server => tr("Create Channel").into(),
+                MenuChoice::CreateChannel if voice => tr("Create Voice Channel").into(),
+                MenuChoice::EditChannel if category => tr("Edit Category").into(),
+                MenuChoice::DeleteChannel if category => tr("Delete Category").into(),
+                MenuChoice::DeleteChannel if post => tr("Delete Post").into(),
+                MenuChoice::DeleteChannel if thread => tr("Delete Thread").into(),
+                MenuChoice::EditThread if post => tr("Edit Post").into(),
+                MenuChoice::CloseThread if post => tr("Close Post").into(),
+                MenuChoice::ReopenThread if post => tr("Open Post").into(),
+                MenuChoice::LockThread if post => tr("Lock Post").into(),
+                MenuChoice::UnlockThread if post => tr("Unlock Post").into(),
+                MenuChoice::JoinThread if post => tr("Follow Post").into(),
+                MenuChoice::LeaveThread if post => tr("Unfollow Post").into(),
+                MenuChoice::CopyId if thread => tr("Copy Thread ID").into(),
+                MenuChoice::CopyId if category => tr("Copy Category ID").into(),
+                MenuChoice::CopyId if header => tr("Copy Server ID").into(),
+                MenuChoice::CopyId if server => tr("Copy Server Info").into(),
+                MenuChoice::CopyId => tr("Copy Channel ID").into(),
+                MenuChoice::Mute | MenuChoice::Unmute => {
+                    match (direct, choice == MenuChoice::Mute) {
+                        (Some(room), true) if person.is_some() => {
+                            i18n::fill(tr("Mute {}"), &[&room.name]).into()
+                        }
+                        (Some(room), false) if person.is_some() => {
+                            i18n::fill(tr("Unmute {}"), &[&room.name]).into()
+                        }
+                        (_, true) => tr("Mute Conversation").into(),
+                        (_, false) => tr("Unmute Conversation").into(),
+                    }
+                }
+                MenuChoice::Call if in_call => tr("Join Call").into(),
+                MenuChoice::AddNote if noted => tr("Edit Note").into(),
+                choice => label(choice).into(),
             };
-            let starts = group_of(choice);
+            let (starts, _) = spot(kind, choice);
             let separated = group.replace(starts).is_some_and(|last| last != starts);
             let mut row = MenuRow {
                 icon: Some(icon(choice)),
@@ -217,6 +307,18 @@ fn place_menu(
                         row.subtitle =
                             Some(level_name(settings.level.unwrap_or(settings.inherited)).into());
                         row.submenu = notify.levels();
+                        if let Some(on) = core.new_posts(id) {
+                            if let Some(first) = row.submenu.first_mut() {
+                                first.separated = true;
+                            }
+                            row.submenu.insert(
+                                0,
+                                MenuRow {
+                                    check: Check::Box(on),
+                                    ..MenuRow::plain(MenuAct::NewPosts, tr("New Posts Created"))
+                                },
+                            );
+                        }
                     }
                 }
                 // A DM's, about its person.
@@ -238,15 +340,50 @@ fn place_menu(
                 MenuChoice::FolderNotifications => {
                     row.submenu = folder_levels(&folder_known);
                 }
+                MenuChoice::ThreadInvitable => row.check = Check::Box(core.thread_invitable(id)),
+                MenuChoice::CollapseCategory => {
+                    row.check = Check::Box(crate::sidebar::tree::category_folded(app, id));
+                }
+                MenuChoice::MoveChannel => row.submenu = channel_moves(core, id),
+                MenuChoice::MoveServer => row.submenu = rail_moves(app, id),
+                MenuChoice::FolderServers => {
+                    let servers = folder_servers(app, id, &folder_known, twelve);
+                    let count = servers.len();
+                    row.subtitle = Some(if count == 1 {
+                        "1 server".into()
+                    } else {
+                        format!("{count} servers").into()
+                    });
+                    row.act = MenuAct::Event;
+                    row.submenu = servers;
+                }
+                // The menu under the server's name opens them without a list.
+                MenuChoice::ServerSettings if !header => {
+                    row.submenu = core
+                        .settings_sections(id)
+                        .into_iter()
+                        .map(|section| {
+                            let (label, icon) = crate::server_settings::section_look(section);
+                            let label = match section {
+                                SettingsSection::Community => tr("Community Settings"),
+                                _ => label,
+                            };
+                            MenuRow::new(MenuAct::SettingsPage(section), label, icon)
+                        })
+                        .collect();
+                    row.click = Some(MenuAct::Place(choice));
+                }
+                // The menu under the server's name copies its id at once.
+                MenuChoice::CopyId if server && !header => row.submenu = server_info(core, id),
                 _ => {}
             }
             row
         })
         .collect();
-    if state
-        .servers
-        .iter()
-        .any(|server| server.id == id && server.icon.as_ref().is_some_and(|icon| !icon.is_empty()))
+    if !blank
+        && state.servers.iter().any(|server| {
+            server.id == id && server.icon.as_ref().is_some_and(|icon| !icon.is_empty())
+        })
     {
         rows.push(MenuRow {
             icon: Some(Icon::Image),
@@ -254,13 +391,11 @@ fn place_menu(
             ..MenuRow::plain(MenuAct::ViewServerIcon, tr("View Server Icon"))
         });
     }
-    if folder && !header {
-        rows.extend(folder_rows(app, id, &folder_known, twelve, folder_settings));
-    }
 
     // The rows plugins add to a place's menu, after its own.
     #[cfg(feature = "plugins")]
     if !rows.is_empty()
+        && !blank
         && let Some(overrides) = app.plugin_ui.clone()
     {
         use yapfast_core::plugins::ui::{NetworkName, Subject, Target};
@@ -317,6 +452,7 @@ fn place_menu(
     // It's there in a preview too, whose server menus have nothing else.
     #[cfg(feature = "plugins")]
     if !header
+        && !blank
         && (server || state.rooms.iter().any(|room| room.id == id && room.direct))
         && let Some(place) = crate::menus::plugins_place(id)
     {
@@ -351,6 +487,9 @@ fn place_menu(
         header,
         ..Menu::new(at, rows).width(crate::menus::FIELD_WIDTH)
     });
+    if let Some(user) = user {
+        app.client.dispatch(Action::LookUpNote(user));
+    }
     operation::focus(NOBODY)
 }
 
@@ -389,10 +528,130 @@ pub fn open_bell_for(app: &mut App, room: String, at: Point) -> Task<Message> {
     operation::focus(NOBODY)
 }
 
+/// What a row of an event's menu does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EventAct {
+    Google,
+    File,
+    Yahoo,
+    Outlook,
+    Start,
+    End,
+    Cancel,
+}
+
+/// The menu of a server's event, in the order of Discord's: a calendar to
+/// add it to until it starts, starting, ending and cancelling it for who
+/// may, its link, and its id with Developer Mode on.
+fn event_rows(
+    server: &str,
+    event: &yapfast_core::chat::ServerEvent,
+    developer: bool,
+) -> Vec<MenuRow> {
+    let row = |act, label, icon| {
+        MenuRow::new(MenuAct::ServerEvent(act), label, icon).key(event.id.clone())
+    };
+    let mut rows = vec![];
+    if !event.active {
+        rows.push(MenuRow {
+            side: vec![
+                row(EventAct::Google, tr("Add to Google Calendar"), Icon::Globe),
+                row(EventAct::File, tr("Download ICS file"), Icon::Download),
+                row(EventAct::Yahoo, tr("Add to Yahoo"), Icon::Globe),
+                row(EventAct::Outlook, tr("Add to Outlook"), Icon::Globe),
+            ],
+            ..MenuRow::new(MenuAct::OpenSide, tr("Add to Calendar"), Icon::Calendar)
+        });
+    }
+    if event.manages && !event.active {
+        rows.push(row(EventAct::Start, tr("Start Event"), Icon::Play));
+    }
+    if event.manages && event.active && event.room.is_some() {
+        rows.push(MenuRow {
+            danger: true,
+            ..row(EventAct::End, tr("End Event"), Icon::X)
+        });
+    }
+    if event.manages && (!event.active || event.rule.is_some()) {
+        rows.push(MenuRow {
+            danger: true,
+            ..row(EventAct::Cancel, tr("Cancel Event"), Icon::Trash)
+        });
+    }
+    if let Some(guild) = yapfast_core::discord::parse_server(server) {
+        rows.push(
+            MenuRow::new(MenuAct::CopyTextLink, tr("Copy Event Link"), Icon::Chain)
+                .key(format!("https://discord.com/events/{guild}/{}", event.id)),
+        );
+    }
+    if developer {
+        rows.push(MenuRow {
+            separated: true,
+            ..crate::menus::copy_id(tr("Copy Event ID"), &event.id)
+        });
+    }
+    rows
+}
+
+/// A row of an event's menu was chosen.
+pub fn event_act(app: &mut App, server: &str, id: &str, act: EventAct) -> Task<Message> {
+    use yapfast_core::{calendar, chat::EventChange};
+    let core = &app.client.app;
+    let Some(event) = core.server_event(server, id).cloned() else {
+        return Task::none();
+    };
+    let place = core.event_place(server, &event);
+    let change = match act {
+        EventAct::Google => {
+            crate::browser::open(&calendar::google(&event, &place));
+            return Task::none();
+        }
+        EventAct::Yahoo => {
+            crate::browser::open(&calendar::yahoo(&event, &place));
+            return Task::none();
+        }
+        EventAct::Outlook => {
+            crate::browser::open(&calendar::outlook(&event, &place));
+            return Task::none();
+        }
+        EventAct::File => {
+            let file = calendar::file(&event, &place, chrono::Utc::now().timestamp());
+            return Task::perform(save_event(file), Message::EventSaved);
+        }
+        EventAct::Start => EventChange::Start {
+            everyone: event.stage,
+        },
+        EventAct::End => EventChange::End,
+        EventAct::Cancel => EventChange::Cancel,
+    };
+    app.suppressing = Some(crate::dialogs::Asking::Event {
+        server: server.to_owned(),
+        event: event.id,
+        name: event.name,
+        repeats: event.rule.is_some(),
+        stage: event.stage,
+        change,
+    });
+    operation::focus(NOBODY)
+}
+
+/// Asks where to save an event's calendar file, and saves it there; why
+/// not, when that failed.
+async fn save_event(file: String) -> Option<String> {
+    let chosen = rfd::AsyncFileDialog::new()
+        .set_title(tr("Download ICS file"))
+        .set_file_name("discord-event.ics")
+        .save_file()
+        .await?;
+    std::fs::write(chosen.path(), file)
+        .err()
+        .map(|error| error.to_string())
+}
+
 /// The server's scheduled events, under its events row: each one's name,
 /// with when it starts (or "Happening now") and where under it; "No
 /// upcoming events", greyed, for a server with none, as Discord's opens
-/// all the same. With Developer Mode on each has its id to copy.
+/// all the same. Each has its own menu beside it.
 pub fn open_events_menu(app: &mut App, server: &str, at: Point) -> Task<Message> {
     let twelve = app.layout.prefs.twelve_hour();
     let developer = app.layout.developer_mode;
@@ -403,8 +662,8 @@ pub fn open_events_menu(app: &mut App, server: &str, at: Point) -> Task<Message>
         .iter()
         .find(|found| found.id == server)
         .into_iter()
-        .flat_map(|server| &server.events)
-        .map(|event| {
+        .flat_map(|server| server.events.iter().map(move |event| (&*server.id, event)))
+        .map(|(server_id, event)| {
             let when = match u64::try_from(event.start) {
                 Ok(_) if event.active => tr("Happening now").to_owned(),
                 Ok(start) => until(start, twelve),
@@ -417,10 +676,7 @@ pub fn open_events_menu(app: &mut App, server: &str, at: Point) -> Task<Message>
             };
             MenuRow {
                 subtitle: (!subtitle.is_empty()).then(|| subtitle.into()),
-                submenu: developer
-                    .then(|| crate::menus::copy_id(tr("Copy Event ID"), &event.id))
-                    .into_iter()
-                    .collect(),
+                submenu: event_rows(server_id, event, developer),
                 ..MenuRow::plain(MenuAct::Event, event.name.clone())
             }
         })
@@ -475,6 +731,7 @@ pub fn choose_place(app: &mut App, place: String, choice: MenuChoice) -> Task<Me
             favorite: choice == MenuChoice::AddFavorite,
         },
         MenuChoice::MarkRead => Action::MarkRead(place),
+        MenuChoice::MarkUnread => Action::MarkRoomUnread(place),
         MenuChoice::JoinVoice => Action::RequestJoinVoice(place),
         MenuChoice::OpenChat => Action::OpenChat(place),
         MenuChoice::Profile => Action::ShowDmProfile(place),
@@ -521,12 +778,16 @@ pub fn choose_place(app: &mut App, place: String, choice: MenuChoice) -> Task<Me
         MenuChoice::DeleteChannel => Action::AskChannel(ChannelAsk::Delete(place)),
         MenuChoice::EditThread => Action::AskChannel(ChannelAsk::EditThread(place)),
         MenuChoice::EditThreadTags => Action::AskChannel(ChannelAsk::EditThreadTags(place)),
-        MenuChoice::CloseThread | MenuChoice::ReopenThread => {
-            Action::AskChannel(ChannelAsk::ArchiveThread {
-                room: place,
-                archived: choice == MenuChoice::CloseThread,
-            })
-        }
+        MenuChoice::CloseThread
+        | MenuChoice::ReopenThread
+        | MenuChoice::LockThread
+        | MenuChoice::UnlockThread
+        | MenuChoice::ThreadInvitable
+        | MenuChoice::PinPost
+        | MenuChoice::UnpinPost => Action::ChangeThread {
+            room: place,
+            choice,
+        },
         MenuChoice::LeaveServer => Action::AskLeaveServer(place),
         MenuChoice::FolderSettings => Action::OpenFolderSettings(place),
         MenuChoice::JoinThread | MenuChoice::LeaveThread => Action::JoinThread {
@@ -536,6 +797,21 @@ pub fn choose_place(app: &mut App, place: String, choice: MenuChoice) -> Task<Me
         },
         MenuChoice::CopyLink => return iced::clipboard::write(network_link(&place)),
         MenuChoice::CopyId => return iced::clipboard::write(network_id(&place).to_owned()),
+        MenuChoice::CopyUserId => {
+            let rooms = &app.client.state().rooms;
+            let person = rooms.iter().find(|room| room.id == place);
+            return match person.and_then(|room| room.person.clone()) {
+                Some(user) => iced::clipboard::write(user),
+                None => Task::none(),
+            };
+        }
+        MenuChoice::CollapseCategory => {
+            return crate::sidebar::tree::fold_categories(app, &place, false);
+        }
+        MenuChoice::CollapseCategories => {
+            return crate::sidebar::tree::fold_categories(app, &place, true);
+        }
+        MenuChoice::CloseFolders => return crate::menus::close_folders(app),
         // The rest of a DM's are about its person, as their own menu.
         choice => {
             let person = app
@@ -576,17 +852,17 @@ pub fn sub_act(
     // A conversation's menu is about it and its person; someone's
     // about them and their DM.
     let listed = state.rooms.iter().find(|room| room.id == place);
+    let dm_with = |user: &str| {
+        state
+            .rooms
+            .iter()
+            .find(|room| room.direct && room.person.as_deref() == Some(user))
+            .map(|room| room.id.clone())
+    };
     let (room, user) = match (&menu.voice, listed) {
-        (Some((_, user)), _) => (None, Some(user.clone())),
+        (Some((_, user)), _) => (dm_with(user), Some(user.clone())),
         (None, Some(listed)) => (Some(place.clone()), listed.person.clone()),
-        (None, None) => {
-            let dm = state
-                .rooms
-                .iter()
-                .find(|room| room.direct && room.person.as_deref() == Some(place.as_str()))
-                .map(|room| room.id.clone());
-            (dm, Some(place.clone()))
-        }
+        (None, None) => (dm_with(&place), Some(place.clone())),
     };
     // A member's choices act in the server of the channel they're in,
     // or of the settings listing them.
@@ -598,38 +874,26 @@ pub fn sub_act(
             .or_else(|| state.selected.clone()),
     };
     let action = match row.act {
-        MenuAct::Notify(change) => {
-            // A switch says what it's turned to now.
-            let change = match (change, ticked) {
-                (NotificationChange::HideMuted(_), Some(on)) => NotificationChange::HideMuted(on),
-                (NotificationChange::SuppressEveryone(_), Some(on)) => {
-                    NotificationChange::SuppressEveryone(on)
-                }
-                (NotificationChange::SuppressRoles(_), Some(on)) => {
-                    NotificationChange::SuppressRoles(on)
-                }
-                (change, _) => change,
-            };
-            Some(Action::ChangeNotifications { place, change })
-        }
+        // A switch says what it's turned to now.
+        MenuAct::Notify(change) => Some(Action::ChangeNotifications {
+            place,
+            change: ticked.map_or(change, |on| change.turned(on)),
+        }),
         // A folder's server's own, by the server in the row's key.
-        MenuAct::NotifyServer(change) => {
-            let change = match (change, ticked) {
-                (NotificationChange::SuppressEveryone(_), Some(on)) => {
-                    NotificationChange::SuppressEveryone(on)
-                }
-                (NotificationChange::SuppressRoles(_), Some(on)) => {
-                    NotificationChange::SuppressRoles(on)
-                }
-                (change, _) => change,
-            };
-            Some(Action::ChangeNotifications {
-                place: row.key.clone(),
-                change,
-            })
-        }
+        MenuAct::NotifyServer(change) => Some(Action::ChangeNotifications {
+            place: row.key.clone(),
+            change: ticked.map_or(change, |on| change.turned(on)),
+        }),
+        MenuAct::SettingsPage(section) => Some(Action::OpenServerPage {
+            server: place,
+            section,
+        }),
         // A DM's own menu, or its person's.
         MenuAct::MuteDm(muting) => room.map(|room| Action::MuteDm { room, muting }),
+        MenuAct::NewPosts => Some(Action::FollowNewPosts {
+            room: place,
+            on: ticked.unwrap_or(true),
+        }),
         MenuAct::ShowAll => Some(Action::ShowAllChannels {
             server: place,
             show: ticked.unwrap_or(true),
@@ -657,11 +921,21 @@ pub fn sub_act(
                 command: row.key.clone(),
                 target: Some(target),
             }),
+        MenuAct::MoveChannel(ref landing) => Some(Action::MoveChannel {
+            room: place,
+            landing: landing.clone(),
+        }),
+        MenuAct::MoveServer { ref target, before } => Some(Action::FileServer {
+            server: place,
+            target: target.clone(),
+            before,
+        }),
         // This account moves by joining there.
-        MenuAct::MoveTo => menu
-            .voice
-            .as_ref()
-            .and_then(|(room, user)| core.move_to(room, user, &row.key)),
+        MenuAct::MoveTo => user.as_deref().and_then(|user| {
+            let place = member_place(user)?;
+            let room = core.voice_place(&place, user)?;
+            core.move_to(&room, user, &row.key)
+        }),
         _ => None,
     };
     match action {
@@ -688,14 +962,14 @@ impl Notify {
     /// elsewhere in it.
     fn mute_label(&self) -> &'static str {
         match (self.settings.muted, self.thread, self.category) {
-            (false, Some("post"), _) => tr("Mute post"),
-            (false, Some(_), _) => tr("Mute thread"),
-            (false, None, false) => tr("Mute channel"),
-            (false, None, true) => tr("Mute category"),
-            (true, Some("post"), _) => tr("Unmute post"),
-            (true, Some(_), _) => tr("Unmute thread"),
-            (true, None, false) => tr("Unmute channel"),
-            (true, None, true) => tr("Unmute category"),
+            (false, Some("post"), _) => tr("Mute Post"),
+            (false, Some(_), _) => tr("Mute Thread"),
+            (false, None, false) => tr("Mute Channel"),
+            (false, None, true) => tr("Mute Category"),
+            (true, Some("post"), _) => tr("Unmute Post"),
+            (true, Some(_), _) => tr("Unmute Thread"),
+            (true, None, false) => tr("Unmute Channel"),
+            (true, None, true) => tr("Unmute Category"),
         }
     }
 
@@ -735,9 +1009,9 @@ impl Notify {
         .into_iter()
         .map(|level| {
             let label = match level {
-                None if self.thread.is_some() => tr("Use channel default"),
-                None if self.in_category => tr("Use category default"),
-                None => tr("Use server default"),
+                None if self.thread.is_some() => tr("Use Channel Default"),
+                None if self.in_category => tr("Use Category Default"),
+                None => tr("Use Server Default"),
                 Some(level) => level_name(level),
             };
             MenuRow {
@@ -778,24 +1052,62 @@ fn server_levels(known: &yapfast_core::chat::ServerNotifications) -> Vec<MenuRow
         )
     })
     .collect();
-    rows.push(MenuRow {
-        separated: true,
-        check: Check::Box(known.suppress_everyone),
-        ..MenuRow::plain(
-            MenuAct::Notify(NotificationChange::SuppressEveryone(
-                !known.suppress_everyone,
-            )),
-            tr("Suppress @everyone and @here"),
-        )
-    });
-    rows.push(MenuRow {
-        check: Check::Box(known.suppress_roles),
-        ..MenuRow::plain(
-            MenuAct::Notify(NotificationChange::SuppressRoles(!known.suppress_roles)),
-            tr("Suppress all role @mentions"),
-        )
-    });
+    rows.extend(server_switches(&[*known], MenuAct::Notify));
     rows
+}
+
+/// The switches under a server's notification levels, or under several
+/// servers' at once: ticked where all of them have it on, and turning it
+/// over for all of them.
+fn server_switches(
+    known: &[yapfast_core::chat::ServerNotifications],
+    act: fn(NotificationChange) -> MenuAct,
+) -> Vec<MenuRow> {
+    use NotificationChange::{
+        MobilePush, MuteEvents, SuppressEveryone, SuppressHighlights, SuppressRoles,
+    };
+    use yapfast_core::chat::ServerNotifications as Known;
+    type Switch = (
+        fn(&Known) -> bool,
+        fn(bool) -> NotificationChange,
+        &'static str,
+    );
+    let switches: [Switch; 5] = [
+        (
+            |known| known.suppress_everyone,
+            SuppressEveryone,
+            tr("Suppress @everyone and @here"),
+        ),
+        (
+            |known| known.suppress_roles,
+            SuppressRoles,
+            tr("Suppress All Role @mentions"),
+        ),
+        (
+            |known| known.suppress_highlights,
+            SuppressHighlights,
+            tr("Suppress Highlights"),
+        ),
+        (|known| known.mute_events, MuteEvents, tr("Mute New Events")),
+        (
+            |known| known.mobile_push,
+            MobilePush,
+            tr("Mobile Push Notifications"),
+        ),
+    ];
+    switches
+        .into_iter()
+        .enumerate()
+        .map(|(at, (is_on, change, label))| {
+            let on = !known.is_empty() && known.iter().all(is_on);
+            MenuRow {
+                // The phone's stands apart, as in Discord's.
+                separated: at == 0 || at == 4,
+                check: Check::Box(on),
+                ..MenuRow::plain(act(change(!on)), label)
+            }
+        })
+        .collect()
 }
 
 /// A folder's notification levels and switches, for all its servers: a
@@ -829,23 +1141,7 @@ fn folder_levels(
         )
     })
     .collect();
-    let everyone = !known.is_empty() && known.iter().all(|known| known.suppress_everyone);
-    let roles = !known.is_empty() && known.iter().all(|known| known.suppress_roles);
-    rows.push(MenuRow {
-        separated: true,
-        check: Check::Box(everyone),
-        ..MenuRow::plain(
-            MenuAct::Notify(NotificationChange::SuppressEveryone(!everyone)),
-            tr("Suppress @everyone and @here"),
-        )
-    });
-    rows.push(MenuRow {
-        check: Check::Box(roles),
-        ..MenuRow::plain(
-            MenuAct::Notify(NotificationChange::SuppressRoles(!roles)),
-            tr("Suppress all role @mentions"),
-        )
-    });
+    rows.extend(server_switches(&known, MenuAct::Notify));
     rows
 }
 
@@ -862,19 +1158,16 @@ fn folder_muted_until(
         .max()
 }
 
-/// A folder's menu's last rows: Servers, a list of its servers beside the
-/// menu, each saying how it notifies, which a click opens; Folder settings,
-/// while Discord is connected; and Close all folders while one is open, as
-/// in Discord.
-fn folder_rows(
+/// A folder's servers, a list beside its menu, each saying how it notifies,
+/// which a click opens.
+fn folder_servers(
     app: &App,
     folder: &str,
     known: &[(String, Option<yapfast_core::chat::ServerNotifications>)],
     twelve: bool,
-    settings: bool,
 ) -> Vec<MenuRow> {
     let state = app.client.state();
-    let servers: Vec<MenuRow> = state
+    state
         .folder_servers(folder)
         .map(|server| {
             let notifies = known
@@ -904,41 +1197,124 @@ fn folder_rows(
                 ..MenuRow::plain(MenuAct::GoServer, server.name.clone()).key(server.id.clone())
             }
         })
-        .collect();
+        .collect()
+}
+
+/// A channel's or category's Move to... rows: the categories it may go into,
+/// in a list of their own, then first and last beside those it's among.
+fn channel_moves(core: &yapfast_core::application::Application, id: &str) -> Vec<MenuRow> {
+    let Some(moves) = core.channel_moves(id) else {
+        return Vec::new();
+    };
+    let to = |landing, able: bool, label: Cow<'static, str>| MenuRow {
+        disabled: !able,
+        ..MenuRow::plain(MenuAct::MoveChannel(landing), label)
+    };
     let mut rows = Vec::new();
-    if !servers.is_empty() {
-        let count = servers.len();
+    if moves.categories.len() > 1 && moves.categories.iter().any(|(_, _, able)| *able) {
+        let categories = moves
+            .categories
+            .into_iter()
+            .enumerate()
+            .map(|(at, (name, landing, able))| MenuRow {
+                separated: at == 1,
+                ..to(
+                    landing,
+                    able,
+                    name.map_or(tr("No Category").into(), Into::into),
+                )
+            })
+            .collect();
         rows.push(MenuRow {
-            icon: Some(Icon::Folder),
-            separated: true,
-            subtitle: Some(
-                if count == 1 {
-                    "1 server".to_owned()
-                } else {
-                    format!("{count} servers")
-                }
-                .into(),
-            ),
-            submenu: servers,
-            ..MenuRow::plain(MenuAct::Event, tr("Servers"))
+            side: categories,
+            ..MenuRow::plain(MenuAct::OpenSide, tr("Category"))
         });
     }
-    if settings {
-        rows.push(MenuRow {
-            icon: Some(Icon::Settings),
-            separated: rows.is_empty(),
+    let (first, last) = if moves.in_category {
+        (tr("First in Category"), tr("Last in Category"))
+    } else {
+        (tr("First in List"), tr("Last in List"))
+    };
+    let mut separated = !rows.is_empty();
+    for (place, label) in [(moves.first, first), (moves.last, last)] {
+        if let Some((able, landing)) = place {
+            rows.push(MenuRow {
+                separated: std::mem::take(&mut separated),
+                ..to(landing, able, label.into())
+            });
+        }
+    }
+    rows
+}
+
+/// A server's or folder's Move to... rows: the rail's folders, in a list of
+/// their own, then first and last beside those it's among.
+fn rail_moves(app: &App, id: &str) -> Vec<MenuRow> {
+    let (mut folders, mut rows) = (Vec::new(), Vec::new());
+    for step in app.client.app.rail_moves(id) {
+        let label: Cow<'static, str> = match &step.to {
+            RailPlace::NoFolder => tr("No Folder").into(),
+            RailPlace::Folder(folder) => crate::rail::folder_name(app, folder).into(),
+            RailPlace::First { in_folder: true } => tr("First in Folder").into(),
+            RailPlace::First { .. } => tr("First in List").into(),
+            RailPlace::Last { in_folder: true } => tr("Last in Folder").into(),
+            RailPlace::Last { .. } => tr("Last in List").into(),
+        };
+        let row = MenuRow {
+            disabled: !step.able,
             ..MenuRow::plain(
-                MenuAct::Place(MenuChoice::FolderSettings),
-                tr("Folder settings"),
+                MenuAct::MoveServer {
+                    target: step.target,
+                    before: step.before,
+                },
+                label,
             )
-        });
+        };
+        match step.to {
+            RailPlace::NoFolder | RailPlace::Folder(_) => folders.push(row),
+            RailPlace::First { .. } | RailPlace::Last { .. } => rows.push(row),
+        }
     }
-    if !crate::sidebar::tree::folders_shown(app).is_empty() {
-        rows.push(MenuRow {
-            icon: Some(Icon::ChevronUp),
-            separated: rows.is_empty(),
-            ..MenuRow::plain(MenuAct::CloseFolders, tr("Close all folders"))
-        });
+    if !folders.is_empty() {
+        if let Some(first) = rows.first_mut() {
+            first.separated = true;
+        }
+        rows.insert(
+            0,
+            MenuRow {
+                side: folders,
+                ..MenuRow::plain(MenuAct::OpenSide, tr("Folder"))
+            },
+        );
+    }
+    rows
+}
+
+/// What a server's Copy Server Info copies: its id, and the addresses of its
+/// pictures.
+fn server_info(core: &yapfast_core::application::Application, id: &str) -> Vec<MenuRow> {
+    let server = core.state.servers.iter().find(|server| server.id == id);
+    let picture = |address: Option<&String>, label| {
+        let address = address.filter(|address| !address.is_empty())?;
+        let address = address
+            .rsplit_once("?size=")
+            .map_or_else(|| address.clone(), |(base, _)| format!("{base}?size=1024"));
+        Some(MenuRow::new(MenuAct::CopyTextLink, label, Icon::Link).key(address))
+    };
+    let mut rows = vec![MenuRow::new(
+        MenuAct::Place(MenuChoice::CopyId),
+        tr("Copy Server ID"),
+        Icon::Id,
+    )];
+    if let Some(server) = server {
+        rows.extend(picture(
+            server.icon.as_ref(),
+            tr("Copy Server Icon Image Link"),
+        ));
+        rows.extend(picture(
+            server.banner.as_ref(),
+            tr("Copy Server Banner Image Link"),
+        ));
     }
     rows
 }
@@ -962,7 +1338,7 @@ fn server_choices(
                 .map(|until| muted_until(until / 1000, twelve).into()),
             ..MenuRow::plain(
                 MenuAct::NotifyServer(NotificationChange::Mute(Muting::Off)),
-                tr("Unmute server"),
+                tr("Unmute Server"),
             )
         }]
     } else {
@@ -990,23 +1366,7 @@ fn server_choices(
             )
         });
     }
-    rows.push(MenuRow {
-        separated: true,
-        check: Check::Box(known.suppress_everyone),
-        ..MenuRow::plain(
-            MenuAct::NotifyServer(NotificationChange::SuppressEveryone(
-                !known.suppress_everyone,
-            )),
-            tr("Suppress @everyone and @here"),
-        )
-    });
-    rows.push(MenuRow {
-        check: Check::Box(known.suppress_roles),
-        ..MenuRow::plain(
-            MenuAct::NotifyServer(NotificationChange::SuppressRoles(!known.suppress_roles)),
-            tr("Suppress all role @mentions"),
-        )
-    });
+    rows.extend(server_switches(&[*known], MenuAct::NotifyServer));
     rows.into_iter()
         .map(|row| row.key(server.to_owned()))
         .collect()
@@ -1015,7 +1375,7 @@ fn server_choices(
 /// What a level is called, as Discord's client words it.
 fn level_name(level: NotifyLevel) -> &'static str {
     match level {
-        NotifyLevel::All => tr("All messages"),
+        NotifyLevel::All => tr("All Messages"),
         NotifyLevel::Mentions => tr("Only @mentions"),
         NotifyLevel::Nothing => tr("Nothing"),
     }
@@ -1028,12 +1388,12 @@ pub fn mute_times(act: fn(Muting) -> MenuAct) -> Vec<MenuRow> {
         .into_iter()
         .map(|muting| {
             let label: String = match muting {
-                Muting::Minutes(15) => tr("For 15 minutes").into(),
-                Muting::Minutes(60) => tr("For 1 hour").into(),
+                Muting::Minutes(15) => tr("For 15 Minutes").into(),
+                Muting::Minutes(60) => tr("For 1 Hour").into(),
                 Muting::Minutes(minutes) if minutes % 60 == 0 => {
-                    i18n::fill(tr("For {} hours"), &[&(minutes / 60)])
+                    i18n::fill(tr("For {} Hours"), &[&(minutes / 60)])
                 }
-                Muting::Minutes(minutes) => i18n::fill(tr("For {} minutes"), &[&minutes]),
+                Muting::Minutes(minutes) => i18n::fill(tr("For {} Minutes"), &[&minutes]),
                 Muting::Always | Muting::Off => tr("Until I turn it back on").into(),
             };
             MenuRow::plain(act(muting), label)
@@ -1059,85 +1419,13 @@ pub fn until(seconds: u64, twelve_hour: bool) -> String {
     }
 }
 
-/// Which group a choice is in, for the lines drawn between them: what it
-/// does; how this account stands with someone; notifications; copying and
-/// the channel list; roles; moderation; a channel's management; deleting
-/// or leaving.
-pub fn group_of(choice: MenuChoice) -> u8 {
-    match choice {
-        MenuChoice::InviteToServer
-        | MenuChoice::AddFriend
-        | MenuChoice::AcceptFriend
-        | MenuChoice::CancelFriendRequest
-        | MenuChoice::Unfriend
-        | MenuChoice::Ignore
-        | MenuChoice::Unignore
-        | MenuChoice::Block
-        | MenuChoice::Unblock => 1,
-        MenuChoice::Mute
-        | MenuChoice::Unmute
-        | MenuChoice::ChannelMute
-        | MenuChoice::ChannelNotifications
-        | MenuChoice::MuteServer
-        | MenuChoice::UnmuteServer
-        | MenuChoice::ServerNotifications
-        | MenuChoice::ServerPrivacy
-        | MenuChoice::MuteFolder
-        | MenuChoice::UnmuteFolder
-        | MenuChoice::FolderNotifications
-        | MenuChoice::ShowAllChannels
-        | MenuChoice::HideMuted => 2,
-        MenuChoice::CopyLink
-        | MenuChoice::CopyId
-        | MenuChoice::JoinThread
-        | MenuChoice::LeaveThread
-        | MenuChoice::Invite
-        | MenuChoice::PinChannel
-        | MenuChoice::UnpinChannel
-        | MenuChoice::AddToChannelList
-        | MenuChoice::RemoveFromChannelList
-        | MenuChoice::UnfollowCategory => 3,
-        MenuChoice::ServerNickname | MenuChoice::Roles | MenuChoice::MoveTo => 4,
-        MenuChoice::Apps => 10,
-        MenuChoice::LocalMute
-        | MenuChoice::StreamMute
-        | MenuChoice::SoundboardMute
-        | MenuChoice::DisableVideo
-        | MenuChoice::SelfMute
-        | MenuChoice::SelfDeafen => 8,
-        MenuChoice::ServerMute
-        | MenuChoice::ServerDeafen
-        | MenuChoice::Disconnect
-        | MenuChoice::Timeout
-        | MenuChoice::RemoveTimeout
-        | MenuChoice::Kick
-        | MenuChoice::Ban => 5,
-        MenuChoice::TransferOwnership
-        | MenuChoice::RemoveFromGroup
-        | MenuChoice::TransferGroupOwnership => 9,
-        MenuChoice::ServerSettings
-        | MenuChoice::EditServerProfile
-        | MenuChoice::CreateChannel
-        | MenuChoice::CreateCategory
-        | MenuChoice::EditChannel
-        | MenuChoice::DuplicateChannel
-        | MenuChoice::EditGroup
-        | MenuChoice::FolderSettings => 6,
-        MenuChoice::DeleteChannel | MenuChoice::LeaveServer | MenuChoice::LeaveGroup => 7,
-        // A group of its own, as in Discord's menus.
-        MenuChoice::AddFavorite | MenuChoice::RemoveFavorite => 11,
-        // Above the rest, as in Discord's server dropdown.
-        MenuChoice::ServerBoost => 12,
-        _ => 0,
-    }
-}
-
 /// A choice's icon, in every menu that offers it.
 pub fn icon(choice: MenuChoice) -> Icon {
     use MenuChoice as C;
     match choice {
         C::AddFavorite | C::RemoveFavorite => Icon::Star,
         C::MarkRead => Icon::Check,
+        C::MarkUnread => Icon::MessageCircle,
         C::JoinVoice | C::Call => Icon::Phone,
         C::OpenChat => Icon::ForumPost,
         C::Profile => Icon::User,
@@ -1168,12 +1456,15 @@ pub fn icon(choice: MenuChoice) -> Icon {
         | C::UnmuteFolder
         | C::FolderNotifications => Icon::Bell,
         C::CopyLink => Icon::Copy,
-        C::CopyId => Icon::Id,
+        C::CopyId | C::CopyUserId => Icon::Id,
+        C::MoveChannel | C::MoveServer => Icon::Forward,
+        C::CollapseCategory | C::CollapseCategories | C::CloseFolders => Icon::ChevronUp,
+        C::FolderServers => Icon::Folder,
         C::Mention => Icon::AtSign,
         C::ServerNickname | C::EditChannel | C::EditServerProfile | C::EditGroup => Icon::Pencil,
         C::Roles | C::ServerPrivacy => Icon::Shield,
         C::Timeout | C::RemoveTimeout => Icon::Clock,
-        C::Kick | C::RemoveFromGroup => Icon::UserX,
+        C::Kick | C::RemoveFromGroup | C::RemoveFromThread => Icon::UserX,
         C::Ban => Icon::Gavel,
         C::TransferOwnership | C::TransferGroupOwnership => Icon::Crown,
         C::LocalMute | C::SelfMute | C::ServerMute => Icon::MicOff,
@@ -1188,6 +1479,10 @@ pub fn icon(choice: MenuChoice) -> Icon {
         C::DuplicateChannel => Icon::CopyPlus,
         C::DeleteChannel => Icon::Trash,
         C::JoinThread | C::CloseThread | C::ReopenThread => Icon::Thread,
+        C::LockThread | C::UnlockThread => Icon::Lock,
+        C::ThreadInvitable => Icon::UserPlus,
+        C::PinPost => Icon::Pin,
+        C::UnpinPost => Icon::PinOff,
         C::EditThread | C::EditThreadTags => Icon::Pencil,
         C::ExpandThread => Icon::Maximize,
         C::SearchThread => Icon::Search,
@@ -1198,38 +1493,44 @@ pub fn icon(choice: MenuChoice) -> Icon {
 /// What a menu row says for a choice.
 pub fn label(choice: MenuChoice) -> &'static str {
     match choice {
-        MenuChoice::MarkRead => tr("Mark as read"),
+        MenuChoice::MarkRead => tr("Mark As Read"),
+        MenuChoice::MarkUnread => tr("Mark Unread"),
         MenuChoice::JoinVoice => tr("Join voice"),
-        MenuChoice::OpenChat => tr("Open chat"),
+        MenuChoice::OpenChat => tr("Open Chat"),
         MenuChoice::Profile => tr("Profile"),
         MenuChoice::Message => tr("Message"),
-        MenuChoice::AddFriend => tr("Add friend"),
-        MenuChoice::AcceptFriend => tr("Accept friend request"),
-        MenuChoice::CancelFriendRequest => tr("Cancel friend request"),
+        MenuChoice::AddFriend => tr("Add Friend"),
+        MenuChoice::AcceptFriend => tr("Accept Friend Request"),
+        MenuChoice::CancelFriendRequest => tr("Cancel Friend Request"),
         MenuChoice::Pin => tr("Pin"),
         MenuChoice::Unpin => tr("Unpin"),
-        MenuChoice::Call => tr("Start call"),
-        MenuChoice::AddNote => tr("Add note"),
-        MenuChoice::AddNickname => tr("Add friend nickname"),
-        MenuChoice::EditNickname => tr("Change friend nickname"),
+        MenuChoice::Call => tr("Start a Call"),
+        MenuChoice::AddNote => tr("Add Note"),
+        MenuChoice::AddNickname => tr("Add Friend Nickname"),
+        MenuChoice::EditNickname => tr("Change Friend Nickname"),
         MenuChoice::AddLocalNickname => tr("Add nickname"),
         MenuChoice::EditLocalNickname => tr("Change local nickname"),
         MenuChoice::CloseDm => tr("Close DM"),
-        MenuChoice::LeaveGroup => tr("Leave group"),
-        MenuChoice::EditGroup => tr("Edit group"),
-        MenuChoice::InviteToServer => tr("Invite to server"),
+        MenuChoice::LeaveGroup => tr("Leave Group"),
+        MenuChoice::EditGroup => tr("Edit Group"),
+        MenuChoice::InviteToServer => tr("Invite to Server"),
         MenuChoice::Apps => tr("Apps"),
-        MenuChoice::Unfriend => tr("Remove friend"),
+        MenuChoice::Unfriend => tr("Remove Friend"),
         MenuChoice::Ignore => tr("Ignore"),
-        MenuChoice::Unignore => tr("Stop ignoring"),
+        MenuChoice::Unignore => tr("Unignore"),
         MenuChoice::Block => tr("Block"),
         MenuChoice::Unblock => tr("Unblock"),
         MenuChoice::Mute => tr("Mute"),
         MenuChoice::Unmute => tr("Unmute"),
-        MenuChoice::CopyLink => tr("Copy link"),
-        MenuChoice::CopyId => tr("Copy ID"),
+        MenuChoice::CopyLink => tr("Copy Link"),
+        MenuChoice::CopyId | MenuChoice::CopyUserId => tr("Copy User ID"),
+        MenuChoice::MoveChannel | MenuChoice::MoveServer => tr("Move to..."),
+        MenuChoice::CollapseCategory => tr("Collapse Category"),
+        MenuChoice::CollapseCategories => tr("Collapse All Categories"),
+        MenuChoice::CloseFolders => tr("Close All Folders"),
+        MenuChoice::FolderServers => tr("Servers"),
         MenuChoice::Mention => tr("Mention"),
-        MenuChoice::ServerNickname => tr("Change nickname"),
+        MenuChoice::ServerNickname => tr("Change Nickname"),
         MenuChoice::Roles => tr("Roles"),
         MenuChoice::RemoveTimeout => tr("Remove timeout"),
         MenuChoice::Timeout => tr("Time out"),
@@ -1237,6 +1538,7 @@ pub fn label(choice: MenuChoice) -> &'static str {
         MenuChoice::Ban => tr("Ban"),
         MenuChoice::TransferOwnership => tr("Transfer Ownership"),
         MenuChoice::RemoveFromGroup => tr("Remove From Group"),
+        MenuChoice::RemoveFromThread => tr("Remove from Thread"),
         MenuChoice::TransferGroupOwnership => tr("Make Group Owner"),
         MenuChoice::LocalMute | MenuChoice::SelfMute => tr("Mute"),
         MenuChoice::StreamMute => tr("Mute Stream"),
@@ -1244,47 +1546,52 @@ pub fn label(choice: MenuChoice) -> &'static str {
         MenuChoice::DisableVideo => tr("Disable Video"),
         MenuChoice::SelfDeafen => tr("Deafen"),
         MenuChoice::MoveTo => tr("Move to"),
-        MenuChoice::ServerMute => tr("Server mute"),
-        MenuChoice::ServerDeafen => tr("Server deafen"),
+        MenuChoice::ServerMute => tr("Server Mute"),
+        MenuChoice::ServerDeafen => tr("Server Deafen"),
         MenuChoice::Disconnect => tr("Disconnect"),
         MenuChoice::ChannelMute => tr("Mute"),
-        MenuChoice::ChannelNotifications => tr("Notification settings"),
-        MenuChoice::MuteServer => tr("Mute server"),
-        MenuChoice::UnmuteServer => tr("Unmute server"),
+        MenuChoice::ChannelNotifications => tr("Notification Settings"),
+        MenuChoice::MuteServer => tr("Mute Server"),
+        MenuChoice::UnmuteServer => tr("Unmute Server"),
         MenuChoice::ServerNotifications | MenuChoice::FolderNotifications => {
-            tr("Notification settings")
+            tr("Notification Settings")
         }
-        MenuChoice::ServerPrivacy => tr("Privacy settings"),
+        MenuChoice::ServerPrivacy => tr("Privacy Settings"),
         MenuChoice::MuteFolder => tr("Mute folder"),
         MenuChoice::UnmuteFolder => tr("Unmute folder"),
-        MenuChoice::FolderSettings => tr("Folder settings"),
-        MenuChoice::ShowAllChannels => tr("Show all channels"),
-        MenuChoice::HideMuted => tr("Hide muted channels"),
-        MenuChoice::Invite => tr("Invite to channel"),
+        MenuChoice::FolderSettings => tr("Folder Settings"),
+        MenuChoice::ShowAllChannels => tr("Show All Channels"),
+        MenuChoice::HideMuted => tr("Hide Muted Channels"),
+        MenuChoice::Invite => tr("Invite to Channel"),
         MenuChoice::AddFavorite => tr("Add to Favorites"),
         MenuChoice::RemoveFavorite => tr("Remove from Favorites"),
-        MenuChoice::PinChannel => tr("Pin channel to top"),
-        MenuChoice::UnpinChannel => tr("Unpin channel"),
-        MenuChoice::AddToChannelList => tr("Add to channel list"),
-        MenuChoice::RemoveFromChannelList => tr("Remove from channel list"),
-        MenuChoice::UnfollowCategory => tr("Unfollow channel category"),
-        MenuChoice::CreateChannel => tr("Create text channel"),
-        MenuChoice::CreateCategory => tr("Create category"),
-        MenuChoice::EditChannel => tr("Edit channel"),
-        MenuChoice::DuplicateChannel => tr("Duplicate channel"),
-        MenuChoice::DeleteChannel => tr("Delete channel"),
-        MenuChoice::LeaveServer => tr("Leave server"),
-        MenuChoice::JoinThread => tr("Join thread"),
-        MenuChoice::LeaveThread => tr("Leave thread"),
-        MenuChoice::EditThread => tr("Edit thread"),
-        MenuChoice::EditThreadTags => tr("Edit tags"),
-        MenuChoice::CloseThread => tr("Close thread"),
-        MenuChoice::ReopenThread => tr("Reopen thread"),
+        MenuChoice::PinChannel => tr("Pin Channel to Top"),
+        MenuChoice::UnpinChannel => tr("Unpin Channel"),
+        MenuChoice::AddToChannelList => tr("Add to Channel List"),
+        MenuChoice::RemoveFromChannelList => tr("Remove from Channel List"),
+        MenuChoice::UnfollowCategory => tr("Unfollow Channel Category"),
+        MenuChoice::CreateChannel => tr("Create Text Channel"),
+        MenuChoice::CreateCategory => tr("Create Category"),
+        MenuChoice::EditChannel => tr("Edit Channel"),
+        MenuChoice::DuplicateChannel => tr("Duplicate Channel"),
+        MenuChoice::DeleteChannel => tr("Delete Channel"),
+        MenuChoice::LeaveServer => tr("Leave Server"),
+        MenuChoice::JoinThread => tr("Join Thread"),
+        MenuChoice::LeaveThread => tr("Leave Thread"),
+        MenuChoice::EditThread => tr("Edit Thread"),
+        MenuChoice::EditThreadTags => tr("Edit Tags"),
+        MenuChoice::CloseThread => tr("Close Thread"),
+        MenuChoice::ReopenThread => tr("Open Thread"),
+        MenuChoice::LockThread => tr("Lock Thread"),
+        MenuChoice::UnlockThread => tr("Unlock Thread"),
+        MenuChoice::ThreadInvitable => tr("Anyone can invite"),
+        MenuChoice::PinPost => tr("Pin Post"),
+        MenuChoice::UnpinPost => tr("Unpin Post"),
         MenuChoice::ExpandThread => tr("Open in full view"),
         MenuChoice::SearchThread => tr("Search"),
         MenuChoice::ThreadPins => tr("Pins"),
-        MenuChoice::EditServerProfile => tr("Edit server profile"),
-        MenuChoice::ServerSettings => tr("Server settings"),
+        MenuChoice::EditServerProfile => tr("Edit Per-server Profile"),
+        MenuChoice::ServerSettings => tr("Server Settings"),
         MenuChoice::ServerBoost => tr("Server Boost"),
     }
 }

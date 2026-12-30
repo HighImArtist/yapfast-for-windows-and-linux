@@ -437,7 +437,7 @@ fn a_pictures_menu_in_the_thread_beside_opens_with_its_messages_rows() {
     let menu = app.win.menu.as_ref().expect("a menu");
     assert_eq!(menu.item.as_deref(), Some("t0"));
     assert!(
-        menu.rows.iter().any(|row| row.label == "Copy Link"),
+        menu.rows.iter().any(|row| row.label == "Copy Media Link"),
         "with the picture's rows"
     );
 }
@@ -523,7 +523,7 @@ fn a_forum_posts_more_menu_opens_the_tag_editor() {
         iced::Point::new(400.0, 60.0),
     );
     interact(&mut app, |ui| {
-        ui.click("Edit tags").expect("edit tags");
+        ui.click("Edit Tags").expect("edit tags");
     });
     assert!(shows(&app, "Suggestion"));
     interact(&mut app, |ui| {

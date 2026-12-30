@@ -912,7 +912,7 @@ enum Request {
     },
     MarkUnread {
         channel: String,
-        last: u64,
+        last: Option<u64>,
         mentions: MentionKinds,
         sync: bool,
     },
@@ -1521,10 +1521,17 @@ impl Discord {
         });
     }
 
-    /// Marks a channel unread in Yapfast after the message `last`, with
-    /// `mentions` of those after it calling on this account, and on Discord
-    /// too with `sync`, as Mark Unread in Discord's client does.
-    pub fn mark_unread(&self, channel: &str, last: u64, mentions: MentionKinds, sync: bool) {
+    /// Marks a channel unread in Yapfast after the message `last`, or its
+    /// newest message alone without one, with `mentions` of those after it
+    /// calling on this account, and on Discord too with `sync`, as Mark
+    /// Unread in Discord's client does.
+    pub fn mark_unread(
+        &self,
+        channel: &str,
+        last: Option<u64>,
+        mentions: MentionKinds,
+        sync: bool,
+    ) {
         let _ = self.requests.send(Request::MarkUnread {
             channel: channel.into(),
             last,
@@ -3365,6 +3372,17 @@ impl Discord {
         self.api.remove_reaction(channel, id, emoji, user).await
     }
 
+    /// Removes everyone's reactions, as a moderator, or only those with
+    /// `emoji`, in the API's form.
+    pub async fn clear_reactions(
+        &self,
+        channel: &str,
+        id: &str,
+        emoji: Option<&str>,
+    ) -> Result<()> {
+        self.api.clear_reactions(channel, id, emoji).await
+    }
+
     /// Adds or removes this account's reaction; `emoji` is in the API's form.
     pub async fn react(&self, channel: &str, id: &str, emoji: &str, add: bool) -> Result<()> {
         self.api.react(channel, id, emoji, add).await
@@ -4260,6 +4278,31 @@ impl Discord {
             .context("This event is not in that server.")
     }
 
+    /// Starts, ends or cancels a server's scheduled event; see
+    /// [`Api::change_scheduled_event`].
+    pub async fn change_event(
+        &self,
+        guild: &str,
+        event: &str,
+        change: scheduled_event::Change,
+    ) -> Result<()> {
+        self.api.change_scheduled_event(guild, event, change).await
+    }
+
+    /// Starts a scheduled event in a stage channel; see
+    /// [`Api::start_stage_event`].
+    pub async fn start_stage_event(
+        &self,
+        channel: &str,
+        event: &str,
+        topic: &str,
+        everyone: bool,
+    ) -> Result<()> {
+        self.api
+            .start_stage_event(channel, event, topic, everyone)
+            .await
+    }
+
     /// Marks this account interested in a server's scheduled event, or
     /// no longer interested in it.
     pub async fn set_event_interest(
@@ -4994,6 +5037,11 @@ impl Discord {
     /// client.
     pub async fn join_thread(&self, thread: &str, join: bool, location: &str) -> Result<()> {
         self.api.thread_member(thread, join, location).await
+    }
+
+    /// Takes someone else out of a thread.
+    pub async fn remove_from_thread(&self, thread: &str, user: &str) -> Result<()> {
+        self.api.remove_thread_member(thread, user).await
     }
 
     /// Leaves a server this account doesn't own. Snapshots drop it once its

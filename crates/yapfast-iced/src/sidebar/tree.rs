@@ -253,6 +253,43 @@ pub fn follow_place(app: &mut App) {
     }
 }
 
+/// Whether a Discord category, by its room id, is folded up.
+pub fn category_folded(app: &App, category: &str) -> bool {
+    app.client
+        .app
+        .server_of(category)
+        .and_then(|server| app.layout.collapsed.get(&server))
+        .is_some_and(|folded| folded.contains(category))
+}
+
+/// Folds a Discord category up, or down again, from its menu; or with
+/// `every`, folds up all of its server's, as Discord's Collapse All
+/// Categories does.
+pub fn fold_categories(app: &mut App, category: &str, every: bool) -> Task<Message> {
+    let core = &app.client.app;
+    let Some(server) = core.server_of(category) else {
+        return Task::none();
+    };
+    let all: Vec<String> = core
+        .categories(&server)
+        .into_iter()
+        .map(|category| category.id)
+        .collect();
+    app.lists_shown = None;
+    let folded = app.layout.collapsed.entry(server.clone()).or_default();
+    if every {
+        folded.extend(all);
+    } else if !folded.remove(category) {
+        folded.insert(category.to_owned());
+    }
+    if folded.is_empty() {
+        app.layout.collapsed.remove(&server);
+    }
+    crate::layout::store(app.client.root(), "collapsed", &app.layout.collapsed);
+    app.report_folds();
+    app.sync()
+}
+
 /// What the category a room is listed under folds by, as the sidebar's
 /// rows have it; a thread's is its channel's.
 fn fold_of(app: &App, room: &str) -> Option<String> {

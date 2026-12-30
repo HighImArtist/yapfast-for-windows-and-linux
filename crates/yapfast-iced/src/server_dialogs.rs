@@ -1154,7 +1154,7 @@ impl<'a> View<'a> {
         let room = match &asked.ask {
             ChannelAsk::EditThread(room)
             | ChannelAsk::EditThreadTags(room)
-            | ChannelAsk::ArchiveThread { room, .. }
+            | ChannelAsk::PinPost { room, .. }
             | ChannelAsk::Delete(room) => Some(room.as_str()),
             _ => None,
         };
@@ -1203,18 +1203,11 @@ impl<'a> View<'a> {
                 String::new(),
                 tr("Save").to_owned(),
             ),
-            ChannelAsk::ArchiveThread { archived, .. } => {
-                let verb = if *archived {
-                    tr("Close {}")
-                } else {
-                    tr("Reopen {}")
-                };
-                (
-                    i18n::fill(verb, &[&thing]),
-                    asked.name.clone(),
-                    i18n::fill(verb, &[&thing]),
-                )
-            }
+            ChannelAsk::PinPost { .. } => (
+                tr("Pin this post?").to_owned(),
+                tr("Another post is pinned already. Pinning this one unpins it.").to_owned(),
+                tr("Pin Post").to_owned(),
+            ),
             ChannelAsk::Delete(_) => (
                 i18n::fill(tr("Delete {}"), &[&thing]),
                 i18n::fill(

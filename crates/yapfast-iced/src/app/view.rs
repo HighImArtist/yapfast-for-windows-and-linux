@@ -1034,8 +1034,7 @@ impl App {
         ) {
             layers = layers.push(self.popup(L(Layer::Leaving), leaving));
         }
-        if let Some(asking) = crate::dialogs::suppress_view(self.suppressing.as_deref(), self.ctx())
-        {
+        if let Some(asking) = crate::dialogs::suppress_view(self.suppressing.as_ref(), self.ctx()) {
             layers = layers.push(self.popup(L(Layer::Suppress), asking));
         }
         if let Some(drop) = crate::uploads::drop_view(self.ctx()) {

@@ -808,6 +808,24 @@ impl Picker {
         }
     }
 
+    /// What an emoji's own menu is about.
+    pub(crate) fn emoji_tile(&self, index: usize) -> Option<super::TileItem> {
+        let tab = self.emoji.as_ref()?;
+        let Item::Cell { face, favorite, .. } = &tab.grid.tiles.get(index)?.item else {
+            return None;
+        };
+        let (id, picture) = match face {
+            Face::Unicode(emoji) => ((*emoji).to_owned(), None),
+            Face::Custom(emoji) => (emoji.id.clone(), Some(emoji.picture.clone())),
+        };
+        Some(super::TileItem {
+            id,
+            name: names::discord_name(&face.key()),
+            picture,
+            favorite: *favorite,
+        })
+    }
+
     /// The star keeps the emoji among the Discord account's favourites, or
     /// lets it go.
     pub(super) fn emoji_star(&self, index: usize, cx: &mut Cx<'_>) {
@@ -955,6 +973,7 @@ impl<'a> View<'a> {
                         ));
                     }
                     mouse_area(layers)
+                        .on_right_press(Message::Picker(Event::Menu(index)))
                         .on_enter(Message::Picker(Event::Hover(index)))
                         .on_exit(Message::Picker(Event::Left(index)))
                         .into()

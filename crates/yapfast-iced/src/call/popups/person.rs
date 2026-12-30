@@ -13,14 +13,15 @@ use crate::{
     app::{App, Message, NOBODY},
     call::{Focus, popout},
     controls::Check,
+    menu_order::{FOCUS, OWN, STAGE, VOLUME},
     menus::{Menu, MenuAct, MenuRow},
     pictures::Icon,
 };
 
 fn volume_row(kind: Kind, person: &str) -> MenuRow {
     let label = match kind {
-        Kind::Voice => tr("User volume"),
-        Kind::Stream => tr("Stream volume"),
+        Kind::Voice => tr("User Volume"),
+        Kind::Stream => tr("Stream Volume"),
     };
     let value = volume::to_slider(volume::get(kind, person)).round() as u32;
     MenuRow::plain(MenuAct::Volume(kind, value), label)
@@ -67,9 +68,14 @@ pub(in crate::call) fn person_volume(app: &mut App, kind: Kind, value: u32, done
     }
 }
 
-/// A right click on a stage tile, its pop-out, or a participant in a list.
-/// Stream tiles lead with playback. Participant menus keep call controls
-/// together and leave account and relationship actions to the full menu.
+/// A right click on a stage tile, its pop-out, or a participant in a list,
+/// or a tile's own More Options button, whose menu is `short`: this call's
+/// controls, with the rest under a More Options of its own. Discord's rows
+/// in its order, with Yapfast's own under them.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one menu, by where it was opened and on what"
+)]
 pub(in crate::call) fn open_voice_menu(
     app: &mut App,
     window: Option<(iced::window::Id, iced::Size)>,
@@ -77,6 +83,7 @@ pub(in crate::call) fn open_voice_menu(
     room: String,
     user: String,
     at: Point,
+    short: bool,
 ) -> Task<Message> {
     use MenuChoice as C;
     let core = &app.client.app;
@@ -86,6 +93,7 @@ pub(in crate::call) fn open_voice_menu(
         .participants
         .iter()
         .find(|p| p.person == user || p.id == user);
+    let participant = in_call.map(|p| p.id.clone());
     let person = in_call.map_or(user, |p| p.person.clone());
     let listed = core.voice_person(&room, &person);
     let local = in_call.is_some_and(|p| p.local) || state.discord_user.as_ref() == Some(&person);
@@ -95,6 +103,10 @@ pub(in crate::call) fn open_voice_menu(
     let stream = matches!(target, Some(Focus::Stream(_) | Focus::OwnScreen));
     let watching = in_call.is_some_and(|p| voice.watching.iter().any(|w| w.user == p.id));
     let live = in_call.map_or_else(|| listed.is_some_and(|p| p.streaming), |p| p.streaming);
+    let name = listed
+        .map(|p| p.name.clone())
+        .or_else(|| in_call.map(|p| p.user.clone()))
+        .unwrap_or_default();
 
     let choice_row = |choice| {
         let ticked = match choice {
@@ -111,10 +123,10 @@ pub(in crate::call) fn open_voice_menu(
         let mut row = MenuRow {
             danger: crate::person_menu::danger(choice),
             check: ticked.map_or(Check::None, Check::Box),
-            ..MenuRow::new(
+            icon: Some(crate::place_menus::icon(choice)),
+            ..MenuRow::plain(
                 MenuAct::Person(choice),
-                crate::place_menus::label(choice),
-                crate::place_menus::icon(choice),
+                crate::person_menu::named(choice, &name),
             )
         };
         if choice == C::MoveTo {
@@ -129,111 +141,231 @@ pub(in crate::call) fn open_voice_menu(
         }
         row
     };
-
-    let mut rows = Vec::new();
+    if !stream && !short {
+        // Everything someone's menu has elsewhere, and the call's own.
+        let mut rows = Vec::new();
+        if local {
+            if tile.is_some() {
+                rows.push((STAGE, non_video_row(app)));
+                rows.push((STAGE, own_camera_row(app)));
+            }
+        } else {
+            rows.push((VOLUME, volume_row(Kind::Voice, &person)));
+            if live {
+                rows.push((OWN, volume_row(Kind::Stream, &person)));
+                if watching {
+                    rows.push((OWN, choice_row(C::StreamMute)));
+                }
+            }
+            if tile.is_some() {
+                rows.push((STAGE, non_video_row(app)));
+            }
+        }
+        if let Some(tile) = &tile {
+            rows.insert(
+                0,
+                (
+                    STAGE,
+                    MenuRow::new(
+                        MenuAct::PopOut,
+                        popout::pop_out_label(app, tile),
+                        Icon::Link,
+                    )
+                    .key(popout::key(tile)),
+                ),
+            );
+            // Someone who shows a picture can take the whole stage.
+            let filmed = participant.as_ref().is_some_and(|id| {
+                voice
+                    .participants
+                    .iter()
+                    .any(|p| p.id == *id && crate::call::stage::camera_shown(app, p))
+            });
+            if filmed && state.selected.as_deref() == Some(room.as_str()) {
+                let large = app.call.focus.as_ref() == Some(tile);
+                let label = if large {
+                    tr("Unfocus This Person")
+                } else {
+                    tr("Focus This Person")
+                };
+                rows.push((
+                    FOCUS,
+                    MenuRow::new(MenuAct::FocusTile, label, Icon::Maximize).key(popout::key(tile)),
+                ));
+            }
+        }
+        let call = crate::person_menu::Call {
+            room,
+            rows,
+            window,
+            tile: tile.is_some() || window.is_some(),
+        };
+        return crate::person_menu::open_menu(
+            app,
+            &person,
+            at,
+            crate::person_menu::CONTEXT_MENU,
+            Some(call),
+        );
+    }
     let choices = if stream {
         Vec::new()
     } else {
         core.voice_person_choices(&room, &person)
     };
+    let offered = |of: &[C]| -> Vec<MenuRow> {
+        of.iter()
+            .filter(|choice| choices.contains(choice))
+            .map(|&choice| choice_row(choice))
+            .collect()
+    };
+    let named_row = |choice, label: &'static str| MenuRow {
+        label: label.into(),
+        ..choice_row(choice)
+    };
+
+    let mut groups: Vec<Vec<MenuRow>> = Vec::new();
+    // Yapfast's own, under Discord's.
+    let mut own = Vec::new();
     match target {
         Some(Focus::OwnScreen) => {
-            rows.push(MenuRow {
-                check: Check::Box(!app.call.hide_own_screen),
-                ..MenuRow::plain(MenuAct::ToggleOwnScreen, tr("Show My Screen Share"))
-            });
-            rows.push(MenuRow::new(
-                MenuAct::StopSharing,
-                "Stop sharing",
-                Icon::ScreenShareOff,
-            ));
+            groups.push(vec![MenuRow {
+                danger: true,
+                ..MenuRow::new(
+                    MenuAct::StopSharing,
+                    tr("Stop Streaming"),
+                    Icon::ScreenShareOff,
+                )
+            }]);
             let submenu = super::share::live_quality_rows(voice);
             if !submenu.is_empty() {
-                rows.push(MenuRow {
+                groups.push(vec![MenuRow {
                     submenu,
-                    ..MenuRow::plain(MenuAct::Event, "Stream Quality")
-                });
+                    ..MenuRow::plain(MenuAct::Event, tr("Stream Quality"))
+                }]);
             }
         }
         Some(Focus::Stream(id)) => {
             let action = if watching {
-                MenuRow::new(MenuAct::StopWatching, "Stop watching", Icon::EyeOff)
+                MenuRow::new(MenuAct::StopWatching, tr("Stop Watching"), Icon::EyeOff)
             } else {
                 MenuRow::new(
                     MenuAct::WatchStream {
                         alongside: window.is_some(),
                     },
-                    "Watch stream",
+                    tr("Watch Stream"),
                     Icon::Eye,
                 )
             };
-            rows.push(action.key(id));
+            let mut first = vec![action.key(id)];
+            if watching {
+                first.push(named_row(C::StreamMute, tr("Mute")));
+            }
+            groups.push(first);
+            groups.push(vec![volume_row(Kind::Stream, &person)]);
+            // Their stream can take their only tile, so their voice stays
+            // within reach of it.
+            own.push(volume_row(Kind::Voice, &person));
+            own.push(named_row(C::LocalMute, tr("Mute Voice")));
         }
         _ => {
-            for &choice in &choices {
-                if matches!(choice, C::Profile | C::Message) {
-                    rows.push(choice_row(choice));
+            let mut about = offered(&[C::Profile, C::Message]);
+            for row in &mut about {
+                if row.act == MenuAct::Person(C::Profile) {
+                    row.label = tr("View Profile").into();
                 }
             }
+            groups.push(about);
+            let mut call = Vec::new();
+            if local {
+                call = offered(&[C::SelfMute, C::SelfDeafen]);
+                if in_call.is_some() {
+                    call.push(own_camera_row(app));
+                    if !voice.cameras.is_empty()
+                        && voice.camera_phase == yapfast_core::voice::CameraPhase::Off
+                    {
+                        call.push(MenuRow::new(
+                            MenuAct::PreviewCamera,
+                            tr("Preview Camera"),
+                            Icon::Eye,
+                        ));
+                    }
+                    call.push(MenuRow::new(
+                        MenuAct::VoiceSettings,
+                        tr("Voice & Video Settings"),
+                        Icon::Settings,
+                    ));
+                }
+            } else {
+                call.push(volume_row(Kind::Voice, &person));
+                call.push(choice_row(C::LocalMute));
+                call.extend(offered(&[C::SoundboardMute, C::DisableVideo]));
+                if live {
+                    own.push(volume_row(Kind::Stream, &person));
+                    if watching {
+                        own.push(choice_row(C::StreamMute));
+                    }
+                }
+            }
+            groups.push(call);
+            let id = if app.layout.developer_mode {
+                offered(&[C::CopyId])
+            } else {
+                Vec::new()
+            };
+            if local {
+                groups.push(id);
+            } else {
+                let more = grouped(vec![
+                    offered(&[C::Ignore, C::Unignore, C::Block, C::Unblock]),
+                    offered(&[
+                        C::ServerMute,
+                        C::ServerDeafen,
+                        C::Disconnect,
+                        C::Timeout,
+                        C::RemoveTimeout,
+                        C::Kick,
+                        C::Ban,
+                    ]),
+                    id,
+                ]);
+                if !more.is_empty() {
+                    groups.push(vec![MenuRow {
+                        submenu: more,
+                        ..MenuRow::new(MenuAct::OpenSide, tr("More Options"), Icon::Ellipsis)
+                    }]);
+                }
+            }
+            own.extend(offered(&[C::MoveTo]));
         }
     }
     if let Some(tile) = &tile {
-        rows.push(
-            MenuRow::new(
-                MenuAct::PopOut,
-                popout::pop_out_label(app, tile),
-                Icon::Link,
-            )
-            .key(popout::key(tile)),
-        );
-    }
-
-    if !local {
-        let audio = |rows: &mut Vec<MenuRow>, kind| {
-            let mut slider = volume_row(kind, &person);
-            slider.separated = !rows.is_empty();
-            rows.push(slider);
-            match kind {
-                Kind::Stream if watching => rows.push(choice_row(C::StreamMute)),
-                Kind::Stream => {}
-                Kind::Voice => {
-                    let mut mute = choice_row(C::LocalMute);
-                    if stream || live {
-                        mute.label = "Mute Voice".into();
-                    }
-                    rows.push(mute);
-                    for choice in [C::SoundboardMute, C::DisableVideo] {
-                        if choices.contains(&choice) {
-                            rows.push(choice_row(choice));
-                        }
-                    }
-                }
-            }
-        };
-        // A stream can occupy the participant's only tile. Keep both
-        // controls available, with the clicked source first.
-        if stream {
-            audio(&mut rows, Kind::Stream);
-        }
-        audio(&mut rows, Kind::Voice);
-        if !stream && live {
-            audio(&mut rows, Kind::Stream);
+        let pop_out = MenuRow::new(
+            MenuAct::PopOut,
+            popout::pop_out_label(app, tile),
+            Icon::Link,
+        )
+        .key(popout::key(tile));
+        // On a stream it's Discord's, on someone's own tile Yapfast's.
+        if stream && short {
+            groups.push(vec![MenuRow {
+                submenu: vec![pop_out],
+                ..MenuRow::new(MenuAct::OpenSide, tr("More Options"), Icon::Ellipsis)
+            }]);
+        } else if stream {
+            groups.push(vec![pop_out]);
+        } else {
+            own.insert(0, pop_out);
         }
     }
-    let mut group = None;
-    for choice in choices {
-        if matches!(
-            choice,
-            C::Profile | C::Message | C::LocalMute | C::SoundboardMute | C::DisableVideo
-        ) || (choice == C::CopyId && !app.layout.developer_mode)
-        {
-            continue;
-        }
-        let next = crate::place_menus::group_of(choice);
-        let mut row = choice_row(choice);
-        row.separated = group.replace(next) != Some(next) && !rows.is_empty();
-        rows.push(row);
+    if matches!(target, Some(Focus::OwnScreen)) {
+        groups.push(vec![MenuRow {
+            check: Check::Box(!app.call.hide_own_screen),
+            ..MenuRow::plain(MenuAct::ToggleOwnScreen, tr("Show My Screen Share"))
+        }]);
     }
+    groups.push(own);
+    let rows = grouped(groups);
     if rows.is_empty() {
         return Task::none();
     }
@@ -243,6 +375,42 @@ pub(in crate::call) fn open_voice_menu(
         ..Menu::new(at, rows).width(crate::menus::FIELD_WIDTH)
     });
     operation::focus(NOBODY)
+}
+
+/// Whether this account's own camera shows in the call's grid.
+fn own_camera_row(app: &App) -> MenuRow {
+    MenuRow {
+        check: Check::Box(!app.call.hide_own_camera),
+        ..MenuRow::new(
+            MenuAct::ToggleOwnCamera,
+            tr("Show My Own Camera"),
+            Icon::Video,
+        )
+    }
+}
+
+/// Whether the call's grid shows those without a picture.
+fn non_video_row(app: &App) -> MenuRow {
+    MenuRow {
+        check: Check::Box(!app.call.hide_non_video),
+        ..MenuRow::new(
+            MenuAct::ToggleNonVideo,
+            tr("Show Non-Video Participants"),
+            Icon::Users,
+        )
+    }
+}
+
+/// A menu's groups as its rows, with a line between them.
+fn grouped(groups: Vec<Vec<MenuRow>>) -> Vec<MenuRow> {
+    let mut rows: Vec<MenuRow> = Vec::new();
+    for mut group in groups {
+        if let Some(first) = group.first_mut() {
+            first.separated = !rows.is_empty();
+        }
+        rows.append(&mut group);
+    }
+    rows
 }
 
 pub(in crate::call) fn set_stream_muted(app: &mut App, person: String, muted: bool) {
@@ -340,8 +508,10 @@ pub fn choose_voice(
         (MenuChoice::ServerDeafen, Some(deaf)) => Some(member(MemberChange::ServerDeafen(deaf))),
         (MenuChoice::Disconnect, _) => Some(member(MemberChange::Move(None))),
         _ => {
-            return crate::person_menu::choose_person(
+            // About the call's server, which needn't be the open one.
+            return crate::person_menu::choose_in(
                 app,
+                Some(room),
                 user,
                 crate::person_menu::CONTEXT_MENU,
                 choice,

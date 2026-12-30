@@ -216,7 +216,7 @@ async fn lists_dms_and_notifies() {
     let before = newest - (1 << 22);
     discord.mark_unread(
         &dm_dave,
-        before,
+        None,
         yapfast_discord::mention_kind::MentionKinds::of_total(1),
         true,
     );

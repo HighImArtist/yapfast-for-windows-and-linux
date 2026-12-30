@@ -66,7 +66,7 @@ mod stickers;
 mod threads;
 mod unreads;
 
-pub use arrange::{Landing, MoveSync};
+pub use arrange::{ChannelMoves, Landing, MoveSync, RailMove, RailPlace};
 pub use browse::{BrowseChannels, BrowsedChannel, BrowsedKind};
 pub use channel_settings::{
     ARCHIVE_TIMES, BITRATES, ChannelInput, ChannelSection, ChannelSettingsScreen,
@@ -762,6 +762,9 @@ pub struct AppState {
     /// The choices of a bot's select menu, in a message or a form, open.
     pub select_menu: Option<SelectMenu>,
     pub voice: voice::State,
+    /// The Discord users whose note was read, and whether this account has
+    /// one on them.
+    pub noted: HashMap<String, bool>,
     /// Discord is linked on this device and connected.
     pub discord_online: bool,
     /// Discord's connection ended and Yapfast stopped reconnecting, while
@@ -1729,6 +1732,16 @@ impl AppState {
         }
     }
 
+    /// What a call lists someone as, wherever it is: nothing else may know
+    /// someone in the voice channel of a server that isn't open.
+    pub fn voice_name(&self, user: &str) -> Option<String> {
+        self.rooms
+            .iter()
+            .flat_map(|room| &room.people)
+            .find(|person| person.id == user)
+            .map(|person| person.name.clone())
+    }
+
     /// Someone in the selected room, as far as Yapfast knows them: listed, found by a
     /// search, holding a role on show, writing lately, or only mentioned.
     pub fn person(&self, user: &str) -> Option<ChatMember> {
@@ -2455,9 +2468,17 @@ pub enum Action {
     PublishMessage(String),
     /// Suppress all embeds on a Discord message for everyone in its channel.
     SuppressEmbeds(String),
+    /// Remove everyone's reactions to a message, by item, as a moderator, or
+    /// only those with `key`.
+    ClearReactions {
+        item: String,
+        key: Option<String>,
+    },
     /// Mark a Discord message's channel unread from that message on, as
     /// Mark Unread in its menu, or Alt+Enter on it, does.
     MarkUnread(String),
+    /// Marks a Discord room unread from its newest message on.
+    MarkRoomUnread(String),
     /// Open the forward dialog for a message of the selected room.
     StartForward(String),
     /// Choose a conversation to forward that message to, or leave it out.
@@ -2528,6 +2549,8 @@ pub enum Action {
     /// Show the message's next image, or with -1 its previous one, wrapping around.
     StepImage(isize),
     CloseImage,
+    /// Shows what went wrong with something the window did itself.
+    Notice(String),
     DismissNotice,
     /// Load the page of history before the selected room's oldest loaded
     /// message, as the timeline does when scrolled near its top, unless one
@@ -2907,6 +2930,11 @@ pub enum Action {
         place: String,
         change: chat::NotificationChange,
     },
+    /// Whether a Discord forum's new posts are new to this account.
+    FollowNewPosts {
+        room: String,
+        on: bool,
+    },
     /// Pin a Discord server's channel, by its room id, to the top of its
     /// channel list, or unpin it with `pinned` false.
     PinChannel {
@@ -2942,6 +2970,19 @@ pub enum Action {
         room: String,
         join: bool,
         location: &'static str,
+    },
+    /// Start, end or cancel a Discord server's scheduled event, by the
+    /// server's id and its own.
+    ChangeEvent {
+        server: String,
+        event: String,
+        change: chat::EventChange,
+    },
+    /// Close, open, lock or pin a Discord thread or post, by its room id, or
+    /// change who adds people to it, as `choice` in its menu says.
+    ChangeThread {
+        room: String,
+        choice: MenuChoice,
     },
     /// Open the invite dialog of a Discord server, by its server id, or of
     /// a channel, by its room id, which makes a link at once; make another
@@ -3083,6 +3124,16 @@ pub enum Action {
     /// what changed, as the bar's Reset and Save Changes do; or close
     /// them. Leaving a page with unsaved changes shakes the bar instead.
     OpenServerSettings(String),
+    /// Open a Discord server's settings on this page, by its server id.
+    OpenServerPage {
+        server: String,
+        section: chat::SettingsSection,
+    },
+    /// Open a role in its server's settings, by the server's id and its own.
+    OpenRoleSettings {
+        server: String,
+        role: String,
+    },
     ServerSettingsSection(chat::SettingsSection),
     WriteServerSetting {
         field: SettingsText,
@@ -3153,8 +3204,25 @@ pub enum Action {
     /// Take someone out of the open Discord group DM this account owns, at
     /// once, as Discord's Remove From Group does.
     RemoveFromGroup(String),
+    /// Take a member of the open thread out of it.
+    RemoveFromThread(String),
+    /// Pin, unpin or delete a message the search found or the list of pins
+    /// shows, by its room and item.
+    ChangeFound {
+        room: String,
+        item: String,
+        change: chat::MessageChange,
+    },
+    /// Mark a found message's room unread from it on.
+    FoundUnread {
+        room: String,
+        item: String,
+    },
     /// Save this account's note on a Discord user, as the full profile's
     /// note field does; empty removes it.
+    /// Look up whether this account has a note on a Discord user, which
+    /// their menu says.
+    LookUpNote(String),
     SaveNote {
         user: String,
         note: String,
@@ -3163,6 +3231,8 @@ pub enum Action {
     // A server member's menu; see `members.rs`.
     /// Put a mention of someone in the open channel's composer.
     MentionPerson(String),
+    /// Mention a role there, by its id.
+    MentionRole(String),
     /// Open the DM with someone and start its call, starting the DM first
     /// with a friend Yapfast has none with.
     CallPerson(String),
@@ -3243,6 +3313,11 @@ pub enum Action {
     LoadSoundCatalog,
     /// Set the Discord account's join sound for `server`, or for every
     /// server, to the sound with this id, or take it away.
+    /// Save a server's soundboard sound as a file.
+    SaveSound {
+        sound: String,
+        path: PathBuf,
+    },
     SetJoinSound {
         server: Option<String>,
         sound: Option<String>,
@@ -5068,7 +5143,9 @@ impl Application {
             Action::PinMessage(item) => self.pin_message(item),
             Action::PublishMessage(item) => self.publish_message(item),
             Action::SuppressEmbeds(item) => self.suppress_embeds(item),
+            Action::ClearReactions { item, key } => self.clear_reactions(item, key),
             Action::MarkUnread(item) => self.mark_unread(item),
+            Action::MarkRoomUnread(room) => self.mark_room_unread(room),
             Action::StartForward(item) => self.start_forward(item),
             Action::ChooseForward(target) => self.choose_forward(target),
             Action::SearchForward(query) => self.search_forward(query),
@@ -5164,6 +5241,10 @@ impl Application {
             Action::StepImage(step) => self.step_image(step),
             Action::CloseImage => {
                 self.state.viewer = None;
+                vec![]
+            }
+            Action::Notice(words) => {
+                self.state.notice = Some(words);
                 vec![]
             }
             Action::DismissNotice => {
@@ -5477,6 +5558,7 @@ impl Application {
             Action::ChangeNotifications { place, change } => {
                 self.change_notifications(place, change)
             }
+            Action::FollowNewPosts { room, on } => self.follow_new_posts(room, on),
             Action::PinChannel { room, pinned } => self.pin_channel(room, pinned),
             Action::FavoriteChannel { room, favorite } => self.favorite_channel(room, favorite),
             Action::MoveChannel { room, landing } => self.move_channel(room, landing),
@@ -5488,6 +5570,12 @@ impl Application {
                 join,
                 location,
             } => self.join_thread(room, join, location),
+            Action::ChangeEvent {
+                server,
+                event,
+                change,
+            } => self.change_event(&server, event, change),
+            Action::ChangeThread { room, choice } => self.change_thread(room, choice),
             Action::OpenInvite(place) => self.open_invite(place),
             Action::MakeInvite { max_age, max_uses } => self.make_invite(max_age, max_uses),
             Action::CloseInvite => {
@@ -5546,9 +5634,7 @@ impl Application {
                     !dialog.saving
                         || !matches!(
                             dialog.ask,
-                            ChannelAsk::EditThread(_)
-                                | ChannelAsk::EditThreadTags(_)
-                                | ChannelAsk::ArchiveThread { .. }
+                            ChannelAsk::EditThread(_) | ChannelAsk::EditThreadTags(_)
                         )
                 }) {
                     self.state.channel_dialog = None;
@@ -5626,6 +5712,8 @@ impl Application {
                 vec![]
             }
             Action::OpenServerSettings(place) => self.open_server_settings(place),
+            Action::OpenServerPage { server, section } => self.open_server_page(server, section),
+            Action::OpenRoleSettings { server, role } => self.open_role_settings(server, role),
             Action::ServerSettingsSection(section) => self.server_settings_section(section),
             Action::WriteServerSetting { field, text } => {
                 self.write_server_setting(field, text);
@@ -5681,12 +5769,17 @@ impl Application {
             } => self.ask_person(user, ask, location),
             Action::AnswerPerson(text) => self.answer_person(text),
             Action::RemoveFromGroup(user) => self.remove_from_group(user),
+            Action::RemoveFromThread(user) => self.remove_from_thread(user),
+            Action::ChangeFound { room, item, change } => self.change_found(room, item, change),
+            Action::FoundUnread { room, item } => self.found_unread(room, item),
             Action::ClosePersonDialog => {
                 self.state.person_dialog = None;
                 vec![]
             }
             Action::MentionPerson(user) => self.mention_person(user),
+            Action::MentionRole(role) => self.mention_role(&role),
             Action::CallPerson(user) => self.call_person(user),
+            Action::LookUpNote(user) => self.look_up_note(user),
             Action::SaveNote { user, note } => self.save_note(user, note),
             Action::AskMember { place, user, ask } => self.ask_member(place, user, ask),
             Action::ChoosePersonOption(choice) => {
@@ -5918,11 +6011,20 @@ impl Application {
                     DiscordCommand::SoundCatalog,
                 ))]
             }
+            Action::SaveSound { sound, path } => {
+                if self.state.preview || self.state.discord_user.is_none() {
+                    return vec![];
+                }
+                vec![Effect::Backend(Command::Discord(
+                    DiscordCommand::SaveSound { sound, path },
+                ))]
+            }
             Action::SetJoinSound { server, sound } => {
                 if self.state.preview || self.state.discord_user.is_none() {
                     return vec![];
                 }
-                // The sound's own server, from the sounds Settings offered.
+                // The sound's own server, from the sounds Settings or the
+                // call's soundboard offered.
                 let sound = match sound {
                     None => None,
                     Some(id) => {
@@ -5931,6 +6033,13 @@ impl Application {
                             .sound_catalog
                             .iter()
                             .flat_map(|groups| groups.iter())
+                            .chain(
+                                self.state
+                                    .voice
+                                    .soundboard
+                                    .iter()
+                                    .flat_map(|all| all.iter()),
+                            )
                             .flat_map(|group| &group.sounds)
                             .find(|sound| sound.id == id);
                         let Some(found) = found else { return vec![] };
@@ -6866,6 +6975,7 @@ impl Application {
             Event::DiscordSessionKept => self.state.discord_session_kept = true,
             Event::Note { user, result } => {
                 if let Ok(note) = &result {
+                    self.state.noted.insert(user.clone(), !note.is_empty());
                     for view in [&mut self.state.profile, &mut self.state.panel_profile]
                         .into_iter()
                         .flatten()
@@ -6947,6 +7057,15 @@ impl Application {
             }
             Event::SoundboardVolumeSet(Err(error)) => {
                 self.state.notice = Some(format!("Couldn't change the soundboard volume: {error}"));
+            }
+            Event::MessageChanged { room, item, change } => {
+                self.found_changed(&room, &item, change);
+            }
+            Event::SoundSaved(saved) => {
+                self.state.notice = Some(match saved {
+                    Ok(name) => format!("Saved {name}."),
+                    Err(error) => error,
+                });
             }
             Event::JoinSoundSet(Err(error)) => {
                 self.state.notice = Some(format!("Couldn't change your entrance sound: {error}"));

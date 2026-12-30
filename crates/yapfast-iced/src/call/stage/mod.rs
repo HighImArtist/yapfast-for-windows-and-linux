@@ -42,6 +42,8 @@ const WATCH_PILL: f32 = 112.0;
 /// What Start watching multiple streams takes beside it: its 32 px button
 /// and the gap.
 const ALONGSIDE: f32 = 40.0;
+/// The smallest tile whose More Options button shows, clear of its chip.
+const MORE_ROOM: Size = Size::new(200.0, 110.0);
 
 /// About how wide a tile's name chip draws: 14 px bold, a mark's 20 px each,
 /// LIVE's 44, and its padding. Enough to tell whether Watch stream fits
@@ -375,6 +377,16 @@ pub fn frames_found(app: &mut App, clip_time: Option<u64>) {
 pub fn focus_tile(app: &mut App, place: Option<usize>) {
     let out = popped(app);
     let focus = place.and_then(|place| call_stage(app).without(&out).focus_at(place));
+    set_focus(app, focus);
+}
+
+/// Shows `tile` large, or the grid again when it is.
+pub fn toggle_focus(app: &mut App, tile: Focus) {
+    let focus = (app.call.focus.as_ref() != Some(&tile)).then_some(tile);
+    set_focus(app, focus);
+}
+
+fn set_focus(app: &mut App, focus: Option<Focus>) {
     if focus != app.call.focus {
         app.call.stream_zoom = StreamZoom::default();
     }
@@ -1130,6 +1142,15 @@ fn stage_tile(
     // The tile determines which menu opens and what Pop Out shows.
     if let (Some(user), Some(room)) = (right, voice.room.clone()) {
         let popped = stage.tile_of(slot);
+        // Its short menu, as Discord's has one from a tile's own button.
+        if pointed && !full && size.width >= MORE_ROOM.width && size.height >= MORE_ROOM.height {
+            tile = tile.top_right(app.ctx().spot(tile::glass_button(
+                app.look(),
+                Icon::Ellipsis,
+                tr("More Options"),
+                Message::Call(Event::TileMore(room.clone(), user.clone(), popped.clone())),
+            )));
+        }
         tile = tile.on_right(move |at| {
             Message::Call(Event::TileMenu(
                 room.clone(),

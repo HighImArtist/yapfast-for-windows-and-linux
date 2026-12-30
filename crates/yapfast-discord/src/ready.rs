@@ -318,6 +318,19 @@ pub struct ScheduledEvent {
     pub channel: Option<String>,
     /// How many are interested.
     pub interested: u64,
+    /// What it says about itself.
+    #[serde(default)]
+    pub about: String,
+    /// In a stage channel, rather than a voice channel or elsewhere.
+    #[serde(default)]
+    pub stage: bool,
+    /// The user id of who made it.
+    #[serde(default)]
+    pub creator: Option<String>,
+    /// How it repeats, as calendars write it; see
+    /// [`crate::scheduled_event::rule`].
+    #[serde(default)]
+    pub rule: Option<String>,
 }
 
 impl ScheduledEvent {
@@ -337,6 +350,10 @@ impl ScheduledEvent {
                 .map(str::to_owned),
             channel: value["channel_id"].as_str().map(str::to_owned),
             interested: value["user_count"].as_u64().unwrap_or(0),
+            about: value["description"].as_str().unwrap_or_default().to_owned(),
+            stage: value["entity_type"] == 1,
+            creator: value["creator_id"].as_str().map(str::to_owned),
+            rule: crate::scheduled_event::rule(&value["recurrence_rule"]),
         })
     }
 
@@ -444,6 +461,12 @@ pub struct Thread {
     pub archived: bool,
     /// Only those who may manage threads write in it or open it again.
     pub locked: bool,
+    /// Of a private thread: only those who may manage it add people to it.
+    #[serde(default)]
+    pub invites_closed: bool,
+    /// Its flags as Discord sent them, to change one of them (`pinned`).
+    #[serde(default)]
+    pub flags: u64,
     /// This account is a member, so it lists under its channel.
     pub joined: bool,
     /// This account's mute in it, from its thread member.
@@ -922,6 +945,20 @@ impl Server {
             _ if permissions & permission::MANAGE_MESSAGES != 0 => Deletes::Any,
             _ => Deletes::Own,
         }
+    }
+
+    /// Whether `user` may pin the messages of a channel or thread, as
+    /// Discord's client decides: with Pin Messages and Read Message History,
+    /// but never in a voice or stage channel's chat.
+    pub fn pins(&self, channel: &Channel, user: &str, roles: &[String]) -> bool {
+        use permission::{PIN_MESSAGES, READ_MESSAGE_HISTORY};
+        let needs = PIN_MESSAGES | READ_MESSAGE_HISTORY;
+        let voice = channel.stage
+            || self
+                .voice_channels
+                .iter()
+                .any(|voice| voice.id == channel.id);
+        !voice && self.channel_permissions(channel, user, roles) & needs == needs
     }
 
     /// Adds or replaces a channel or thread from a channel object.
@@ -2071,6 +2108,8 @@ pub fn parse_thread(value: &Value) -> Option<Channel> {
         private: value["type"].as_u64() == Some(PRIVATE_THREAD),
         archived: metadata["archived"].as_bool().unwrap_or(false),
         locked: metadata["locked"].as_bool().unwrap_or(false),
+        invites_closed: metadata["invitable"].as_bool() == Some(false),
+        flags: value["flags"].as_u64().unwrap_or_default(),
         messages: value["message_count"].as_u64().unwrap_or_default(),
         last_message: value["last_message_id"].as_str().map_or(0, snowflake),
         archive_after: metadata["auto_archive_duration"]

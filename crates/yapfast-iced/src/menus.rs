@@ -33,7 +33,7 @@ use crate::{
     style::blend,
     widgets::{Anchor, Place, RightPress},
 };
-use yapfast_core::i18n::tr;
+use yapfast_core::i18n::{self, tr};
 
 /// How far a menu stays in from the window's edges.
 const MENU_MARGIN: f32 = 8.0;
@@ -53,6 +53,8 @@ pub const FIELD_WIDTH: f32 = 255.0;
 /// offers over its rows (the core fills them with Discord's until it has
 /// reacted); the first three are on its hover bar.
 pub const QUICK: usize = 4;
+/// How many of this account's emoji Add Reaction lists, as Discord's does.
+const MENU_REACTIONS: usize = 12;
 
 /// An open context menu.
 pub struct Menu {
@@ -300,7 +302,17 @@ pub enum MenuAct {
     #[cfg(feature = "plugins")]
     MorePlugins,
     AddReaction,
+    /// Reacts with the emoji in the row's `key`.
+    ReactWith,
     ViewReactions,
+    /// Takes everyone's reactions off, or those with the row's `key`.
+    ClearReactions,
+    ClearReaction,
+    SearchGoogle,
+    /// The role in the row's `key`, written in the composer, or opened in the
+    /// settings of its server.
+    MentionRole,
+    RoleSettings(String),
     Edit,
     Reply,
     Forward,
@@ -354,12 +366,33 @@ pub enum MenuAct {
     /// copied or opened.
     CopyTextLink,
     OpenTextLink,
+    /// What the submenu of a server's event does, its id in the row's
+    /// `key`: adds it to a calendar, or starts, ends or cancels it.
+    ServerEvent(crate::place_menus::EventAct),
+    /// Reads the message aloud, or stops.
+    Speak,
+    /// Among this account's favourites or out of them: the emoji the row's
+    /// `key` names as Discord does, the sticker with that id, or the
+    /// message's GIF at that place.
+    FavoriteEmoji,
+    FavoriteSticker,
+    FavoriteGif,
+    /// The + under the servers: joining one, or making one.
+    AddServer {
+        new: bool,
+    },
+    /// A page of a server's settings, from the list beside Server Settings.
+    SettingsPage(yapfast_core::chat::SettingsSection),
     /// An activity's more menu on a profile's card: the full profile's
     /// Activity tab, and one's own game's privacy.
     AllActivity,
     ActivityPrivacy,
     /// An order of the search's Sort menu, by its row's `key`.
     SearchSort,
+    /// A search result's own rows, its item their key.
+    FoundPin,
+    FoundUnread,
+    FoundDelete,
     /// A game the detected games' menu lists, by its name in the row's
     /// `key`: never shown as the game played.
     BlockGame,
@@ -367,8 +400,16 @@ pub enum MenuAct {
     /// as its icon on the rail does.
     GoServer,
     ViewServerIcon,
-    /// Close every open folder on the rail, as Discord's folder menu does.
-    CloseFolders,
+    /// A submenu's row that opens the choices beside it, as a right click on
+    /// a folder's server does: Move to...'s Category and Folder.
+    OpenSide,
+    /// A channel or category moved where the row says, and a server or
+    /// folder of the rail.
+    MoveChannel(yapfast_core::application::Landing),
+    MoveServer {
+        target: String,
+        before: Option<bool>,
+    },
     /// A change to the notifications of the server in the row's `key`,
     /// from its own choices beside a folder's Servers list: that server
     /// alone, not the folder.
@@ -387,6 +428,21 @@ pub enum MenuAct {
     StopWatching,
     StopSharing,
     ToggleOwnScreen,
+    /// This account's own camera in a call: whether its tile shows, a look
+    /// at it before it's on, and the settings with it.
+    ToggleOwnCamera,
+    PreviewCamera,
+    VoiceSettings,
+    /// Someone's profile, by their id in the row's key.
+    ShowPerson,
+    /// Whether a forum's new posts are new to this account.
+    NewPosts,
+    /// A soundboard sound's own, by its id in the row's key.
+    Sound(crate::call::popups::soundboard::SoundAct),
+    /// The tile in the row's key large in the call, or no longer.
+    FocusTile,
+    /// Whether the call's grid shows those without a picture.
+    ToggleNonVideo,
     StreamResolution(yapfast_core::voice::Resolution),
     StreamFps(u32),
     ChangeStream,
@@ -426,6 +482,8 @@ pub struct MenuRow {
     pub shortcut: Option<Shortcut>,
     /// A role the search over it leaves out.
     pub hidden: bool,
+    /// Its key is an emoji's, shown where an icon goes.
+    pub emoji: bool,
 }
 
 /// A key that chooses a message menu's row, shown at the row's end as
@@ -496,6 +554,7 @@ impl MenuRow {
             submenu: Vec::new(),
             click: None,
             side: Vec::new(),
+            emoji: false,
             shortcut: None,
             hidden: false,
         }
@@ -739,34 +798,58 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
         return deleted_menu(app, &message, at);
     }
     let row = MenuRow::new;
-    let mut rows = Vec::new();
     let state = app.client.state();
     let writes = crate::composer::composer_look(app.ctx()).enabled;
     let sent = message.delivery == yapfast_core::chat::Delivery::default();
     let reacts = message.can_react && adds_reactions(app, index);
+    let developer = app.layout.developer_mode;
+    // Discord's groups, in its order, a line between them.
+    let mut selected = Vec::new();
+    if crate::timeline::selection::copied_selection(app).is_some() {
+        selected.push(row(MenuAct::CopySelection, tr("Copy"), Icon::Copy));
+        selected.push(row(
+            MenuAct::SearchGoogle,
+            tr("Search with Google"),
+            Icon::Search,
+        ));
+    }
+    let mut reactions = Vec::new();
     if reacts {
-        rows.push(
-            row(MenuAct::AddReaction, tr("Add reaction"), Icon::SmilePlus)
-                .shortcut(Shortcut::Char('a')),
-        );
+        let room = reacting_room(app, index);
+        let used = app.client.app.frequent_reactions_in(room, MENU_REACTIONS);
+        let mut choices: Vec<MenuRow> = used
+            .into_iter()
+            .map(|key| emoji_row(MenuAct::ReactWith, key))
+            .collect();
+        choices.push(MenuRow {
+            separated: true,
+            ..row(MenuAct::AddReaction, tr("View More"), Icon::SmilePlus)
+        });
+        reactions.push(MenuRow {
+            submenu: choices,
+            click: Some(MenuAct::AddReaction),
+            ..row(MenuAct::AddReaction, tr("Add Reaction"), Icon::SmilePlus)
+                .shortcut(Shortcut::Char('a'))
+        });
     }
     if !message.reactions.is_empty() {
-        rows.push(row(
+        reactions.push(row(
             MenuAct::ViewReactions,
             tr("View Reactions"),
             Icon::Smile,
         ));
     }
+    let mut answers = Vec::new();
     if message.can_edit && writes {
-        rows.push(
-            row(MenuAct::Edit, tr("Edit message"), Icon::Pencil).shortcut(Shortcut::Char('e')),
+        answers.push(
+            row(MenuAct::Edit, tr("Edit Message"), Icon::Pencil).shortcut(Shortcut::Char('e')),
         );
     }
     if message.can_reply && writes {
-        rows.push(row(MenuAct::Reply, tr("Reply"), Icon::Reply).shortcut(Shortcut::Char('r')));
+        answers.push(row(MenuAct::Reply, tr("Reply"), Icon::Reply).shortcut(Shortcut::Char('r')));
     }
     if message.can_forward && crate::forward::allowed(app.client.state()) {
-        rows.push(
+        answers.push(
             row(MenuAct::Forward, tr("Forward"), Icon::Forward).shortcut(Shortcut::Char('f')),
         );
     }
@@ -777,77 +860,125 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
         && sent
         && message.thread.is_none()
     {
-        rows.push(
+        answers.push(
             row(MenuAct::NewThread, tr("Create Thread"), Icon::Thread)
                 .shortcut(Shortcut::Char('t')),
         );
     }
     if message.can_reply && message.thread.is_some() {
-        rows.push(
+        answers.push(
             row(MenuAct::ViewThread, tr("View Thread"), Icon::Thread).shortcut(Shortcut::Char('t')),
         );
     }
+    let mut about = Vec::new();
     if !message.body.is_empty() {
-        rows.push(
-            row(MenuAct::CopyText, tr("Copy text"), Icon::Copy).shortcut(Shortcut::Char('c')),
+        about.push(
+            row(MenuAct::CopyText, tr("Copy Text"), Icon::Copy).shortcut(Shortcut::Char('c')),
         );
     }
-    if crate::timeline::selection::copied_selection(app).is_some() {
-        rows.push(row(
-            MenuAct::CopySelection,
-            tr("Copy selection"),
-            Icon::TextSelect,
-        ));
-    }
-    if message.poll.as_ref().is_some_and(|poll| poll.can_end) {
-        rows.push(row(MenuAct::EndPoll, tr("End Poll Now"), Icon::CircleStop));
-    }
     if message.can_pin && sent {
-        rows.push(if message.pinned {
-            row(MenuAct::Pin, tr("Unpin message"), Icon::PinOff).shortcut(Shortcut::Char('p'))
+        about.push(if message.pinned {
+            row(MenuAct::Pin, tr("Unpin Message"), Icon::PinOff).shortcut(Shortcut::Char('p'))
         } else {
-            row(MenuAct::Pin, tr("Pin message"), Icon::Pin).shortcut(Shortcut::Char('p'))
+            row(MenuAct::Pin, tr("Pin Message"), Icon::Pin).shortcut(Shortcut::Char('p'))
         });
     }
-    if message.can_publish && sent {
-        rows.push(row(MenuAct::Publish, "Publish", Icon::Announcement));
-    }
-    // The apps' message commands, beside it as Discord's are; not in
-    // the thread beside, whose room the index isn't for, nor on an answer
-    // only this account sees or one still to come.
+    // The apps' message commands; not in the thread beside, whose room the
+    // index isn't for, nor on an answer only this account sees or one still
+    // to come.
     let takes_apps = index < crate::timeline::ASIDE
         && sent
         && message.flags & (crate::message::EPHEMERAL | crate::message::LOADING) == 0;
     let apps = takes_apps.then(|| apps_row(app)).flatten();
     let apps_due = takes_apps && apps.is_none();
-    rows.extend(apps);
-    // After Apps, as in Discord's menu.
+    about.extend(apps);
     if app.client.app.marks_unread(&message.item) {
-        rows.push(
+        about.push(
             row(MenuAct::MarkUnread, tr("Mark Unread"), Icon::MessageCircle)
                 .shortcut(Shortcut::Char('u')),
         );
     }
     let link = state.message_link(&message.item);
     if link.is_some() {
-        rows.push(
+        about.push(
             row(MenuAct::CopyLink, tr("Copy Message Link"), Icon::Chain)
                 .shortcut(Shortcut::Char('l')),
         );
     }
-    if message.can_delete && writes {
-        rows.push(MenuRow {
-            danger: true,
-            separated: true,
-            ..row(MenuAct::Delete, tr("Delete message"), Icon::Trash).shortcut(Shortcut::Delete)
+    if !message.body.is_empty() && crate::speak::has_voice() {
+        let speaks = app
+            .speaking
+            .as_ref()
+            .is_some_and(|speaking| speaking.item == message.item);
+        let label = if speaks {
+            tr("Stop Speaking Message")
+        } else {
+            tr("Speak Message")
+        };
+        about.push(row(MenuAct::Speak, label, Icon::Speaker));
+    }
+    if message.poll.as_ref().is_some_and(|poll| poll.can_end) {
+        about.push(row(MenuAct::EndPoll, tr("End Poll Now"), Icon::CircleStop));
+    }
+    if let Some(used) = &message.app_use {
+        about.push(MenuRow {
+            submenu: interaction_rows(used, &message.author),
+            ..row(
+                MenuAct::OpenSide,
+                tr("View Interaction Info"),
+                Icon::CircleInfoFilled,
+            )
         });
     }
-    // Last, as Discord's client puts it.
-    if link.is_some() {
-        rows.push(MenuRow {
-            separated: true,
-            ..row(MenuAct::CopyId, tr("Copy Message ID"), Icon::Id)
+    let danger = |row: MenuRow| MenuRow {
+        danger: true,
+        ..row
+    };
+    let mut removing = Vec::new();
+    if app.client.app.clears_reactions(&message.item) {
+        let each = message
+            .reactions
+            .iter()
+            .map(|reaction| reaction.key.clone());
+        removing.push(MenuRow {
+            submenu: each
+                .map(|key| emoji_row(MenuAct::ClearReaction, key))
+                .collect(),
+            ..danger(row(MenuAct::ClearReaction, tr("Remove Reactions"), Icon::X))
         });
+        removing.push(danger(row(
+            MenuAct::ClearReactions,
+            tr("Remove All Reactions"),
+            Icon::X,
+        )));
+    }
+    if message.can_delete && writes {
+        removing.push(danger(
+            row(MenuAct::Delete, tr("Delete Message"), Icon::Trash).shortcut(Shortcut::Delete),
+        ));
+    }
+    let ids = (link.is_some() && developer)
+        .then(|| row(MenuAct::CopyId, tr("Copy Message ID"), Icon::Id));
+    let recording = (message.voice.is_some() && !state.preview)
+        .then(|| row(MenuAct::SaveMedia, tr("Save File"), Icon::Download).key("0".to_owned()));
+    // Yapfast's own goes under Discord's.
+    let own =
+        (message.can_publish && sent).then(|| row(MenuAct::Publish, "Publish", Icon::Announcement));
+    let mut rows = Vec::new();
+    for mut group in [
+        selected,
+        reactions,
+        answers,
+        about,
+        removing,
+        ids.into_iter().collect(),
+        recording.into_iter().collect(),
+        own.into_iter().collect(),
+    ] {
+        if let Some(first) = group.first_mut() {
+            first.separated = true;
+        }
+        rows.append(&mut group);
     }
     // The rows plugins add to a message's menu, under a line, after its own.
     #[cfg(feature = "plugins")]
@@ -913,15 +1044,7 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
         item: Some(message.item.clone()),
         apps_due,
         reactions: if reacts {
-            let room = if index >= crate::timeline::ASIDE {
-                app.client
-                    .state()
-                    .aside
-                    .as_ref()
-                    .map(|aside| aside.room.as_str())
-            } else {
-                app.client.state().selected.as_deref()
-            };
+            let room = reacting_room(app, index);
             app.client.app.frequent_reactions_in(room, QUICK)
         } else {
             Vec::new()
@@ -931,6 +1054,25 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
     // Its Apps follow the permissions as they are now.
     app.client.dispatch(Action::AskAppCommands);
     operation::focus(NOBODY)
+}
+
+/// The room a message's reactions go to: the open one, or for a row of the
+/// thread beside, its own.
+fn reacting_room(app: &App, index: usize) -> Option<&str> {
+    let state = app.client.state();
+    if index >= crate::timeline::ASIDE {
+        state.aside.as_ref().map(|aside| aside.room.as_str())
+    } else {
+        state.selected.as_deref()
+    }
+}
+
+/// A submenu's row about an emoji, by its key: its picture and its name.
+fn emoji_row(act: MenuAct, key: String) -> MenuRow {
+    MenuRow {
+        emoji: true,
+        ..MenuRow::plain(act, yapfast_core::emoji::shortcode(&key)).key(key)
+    }
 }
 
 /// Ticks the open menu's roles as the member holds them now, or is to once
@@ -949,8 +1091,11 @@ pub fn menu_roles_sync(app: &mut App) {
         None => menu.place.as_ref().and_then(person),
     };
     let mut roles = menu.rows.iter_mut().filter(|row| row.opens_roles());
-    let (Some(row), Some(user), Some(place)) = (roles.next(), user, core.state.selected.as_deref())
-    else {
+    let place = match &menu.voice {
+        Some((room, _)) => Some(room.as_str()),
+        None => core.state.selected.as_deref(),
+    };
+    let (Some(row), Some(user), Some(place)) = (roles.next(), user, place) else {
         return;
     };
     let choices = core.role_choices(place, &user);
@@ -995,12 +1140,18 @@ pub fn menu_apps_sync(app: &mut App) -> Task<Message> {
     let Some(menu) = &mut app.win.menu else {
         return Task::none();
     };
-    // Before Mark Unread, Copy Message Link and what's set apart.
-    let at = menu
-        .rows
-        .iter()
-        .position(|row| row.separated || matches!(row.act, MenuAct::MarkUnread | MenuAct::CopyLink))
-        .unwrap_or(menu.rows.len());
+    // After Copy Text and pinning, before the rest of their group.
+    let after = menu.rows.iter().position(|row| {
+        matches!(
+            row.act,
+            MenuAct::MarkUnread | MenuAct::CopyLink | MenuAct::EndPoll
+        )
+    });
+    let at = after.unwrap_or(menu.rows.len());
+    let mut apps = apps;
+    if let Some(next) = menu.rows.get_mut(at) {
+        apps.separated = std::mem::take(&mut next.separated);
+    }
     menu.rows.insert(at, apps);
     menu.apps_due = false;
     // Rows after it moved down one.
@@ -1115,6 +1266,22 @@ pub fn choose_sub(app: &mut App, index: usize) -> Task<Message> {
     else {
         return Task::none();
     };
+    if row.act == MenuAct::OpenSide {
+        return update(app, Event::SideOpen(index));
+    }
+    // An emoji of a message's: reacted with, or everyone's with it removed.
+    let item = app.win.menu.as_ref().and_then(|menu| menu.item.clone());
+    match (&row.act, item) {
+        (MenuAct::ReactWith, Some(item)) => {
+            return update(app, Event::React(item, row.key));
+        }
+        (MenuAct::ClearReaction, Some(item)) => {
+            app.win.menu = None;
+            let asked = crate::dialogs::Asking::Reactions(item, Some(row.key));
+            return crate::dialogs::ask(app, asked);
+        }
+        _ => {}
+    }
     if let crate::controls::Check::Box(ticked) = row.check {
         if let Some(menu) = &mut app.win.menu
             && let Some(sub) = menu.sub
@@ -1205,7 +1372,9 @@ pub fn choose_side(app: &mut App, index: usize) -> Task<Message> {
             }
         }
     }
-    carry_out(app, &row, ticked, true)
+    // A move is done with the menu; a server's notifications may have more.
+    let stays = matches!(row.act, MenuAct::NotifyServer(_));
+    carry_out(app, &row, ticked, stays)
 }
 
 /// Carries out a chosen row of the menu's own: a checkbox's flips and
@@ -1269,8 +1438,12 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
         },
         MenuAct::Notify(_)
         | MenuAct::NotifyServer(_)
+        | MenuAct::MoveChannel(_)
+        | MenuAct::MoveServer { .. }
         | MenuAct::MuteDm(_)
         | MenuAct::ShowAll
+        | MenuAct::NewPosts
+        | MenuAct::SettingsPage(_)
         | MenuAct::Role
         | MenuAct::InviteTo
         | MenuAct::App
@@ -1289,6 +1462,54 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             ])
         }
         MenuAct::CopyTextLink => Task::batch([focus, iced::clipboard::write(row.key.clone())]),
+        MenuAct::ShowPerson => {
+            app.client.dispatch(Action::ShowProfile {
+                user: row.key.clone(),
+                large: true,
+            });
+            Task::batch([focus, app.sync()])
+        }
+        MenuAct::FavoriteEmoji | MenuAct::FavoriteSticker | MenuAct::FavoriteGif => {
+            let key = row.key.clone();
+            app.client.dispatch(match row.act {
+                MenuAct::FavoriteEmoji => Action::FavoriteEmoji(key),
+                MenuAct::FavoriteSticker => Action::FavoriteSticker(key),
+                _ => Action::FavoriteMessageGif {
+                    item: menu.item.clone().unwrap_or_default(),
+                    index: key.parse().unwrap_or_default(),
+                },
+            });
+            Task::batch([focus, app.sync()])
+        }
+        MenuAct::AddServer { new } => {
+            app.client.dispatch(if new {
+                Action::OpenCreateServer
+            } else {
+                Action::OpenJoinServer
+            });
+            Task::batch([focus, app.sync()])
+        }
+        MenuAct::ServerEvent(act) => {
+            let server = menu.place.clone().unwrap_or_default();
+            Task::batch([
+                focus,
+                crate::place_menus::event_act(app, &server, &row.key, act),
+            ])
+        }
+        MenuAct::MentionRole => {
+            app.client.dispatch(Action::MentionRole(row.key.clone()));
+            let draft = app.client.state().draft().to_owned();
+            app.composer.draft.reset(&draft);
+            app.composer.draft_known = draft;
+            Task::batch([app.sync(), operation::focus(crate::composer::COMPOSER)])
+        }
+        MenuAct::RoleSettings(ref server) => {
+            app.client.dispatch(Action::OpenRoleSettings {
+                server: server.clone(),
+                role: row.key.clone(),
+            });
+            app.sync()
+        }
         MenuAct::Streamer => {
             Task::batch([focus, Task::done(crate::privacy_notice::choose(&row.key))])
         }
@@ -1315,6 +1536,9 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
                     },
                 ));
             Task::batch([focus, app.sync()])
+        }
+        MenuAct::FoundPin | MenuAct::FoundUnread | MenuAct::FoundDelete => {
+            crate::search::found_act(app, &row.act, &row.key)
         }
         MenuAct::SearchSort => {
             let sort = crate::search::sort_of(&row.key);
@@ -1348,19 +1572,6 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             };
             app.image_event(crate::image_viewer::Event::OpenAvatar(name, icon))
         }
-        MenuAct::CloseFolders => {
-            // A tree that opens one folder at a time keeps it apart from
-            // the rail's open folders, as a click on a folder does.
-            if crate::sidebar::tree::one_folder(app) {
-                app.layout.tree_folder = None;
-                crate::layout::store(app.client.root(), "tree_folder", &app.layout.tree_folder);
-            } else {
-                app.layout.open_folders.clear();
-                crate::layout::store(app.client.root(), "open_folders", &app.layout.open_folders);
-            }
-            app.rail.items = crate::rail::rail(app, &crate::sidebar::tree::folders_shown(app));
-            Task::batch([focus, app.ask()])
-        }
         MenuAct::MentionsFilter => {
             if let Some(on) = ticked {
                 crate::window_bar::change_filter(app, &row.key, on);
@@ -1387,6 +1598,33 @@ fn carry_out(app: &mut App, row: &MenuRow, ticked: Option<bool>, stays: bool) ->
             focus,
             crate::call::update(app, crate::call::Event::ToggleOwnScreen),
         ]),
+        MenuAct::ToggleOwnCamera => Task::batch([
+            focus,
+            crate::call::update(app, crate::call::Event::ToggleOwnCamera),
+        ]),
+        MenuAct::Sound(act) => Task::batch([
+            focus,
+            crate::call::popups::soundboard::sound_act(app, act, row.key.clone()),
+        ]),
+        MenuAct::ToggleNonVideo => Task::batch([
+            focus,
+            crate::call::update(app, crate::call::Event::ToggleNonVideo),
+        ]),
+        MenuAct::FocusTile => {
+            if let Some(tile) = crate::call::popout::tile_of_key(&row.key) {
+                crate::call::stage::toggle_focus(app, tile);
+            }
+            focus
+        }
+        MenuAct::PreviewCamera | MenuAct::VoiceSettings => {
+            use crate::settings::{Event, Section, voice};
+            let opened = app.settings_event(Event::Open(Section::Voice));
+            if row.act == MenuAct::VoiceSettings {
+                return opened;
+            }
+            let shown = app.settings_event(Event::Voice(voice::Event::TestCamera));
+            Task::batch([opened, shown])
+        }
         MenuAct::ChangeStream => {
             crate::call::update(app, crate::call::Event::Open(crate::call::Popup::Share))
         }
@@ -1472,24 +1710,186 @@ pub fn web_address(link: &str) -> Option<&str> {
         .then_some(link)
 }
 
+/// Where Yapfast's own and plugins' rows start in a message's menu, which
+/// Discord's go above.
+pub fn own_rows(rows: &[MenuRow]) -> usize {
+    rows.iter()
+        .position(|row| match row.act {
+            MenuAct::Publish => true,
+            #[cfg(feature = "plugins")]
+            MenuAct::Plugin(_) | MenuAct::PluginAct(..) | MenuAct::MorePlugins => true,
+            _ => false,
+        })
+        .unwrap_or(rows.len())
+}
+
+/// What the rows that copy and open an address are called: a picture on
+/// Discord's own servers and any other picture or video by what they are.
+pub fn link_names(address: &str) -> (&'static str, &'static str) {
+    let path = address.split(['?', '#']).next().unwrap_or_default();
+    let ends = |kinds: &[&str]| {
+        path.rsplit_once('.')
+            .is_some_and(|(_, kind)| kinds.iter().any(|known| kind.eq_ignore_ascii_case(known)))
+    };
+    let picture = ends(&["png", "jpg", "jpeg", "webp", "avif", "bmp", "svg"]);
+    if picture && address.starts_with("https://cdn.discordapp.com/") {
+        (tr("Copy Image Link"), tr("Open Image Link"))
+    } else if picture || ends(&["gif", "mp4", "webm", "mov"]) {
+        (tr("Copy Media Link"), tr("Open Media Link"))
+    } else {
+        (tr("Copy Link"), tr("Open Link"))
+    }
+}
+
+/// Puts `rows` under Discord's own in a message's menu, a group of their
+/// own, above Yapfast's and plugins' rows.
+pub fn add_group(menu: &mut Menu, mut rows: Vec<MenuRow>) {
+    let Some(first) = rows.first_mut() else {
+        return;
+    };
+    first.separated = true;
+    let at = own_rows(&menu.rows);
+    menu.rows.splice(at..at, rows);
+}
+
+/// With Developer Mode on, the message's id goes into Message Details beside
+/// it, with the id and the picture of the emoji or sticker pointed at.
+pub fn add_details(menu: &mut Menu, sticker: bool, id: &str, picture: &str) {
+    let Some(row) = menu.rows.iter_mut().find(|row| row.act == MenuAct::CopyId) else {
+        return;
+    };
+    let (copy, copy_picture, open_picture) = if sticker {
+        (
+            tr("Copy Sticker ID"),
+            tr("Copy Sticker Image Link"),
+            tr("Open Sticker Image Link"),
+        )
+    } else {
+        (
+            tr("Copy Emoji ID"),
+            tr("Copy Emoji Image Link"),
+            tr("Open Emoji Image Link"),
+        )
+    };
+    let message = MenuRow {
+        separated: false,
+        ..row.clone()
+    };
+    *row = MenuRow {
+        separated: row.separated,
+        submenu: vec![
+            message,
+            copy_id(copy, id),
+            MenuRow::new(MenuAct::CopyTextLink, copy_picture, Icon::Chain).key(picture.to_owned()),
+            MenuRow::new(MenuAct::OpenTextLink, open_picture, Icon::Link).key(picture.to_owned()),
+        ],
+        ..MenuRow::new(
+            MenuAct::OpenSide,
+            tr("Message Details"),
+            Icon::CircleInfoFilled,
+        )
+    };
+}
+
+/// Adds what the message's menu just opened offers about the emoji in its
+/// text the pointer was on: a favourite or not, and one of a server's its
+/// id and picture.
+pub fn add_emoji(app: &mut App, link: &str) {
+    use yapfast_core::emoji::{
+        card::{self, Target},
+        discord_name,
+    };
+    let (name, custom) = match card::target(link) {
+        Some(Target::Custom(id)) => (Some(id.clone()), Some(id)),
+        Some(Target::Unicode(emoji)) => (discord_name(&emoji), None),
+        None => return,
+    };
+    let state = app.client.state();
+    let starred = name
+        .as_ref()
+        .is_some_and(|name| state.discord_emojis.favorites.contains(name));
+    let animated = custom.as_ref().is_some_and(|id| {
+        let item = app.win.menu.as_ref().and_then(|menu| menu.item.as_deref());
+        item.and_then(|item| state.message(item))
+            .is_some_and(|message| {
+                message
+                    .emoji
+                    .iter()
+                    .any(|known| known.id == *id && known.animated)
+            })
+    });
+    let Some(menu) = &mut app.win.menu else {
+        return;
+    };
+    if let Some(id) = custom {
+        let picture = format!(
+            "https://cdn.discordapp.com/emojis/{id}.webp?size=96{}",
+            if animated { "&animated=true" } else { "" }
+        );
+        add_details(menu, false, &id, &picture);
+    }
+    if let Some(name) = name {
+        add_group(menu, vec![favorite(MenuAct::FavoriteEmoji, starred, name)]);
+    }
+}
+
+/// Who installed an app and who used it, as the menu of its message says:
+/// a person opens their profile.
+fn interaction_rows(used: &yapfast_core::chat::AppUse, app: &str) -> Vec<MenuRow> {
+    let person = |(id, name): &(String, String), says: String| MenuRow {
+        subtitle: Some(says.into()),
+        icon: Some(Icon::User),
+        ..MenuRow::plain(MenuAct::ShowPerson, name.clone()).key(id.clone())
+    };
+    let installed = i18n::fill(tr("Installed {}"), &[&app]);
+    let mut rows = Vec::new();
+    match (&used.server, &used.installer) {
+        (Some(server), _) => rows.push(MenuRow {
+            subtitle: Some(installed.into()),
+            disabled: true,
+            ..MenuRow::plain(MenuAct::Event, server.clone())
+        }),
+        (None, Some(installer)) => rows.push(person(installer, installed)),
+        (None, None) => {}
+    }
+    rows.push(person(&used.user, tr("Triggered this message").to_owned()));
+    rows
+}
+
+/// The row that puts an emoji, sticker or GIF among the favourites, or takes
+/// it out.
+pub fn favorite(act: MenuAct, starred: bool, key: String) -> MenuRow {
+    let label = match (&act, starred) {
+        (MenuAct::FavoriteEmoji, false) => tr("Favorite Emoji"),
+        (MenuAct::FavoriteEmoji, true) => tr("Unfavorite Emoji"),
+        (MenuAct::FavoriteSticker, false) => tr("Favorite Sticker"),
+        (MenuAct::FavoriteSticker, true) => tr("Unfavorite Sticker"),
+        (_, false) => tr("Add to Favorites"),
+        (_, true) => tr("Remove from Favorites"),
+    };
+    let icon = if starred {
+        Icon::StarFilled
+    } else {
+        Icon::Star
+    };
+    MenuRow::new(act, label, icon).key(key)
+}
+
 /// Adds Copy Link and Open Link to the message's menu just opened, for the
-/// link in its text the pointer was on, before Delete and Copy Message ID.
+/// link in its text the pointer was on, last of Discord's rows as there.
 pub fn add_link_rows(app: &mut App, link: &str) {
     let (Some(address), Some(menu)) = (web_address(link), &mut app.win.menu) else {
         return;
     };
     let row = |act, label, icon| MenuRow::new(act, label, icon).key(address.to_owned());
-    let at = menu
-        .rows
-        .iter()
-        .position(|row| row.separated)
-        .unwrap_or(menu.rows.len());
+    let (copy, open) = link_names(address);
+    let at = own_rows(&menu.rows);
     let rows = [
         MenuRow {
             separated: true,
-            ..row(MenuAct::CopyTextLink, tr("Copy Link"), Icon::Chain)
+            ..row(MenuAct::CopyTextLink, copy, Icon::Chain)
         },
-        row(MenuAct::OpenTextLink, tr("Open Link"), Icon::Link),
+        row(MenuAct::OpenTextLink, open, Icon::Link),
     ];
     menu.rows.splice(at..at, rows);
 }
@@ -1499,13 +1899,39 @@ pub fn copy_id(label: &'static str, id: &str) -> MenuRow {
     MenuRow::new(MenuAct::CopyTextLink, label, Icon::Id).key(id.to_owned())
 }
 
-/// The menu of a role's chip, `<server>:<role>` or the role alone: its id to
-/// copy with Developer Mode on, then what plugins add; none with neither.
+/// The menu of a role on a profile or in a message, `<server>:<role>` or the
+/// role alone, as Discord's: Mention, Open in Server Settings, and its id to
+/// copy with Developer Mode on; then what plugins add.
 pub fn open_role_menu(app: &mut App, role: &str) -> Task<Message> {
+    let (server, id) = match role.rsplit_once(':') {
+        Some((server, id)) => (Some(yapfast_core::discord::server_id(server)), id),
+        None => (None, role),
+    };
+    let core = &app.client.app;
     let mut rows = Vec::new();
+    if core.role_mention(id).is_some() {
+        rows.push(MenuRow::new(MenuAct::MentionRole, tr("Mention"), Icon::AtSign).key(id));
+    }
+    let edits = |server: &String| {
+        core.settings_sections(server)
+            .contains(&yapfast_core::chat::SettingsSection::Roles)
+    };
+    if let Some(server) = server.filter(edits) {
+        rows.push(MenuRow {
+            separated: true,
+            ..MenuRow::new(
+                MenuAct::RoleSettings(server),
+                tr("Open in Server Settings"),
+                Icon::Settings,
+            )
+            .key(id)
+        });
+    }
     if app.layout.developer_mode {
-        let id = role.rsplit(':').next().unwrap_or(role);
-        rows.push(copy_id(tr("Copy Role ID"), id));
+        rows.push(MenuRow {
+            separated: true,
+            ..copy_id(tr("Copy Role ID"), id)
+        });
     }
     #[cfg(feature = "plugins")]
     rows.extend(crate::plugins_ui::rows_here(
@@ -1513,6 +1939,11 @@ pub fn open_role_menu(app: &mut App, role: &str) -> Task<Message> {
         yapfast_core::plugins::ui::Target::Role,
         role,
     ));
+    show_rows(app, rows)
+}
+
+/// Opens a menu of `rows` where the pointer is; none without any.
+fn show_rows(app: &mut App, mut rows: Vec<MenuRow>) -> Task<Message> {
     let Some(first) = rows.first_mut() else {
         return Task::none();
     };
@@ -1521,38 +1952,49 @@ pub fn open_role_menu(app: &mut App, role: &str) -> Task<Message> {
     operation::focus(crate::app::NOBODY)
 }
 
-/// Adds the id of whom or what a mention names to the message's menu just
-/// opened, with Developer Mode on, for the mention in its text the pointer
-/// was on: before Copy Message ID, or last.
-pub fn add_mention_row(app: &mut App, link: &str) {
-    use yapfast_core::mention::{Target, target};
-    if !app.layout.developer_mode {
-        return;
-    }
-    let (label, id) = match target(link) {
-        Some(Target::User(user)) => (tr("Copy User ID"), user),
-        Some(Target::Role(role)) => (tr("Copy Role ID"), role),
-        Some(Target::Channel(room)) => (tr("Copy Channel ID"), room),
-        Some(Target::Everyone) | None => return,
+/// The menu of whom or what a mention in a message names, which a right
+/// click on it opens in place of the message's, as in Discord: the person's
+/// own, the role's, or the channel's link and id. None for a link that isn't
+/// a mention, or one of everyone.
+pub fn open_mention_menu(app: &mut App, link: &str) -> Option<Task<Message>> {
+    use yapfast_core::{
+        application::{network_id, network_link},
+        mention::{Target, target},
     };
-    let Some(menu) = &mut app.win.menu else {
-        return;
-    };
-    let mut row = copy_id(label, yapfast_core::application::network_id(&id));
-    row.separated = true;
-    let message = menu
-        .rows
-        .iter()
-        .position(|row| matches!(row.act, MenuAct::CopyId));
-    if let Some(at) = message {
-        menu.rows[at].separated = false;
+    match target(link)? {
+        Target::User(user) => {
+            let at = app.pressed.get();
+            let from = crate::person_menu::CONTEXT_MENU;
+            Some(crate::person_menu::open_person_menu(app, &user, at, from))
+        }
+        Target::Role(role) => {
+            let state = app.client.state();
+            let room = state.selected.as_deref();
+            let server = room
+                .and_then(yapfast_core::discord::parse_room)
+                .map(|(server, _)| format!("{server}:{role}"));
+            Some(open_role_menu(app, &server.unwrap_or(role)))
+        }
+        Target::Channel(room) => {
+            let mut rows = vec![
+                MenuRow::new(MenuAct::CopyTextLink, tr("Copy Link"), Icon::Chain)
+                    .key(network_link(&room)),
+            ];
+            if app.layout.developer_mode {
+                rows.push(MenuRow {
+                    separated: true,
+                    ..copy_id(tr("Copy Channel ID"), network_id(&room))
+                });
+            }
+            Some(show_rows(app, rows))
+        }
+        Target::Everyone => None,
     }
-    menu.rows.insert(message.unwrap_or(menu.rows.len()), row);
 }
 
 /// Adds the rows plugins give an emoji to the message's menu just opened, for
 /// the custom emoji in its text the pointer was on (`link` is the emoji's own
-/// link), before Delete and Copy Message ID: what Discord's message menu
+/// link), under Discord's own rows: what Discord's message menu
 /// offers on a custom emoji (favourite, and what Vencord's plugins add).
 /// The emoji is named as a reaction's is, by its markup.
 #[cfg(feature = "plugins")]
@@ -1576,13 +2018,7 @@ pub fn add_emoji_rows(app: &mut App, item: &str, link: &str) {
     if rows.is_empty() {
         return;
     }
-    rows[0].separated = true;
-    let at = menu
-        .rows
-        .iter()
-        .position(|row| row.separated)
-        .unwrap_or(menu.rows.len());
-    menu.rows.splice(at..at, rows);
+    add_group(menu, std::mem::take(&mut rows));
     menu.rows = plugin_rows_tidied(std::mem::take(&mut menu.rows));
 }
 
@@ -1612,6 +2048,16 @@ pub fn act(
         }
         MenuAct::AddReaction => {
             crate::picker::open_picker(app, Target::React(item, at), Tab::Emoji)
+        }
+        MenuAct::ClearReactions => {
+            let asked = crate::dialogs::Asking::Reactions(item, None);
+            crate::dialogs::ask(app, asked)
+        }
+        MenuAct::SearchGoogle => {
+            if let Some(words) = crate::timeline::selection::copied_selection(app) {
+                crate::browser::open(&google(&words));
+            }
+            focus
         }
         MenuAct::ViewReactions => {
             app.client
@@ -1657,13 +2103,37 @@ pub fn act(
             app.client.dispatch(Action::StartForward(item));
             Task::batch([app.sync(), app.forward.open(app.client.state())])
         }
+        MenuAct::Speak => {
+            crate::speak::toggle(app, &item);
+            focus
+        }
         MenuAct::EndPoll => {
             app.client.dispatch(Action::AskEndPoll(item));
             Task::batch([app.sync(), operation::focus(NOBODY)])
         }
+        // Discord's client asks before it pins or unpins, unless Shift is
+        // held.
         MenuAct::Pin => {
-            app.client.dispatch(Action::PinMessage(item));
-            Task::batch([app.sync(), focus])
+            let state = app.client.state();
+            let message = state.message(&item).filter(|message| message.can_pin);
+            let (Some(message), Some(room)) = (message.cloned(), state.room_of(&item).cloned())
+            else {
+                return focus;
+            };
+            let change = yapfast_core::chat::MessageChange::Pinned(!message.pinned);
+            let found = crate::found::found(app, std::sync::Arc::new(message));
+            Task::batch([
+                focus,
+                crate::dialogs::ask(
+                    app,
+                    crate::dialogs::Asking::Message {
+                        room,
+                        found,
+                        change,
+                        timeline: true,
+                    },
+                ),
+            ])
         }
         MenuAct::Publish => {
             app.client.dispatch(Action::PublishMessage(item));
@@ -1731,17 +2201,33 @@ pub fn act(
             ])
         }
         // A menu's own, which `carry_out` hands to `sub_act`.
-        MenuAct::SearchSort
+        MenuAct::FoundPin
+        | MenuAct::FoundUnread
+        | MenuAct::FoundDelete
+        | MenuAct::SearchSort
         | MenuAct::GoServer
         | MenuAct::ViewServerIcon
-        | MenuAct::CloseFolders
         | MenuAct::NotifyServer(_)
+        | MenuAct::OpenSide
+        | MenuAct::ReactWith
+        | MenuAct::ClearReaction
+        | MenuAct::MentionRole
+        | MenuAct::RoleSettings(_)
+        | MenuAct::MoveChannel(_)
+        | MenuAct::MoveServer { .. }
         | MenuAct::MentionsFilter
         | MenuAct::Volume(..)
         | MenuAct::WatchStream { .. }
         | MenuAct::StopWatching
         | MenuAct::StopSharing
         | MenuAct::ToggleOwnScreen
+        | MenuAct::ToggleOwnCamera
+        | MenuAct::PreviewCamera
+        | MenuAct::VoiceSettings
+        | MenuAct::FocusTile
+        | MenuAct::Sound(_)
+        | MenuAct::ShowPerson
+        | MenuAct::ToggleNonVideo
         | MenuAct::StreamResolution(_)
         | MenuAct::StreamFps(_)
         | MenuAct::ChangeStream
@@ -1750,6 +2236,8 @@ pub fn act(
         | MenuAct::Notify(_)
         | MenuAct::MuteDm(_)
         | MenuAct::ShowAll
+        | MenuAct::NewPosts
+        | MenuAct::SettingsPage(_)
         | MenuAct::Role
         | MenuAct::InviteTo
         | MenuAct::App
@@ -1760,6 +2248,11 @@ pub fn act(
         | MenuAct::OpenMediaLink
         | MenuAct::CopyTextLink
         | MenuAct::OpenTextLink
+        | MenuAct::ServerEvent(_)
+        | MenuAct::AddServer { .. }
+        | MenuAct::FavoriteEmoji
+        | MenuAct::FavoriteSticker
+        | MenuAct::FavoriteGif
         | MenuAct::Streamer
         | MenuAct::BlockGame => focus,
     }
@@ -2374,12 +2867,23 @@ impl<'a> View<'a> {
             slot,
             disabled: entry.disabled,
             subtitle: entry.subtitle.as_deref().map(Into::into),
-            check: if entry.submenu.is_empty() {
+            check: if entry.submenu.is_empty() && entry.act != MenuAct::OpenSide {
                 entry.check
             } else {
                 crate::controls::Check::Submenu
             },
         }
+    }
+
+    /// A row with its emoji's picture where its icon would be.
+    fn with_emoji(self, entry: &'a MenuRow, row: Element<'a, Message>) -> Element<'a, Message> {
+        if !entry.emoji {
+            return row;
+        }
+        let face = container(crate::suggest::emoji_face(self.cx, &entry.key, 18))
+            .padding(Padding::ZERO.left(8))
+            .center_y(Length::Fill);
+        stack![row, face].into()
     }
 
     /// The open submenu: its rows, beside the row that opened it.
@@ -2390,7 +2894,7 @@ impl<'a> View<'a> {
         let parent = &menu.rows[sub];
         let roles = parent.opens_roles();
         let entries = &parent.submenu;
-        let slot = ticks(entries);
+        let slot = ticks(entries) || entries.iter().any(|entry| entry.emoji);
         let mut rows = column![].padding(if roles { [0.0, PAD] } else { [PAD, PAD] });
         for (index, entry) in entries.iter().enumerate() {
             if entry.hidden {
@@ -2409,6 +2913,7 @@ impl<'a> View<'a> {
             } else {
                 self.cx.look.context_item(item, light, press)
             };
+            let row = self.with_emoji(entry, row);
             let item: Element<'a, Message> = mouse_area(row)
                 .on_enter(Message::Menu(Event::SubLight(index)))
                 .into();
@@ -2554,7 +3059,7 @@ impl<'a> View<'a> {
     ) -> Element<'a, Message> {
         let theme = self.cx.look.theme;
         let entries = &menu.rows[sub].submenu;
-        let slot = ticks(entries);
+        let slot = ticks(entries) || entries.iter().any(|entry| entry.emoji);
         let mut rows = column![];
         let mut full = 0.0;
         if menu.rows[sub].opens_roles() {
@@ -2580,11 +3085,11 @@ impl<'a> View<'a> {
             } else {
                 Message::Nothing
             };
-            let mut item = mouse_area(self.cx.look.context_item(
-                self.menu_entry(entry, slot),
-                light,
-                press,
-            ));
+            let row = self
+                .cx
+                .look
+                .context_item(self.menu_entry(entry, slot), light, press);
+            let mut item = mouse_area(self.with_emoji(entry, row));
             if live {
                 item = item.on_enter(Message::Menu(Event::SubLight(index)));
             }
@@ -2929,4 +3434,34 @@ fn step(rows: &[MenuRow], from: usize, step: usize) -> Option<usize> {
     (0..count)
         .map(|offset| (from + offset * step) % count)
         .find(|&index| rows[index].reachable())
+}
+
+/// Closes every open folder on the rail, as Discord's folder menu does. A
+/// tree that opens one folder at a time keeps it apart from the rail's open
+/// folders, as a click on a folder does.
+pub fn close_folders(app: &mut App) -> Task<Message> {
+    if crate::sidebar::tree::one_folder(app) {
+        app.layout.tree_folder = None;
+        crate::layout::store(app.client.root(), "tree_folder", &app.layout.tree_folder);
+    } else {
+        app.layout.open_folders.clear();
+        crate::layout::store(app.client.root(), "open_folders", &app.layout.open_folders);
+    }
+    app.rail.items = crate::rail::rail(app, &crate::sidebar::tree::folders_shown(app));
+    app.ask()
+}
+
+/// A Google search for `words`, as Discord's Search with Google opens.
+fn google(words: &str) -> String {
+    let mut query = String::new();
+    for byte in words.trim().bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                query.push(char::from(byte));
+            }
+            b' ' => query.push('+'),
+            _ => query.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    format!("https://www.google.com/search?q={query}")
 }

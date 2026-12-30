@@ -1122,17 +1122,22 @@ fn a_search_results_menu_copies_its_link_and_with_developer_mode_its_ids() {
     };
     let link = "https://discord.com/channels/10/11/1400000000000000900";
     open(&mut app);
-    assert_eq!(menu_labels(&app), ["Copy Message Link"]);
-    assert_eq!(choose(&mut app, 0), [link]);
+    assert_eq!(menu_labels(&app), ["Mark Unread", "Copy Message Link"]);
+    assert_eq!(choose(&mut app, 1), [link]);
     assert!(app.win.menu.is_none(), "choosing closes it");
 
     app.layout.developer_mode = true;
     let mut copied = Vec::new();
-    for row in 0..3 {
+    for row in 1..4 {
         open(&mut app);
         assert_eq!(
             menu_labels(&app),
-            ["Copy Message Link", "Copy Message ID", "Copy Author ID"]
+            [
+                "Mark Unread",
+                "Copy Message Link",
+                "Copy Message ID",
+                "Copy Author ID"
+            ]
         );
         copied.extend(choose(&mut app, row));
     }

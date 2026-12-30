@@ -321,8 +321,8 @@ fn a_thumbnail_uncovers_opens_and_has_its_menu(message: ChatMessage) {
     let menu = clicked(&app, at, iced::mouse::Button::Right);
     apply(&mut app, menu);
     let menu = app.win.menu.as_ref().expect("the message's menu");
-    assert!(menu.rows.iter().any(|row| row.label == "Copy Link"));
-    assert!(menu.rows.iter().any(|row| row.label == "Open Link"));
+    let has = |label: &str| menu.rows.iter().any(|row| row.label == label);
+    assert!(has("Copy Media Link") && has("Open Media Link"));
 }
 
 #[test]
@@ -823,7 +823,7 @@ fn a_video_full_screen_has_save_and_a_menu_of_the_videos_rows() {
     apply(&mut app, menu);
     let menu = app.win.menu.as_ref().expect("its menu");
     let rows: Vec<String> = menu.rows.iter().map(|row| row.label.to_string()).collect();
-    assert_eq!(rows, ["Save Video", "Copy Link", "Open Link"]);
+    assert_eq!(rows, ["Save Video", "Copy Media Link", "Open Media Link"]);
 }
 
 #[test]

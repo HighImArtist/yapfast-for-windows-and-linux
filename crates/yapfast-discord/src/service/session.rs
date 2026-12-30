@@ -729,7 +729,11 @@ impl Session<'_> {
                 mentions,
                 sync,
             } => {
-                self.tracker.unreads.mark_unread(&channel, last, mentions);
+                let unreads = &mut self.tracker.unreads;
+                let Some(last) = last.or_else(|| unreads.before_newest(&channel)) else {
+                    return Ok(());
+                };
+                unreads.mark_unread(&channel, last, mentions);
                 let mentions = mentions.total();
                 self.publisher.changed();
                 // A read on its way would read it again.

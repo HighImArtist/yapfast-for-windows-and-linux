@@ -144,6 +144,8 @@ impl Popovers {
                 }
             }
             Event::Close => self.close(cx),
+            // Asked first: `popover_event` has done it.
+            Event::Unpin(_) => {}
             Event::Jump(item) => {
                 self.close(cx);
                 cx.dispatch(Action::Jump(item));
@@ -199,6 +201,11 @@ impl Popovers {
             cx.request(Request::Focus(Focus::Default));
         }
         Task::none()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pins_shown(&self) -> &[Found] {
+        &self.pins
     }
 
     /// Closes whichever popover is open.
@@ -366,6 +373,8 @@ pub enum Event {
     Topic,
     Close,
     Jump(String),
+    /// A pin's cross.
+    Unpin(String),
     /// A listed thread: in its place, or with Shift beside the channel.
     OpenThread(String),
     ThreadsQuery(String),
@@ -394,6 +403,26 @@ pub fn popover_event(app: &mut App, event: Event) -> Task<Message> {
             return Task::none();
         };
         return crate::place_menus::open_thread_more(app, &room, app.pressed.get());
+    }
+    if let Event::Unpin(item) = &event {
+        let pins = app.popovers.pins.iter();
+        let found = pins
+            .filter(|found| found.message.item == *item)
+            .cloned()
+            .next();
+        let room = app.client.state().selected.clone();
+        let (Some(found), Some(room)) = (found, room) else {
+            return Task::none();
+        };
+        return crate::dialogs::ask(
+            app,
+            crate::dialogs::Asking::Message {
+                room,
+                found,
+                change: yapfast_core::chat::MessageChange::Pinned(false),
+                timeline: false,
+            },
+        );
     }
     let right = header_button(app).map_or(
         app.pressed.get().x + crate::header::BUTTON / 2.0,
@@ -707,10 +736,13 @@ impl<'a> View<'a> {
             Some(note) => self.note(Some(Icon::Pin), note),
             None => {
                 let cards = self.s.pins.iter().map(|found| {
-                    crate::found::found_view(
+                    let item = &found.message.item;
+                    crate::found::pinned_view(
                         self.cx,
                         found,
-                        Message::Popover(Event::Jump(found.message.item.clone())),
+                        Message::Popover(Event::Jump(item.clone())),
+                        (found.message.can_pin)
+                            .then(|| Message::Popover(Event::Unpin(item.clone()))),
                     )
                 });
                 scroll_view(column(cards).spacing(8).padding(12))

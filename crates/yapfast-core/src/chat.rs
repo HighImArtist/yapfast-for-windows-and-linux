@@ -664,6 +664,29 @@ pub struct ServerEvent {
     /// Under way now.
     pub active: bool,
     pub interested: u64,
+    /// When it ends, for one that says.
+    pub end: Option<i64>,
+    /// What it says about itself.
+    pub about: String,
+    /// The channel it's in, by its room id, for one in a voice or stage
+    /// channel, and whether that's a stage.
+    pub room: Option<String>,
+    pub stage: bool,
+    /// How it repeats, as calendars write it.
+    pub rule: Option<String>,
+    /// This account may start, end and cancel it.
+    pub manages: bool,
+}
+
+/// What an event's menu does to it for everyone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EventChange {
+    /// Under way from now; one on a stage tells everyone, or nobody.
+    Start {
+        everyone: bool,
+    },
+    End,
+    Cancel,
 }
 
 /// Where a Discord channel or category goes in its server's channel list.
@@ -807,6 +830,12 @@ pub struct ServerNotifications {
     pub suppress_everyone: bool,
     /// Role mentions don't call on this account.
     pub suppress_roles: bool,
+    /// Messages Discord picks out as highlights don't notify.
+    pub suppress_highlights: bool,
+    /// New events don't notify.
+    pub mute_events: bool,
+    /// Discord's phone app notifies of the server too.
+    pub mobile_push: bool,
     /// See [`ChatServer::hide_muted`].
     pub hide_muted: bool,
     /// Its channel list shows every channel, not only those this account
@@ -825,6 +854,24 @@ pub enum NotificationChange {
     HideMuted(bool),
     SuppressEveryone(bool),
     SuppressRoles(bool),
+    SuppressHighlights(bool),
+    MuteEvents(bool),
+    MobilePush(bool),
+}
+
+impl NotificationChange {
+    /// A switch turned `on` or off; a mute or a level stays as it is.
+    pub fn turned(self, on: bool) -> Self {
+        match self {
+            Self::Mute(_) | Self::Level(_) => self,
+            Self::HideMuted(_) => Self::HideMuted(on),
+            Self::SuppressEveryone(_) => Self::SuppressEveryone(on),
+            Self::SuppressRoles(_) => Self::SuppressRoles(on),
+            Self::SuppressHighlights(_) => Self::SuppressHighlights(on),
+            Self::MuteEvents(_) => Self::MuteEvents(on),
+            Self::MobilePush(_) => Self::MobilePush(on),
+        }
+    }
 }
 
 /// A change to a Discord thread's shared metadata.
@@ -832,7 +879,21 @@ pub enum NotificationChange {
 pub enum ThreadEdit {
     Name(String),
     Tags(Vec<String>),
+}
+
+/// What a row of a Discord thread's or post's menu changes at once.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ThreadChange {
+    /// Closes it, or opens it again.
     Archived(bool),
+    /// Lets only those who may manage threads write in it, or everyone
+    /// again. Discord changes nothing of an `archived` one, so it's opened
+    /// first and closed after.
+    Locked { locked: bool, archived: bool },
+    /// Its flags, with a post pinned or not; an `archived` one opens.
+    Flags { flags: u64, archived: bool },
+    /// Whether anyone in a private thread may add people.
+    Invitable(bool),
 }
 
 /// What a Discord channel is: a text or voice channel, or a category.
@@ -1546,6 +1607,17 @@ pub struct Reply {
     pub tag: Option<ServerTag>,
 }
 
+/// Whose use of an app a message answers, and who installed the app, as
+/// its menu's View Interaction Info says: people by id and name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppUse {
+    /// The server it's installed in, by name, where this account is in it.
+    pub server: Option<String>,
+    /// Who installed it on their own account.
+    pub installer: Option<(String, String)>,
+    pub user: (String, String),
+}
+
 /// Who used which Discord app command a message answers, as the line
 /// above it says.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1689,6 +1761,17 @@ pub struct CustomEmoji {
     pub usable: bool,
     /// The address of its picture; see [`DiscordCommand::Pictures`].
     pub picture: String,
+}
+
+/// The flag of an announcement published to the channels following its own.
+pub const CROSSPOSTED: u64 = 1 << 0;
+
+/// What a found message's menu does to it, whether or not its room is open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MessageChange {
+    /// Pinned to its room, or not any more.
+    Pinned(bool),
+    Deleted,
 }
 
 /// A message a search found, and the room it's in.
@@ -2493,6 +2576,7 @@ pub struct ChatMessage {
     /// The command whose answer it is, which shows above it as Discord's
     /// "{user} used /{name}", when it doesn't quote a message instead.
     pub used: Option<Box<UsedCommand>>,
+    pub app_use: Option<Box<AppUse>>,
     pub flags: u64,
     pub author: String,
     /// The author's Matrix user ID, which tells apart people sharing a display name.
@@ -2900,6 +2984,13 @@ pub enum Command {
         item: String,
         key: String,
         user: String,
+    },
+    /// Remove everyone's reactions to an item, as a Discord moderator, or
+    /// only those with `key`.
+    ClearReactions {
+        room: String,
+        item: String,
+        key: Option<String>,
     },
     Delete {
         room: String,
@@ -4047,14 +4138,29 @@ pub enum DiscordCommand {
         change: NotificationChange,
     },
     /// Mark a Discord channel, by its room id, unread after the message
-    /// `last`, a snowflake, with `mentions` of the messages after it calling
-    /// on this account, in Yapfast and with `sync` on Discord, as Mark
-    /// Unread in a message's menu does.
+    /// `last`, a snowflake, or its newest message alone without one, with
+    /// `mentions` of the messages after it calling on this account, in
+    /// Yapfast and with `sync` on Discord, as Mark Unread in a message's
+    /// or a channel's menu does.
     MarkUnread {
         room: String,
-        last: u64,
+        last: Option<u64>,
         mentions: crate::mention::MentionKinds,
         sync: bool,
+    },
+    /// Pin, unpin or delete a message anywhere on Discord, as the search
+    /// results' menu and the list of pins do; [`Event::MessageChanged`]
+    /// says it did, [`Event::Error`] why it didn't.
+    ChangeMessage {
+        room: String,
+        item: String,
+        change: MessageChange,
+    },
+    /// Take someone out of a Discord thread, by its room id; a failure
+    /// comes back as [`Event::Error`].
+    RemoveFromThread {
+        room: String,
+        user: String,
     },
     /// Join a Discord thread, by its room id, or leave it with `join`
     /// false, from the menu Discord's client names `location`; snapshots
@@ -4088,6 +4194,13 @@ pub enum DiscordCommand {
     /// list or remove it; snapshots show it once Discord confirms it, and a
     /// failure comes back as [`Event::Error`].
     FollowChannel {
+        room: String,
+        flags: u64,
+    },
+    /// Set the flags of this account's override for a Discord server's
+    /// forum, by its room id, which say whether its new posts are new to
+    /// it; a failure comes back as [`Event::Error`].
+    NewPosts {
         room: String,
         flags: u64,
     },
@@ -4202,6 +4315,23 @@ pub enum DiscordCommand {
         room: String,
         edit: ThreadEdit,
     },
+    /// Start, end or cancel a server's scheduled event: `stage` has its
+    /// stage channel and what it's called, which opens a stage. Snapshots
+    /// show it once Discord confirms it, and a failure comes back as
+    /// [`Event::Error`].
+    ChangeEvent {
+        guild: String,
+        event: String,
+        change: EventChange,
+        stage: Option<(String, String)>,
+    },
+    /// Change a Discord thread or post, by its room id, from its menu;
+    /// snapshots show it once Discord confirms it, and a failure comes back
+    /// as [`Event::Error`].
+    ChangeThread {
+        room: String,
+        change: ThreadChange,
+    },
     EditChannel {
         room: String,
         kind: ChannelKind,
@@ -4309,6 +4439,12 @@ pub enum DiscordCommand {
     SetJoinSound {
         server: Option<String>,
         sound: Option<(String, Option<String>)>,
+    },
+    /// Keep a server's soundboard sound as a file; [`Event::SoundSaved`]
+    /// follows.
+    SaveSound {
+        sound: String,
+        path: PathBuf,
     },
     /// Nobody has used Yapfast since then, in Unix milliseconds, or someone is
     /// using it again; Discord goes AFK, and idle if `show_idle`, as its web
@@ -5342,6 +5478,7 @@ impl Command {
             | Command::EndPoll { room, .. }
             | Command::Voters { room, .. }
             | Command::RemoveReactor { room, .. }
+            | Command::ClearReactions { room, .. }
             | Command::Delete { room, .. }
             | Command::Pin { room, .. }
             | Command::Publish { room, .. }
@@ -5655,6 +5792,15 @@ pub enum Event {
     SoundCatalog(Result<Arc<[crate::voice::SoundGroup]>, String>),
     /// Whether [`DiscordCommand::SetJoinSound`] changed it, or why not.
     JoinSoundSet(Result<(), String>),
+    /// The file [`DiscordCommand::SaveSound`] wrote, by its name, or why it
+    /// wrote none.
+    SoundSaved(Result<String, String>),
+    /// Discord did what [`DiscordCommand::ChangeMessage`] asked.
+    MessageChanged {
+        room: String,
+        item: String,
+        change: MessageChange,
+    },
     /// [`DiscordCommand::Unlink`] forgot the account, or
     /// [`DiscordCommand::RemoveAccount`] forgot the last one.
     DiscordUnlinked,

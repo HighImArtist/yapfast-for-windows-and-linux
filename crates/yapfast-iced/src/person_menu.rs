@@ -27,6 +27,7 @@ use crate::{
     ctx::{Ctx, Cx, Focus, Request},
     dialog::{CONFIRM_WIDTH, dialog},
     fonts::BOLD,
+    menu_order::{self, spot},
     menus::{Menu, MenuAct, MenuRow},
     pictures::Icon,
 };
@@ -59,6 +60,45 @@ pub struct Dialog {
     pub filled: bool,
 }
 
+/// Someone's menu opened before this account's note on them was read: its
+/// row says Edit Note once there turns out to be one.
+pub fn menu_note_sync(app: &mut App) {
+    let state = app.client.state();
+    let Some(menu) = &mut app.win.menu else {
+        return;
+    };
+    let Some(row) = menu.rows.iter_mut().find(|row| {
+        matches!(
+            row.act,
+            MenuAct::Person(MenuChoice::AddNote) | MenuAct::Place(MenuChoice::AddNote)
+        )
+    }) else {
+        return;
+    };
+    // A DM's menu is its room's.
+    let place = menu.place.as_deref();
+    let user = state
+        .rooms
+        .iter()
+        .filter(|_| menu.voice.is_none())
+        .find(|room| Some(room.id.as_str()) == place)
+        .and_then(|room| room.person.as_deref())
+        .or(place);
+    if user.is_some_and(|user| state.noted.get(user) == Some(&true)) {
+        row.label = tr("Edit Note").into();
+    }
+}
+
+/// The call someone's menu was opened in, by its room, with the rows it
+/// adds at their places and the pop-out window it shows in.
+pub(crate) struct Call {
+    pub room: String,
+    pub rows: Vec<((usize, usize), MenuRow)>,
+    pub window: Option<(iced::window::Id, iced::Size)>,
+    /// It's on a tile, where there is no one to mention.
+    pub tile: bool,
+}
+
 /// Opens `user`'s menu at `at`, said to come from `location`.
 pub fn open_person_menu(
     app: &mut App,
@@ -66,9 +106,33 @@ pub fn open_person_menu(
     at: Point,
     location: &'static str,
 ) -> Task<Message> {
+    open_menu(app, user, at, location, None)
+}
+
+/// Opens someone's menu as [`open_person_menu`] does, or in a call.
+pub(crate) fn open_menu(
+    app: &mut App,
+    user: &str,
+    at: Point,
+    location: &'static str,
+    call: Option<Call>,
+) -> Task<Message> {
     let core = &app.client.app;
     let state = &core.state;
-    let mut choices = core.person_choices(user);
+    let mut choices = match &call {
+        Some(call) => core.call_person_choices(&call.room, user),
+        None => core.person_choices(user),
+    };
+    if call.as_ref().is_some_and(|call| call.tile) {
+        choices.retain(|choice| *choice != MenuChoice::Mention);
+    }
+    // The voice channel its rows act in.
+    let voice = match &call {
+        Some(call) => Some(call.room.clone()),
+        None => core
+            .member_place(user)
+            .and_then(|place| core.voice_place(place, user)),
+    };
     if state.nickname_owner(user).is_some() {
         choices.push(if app.layout.nickname(state, user).is_some() {
             MenuChoice::EditLocalNickname
@@ -76,44 +140,57 @@ pub fn open_person_menu(
             MenuChoice::AddLocalNickname
         });
     }
-    choices.sort_by_key(|choice| discord_rank(*choice));
     let name = state
         .person(user)
-        .map_or_else(|| "them".to_owned(), |person| person.name);
+        .map(|person| person.name)
+        .or_else(|| state.voice_name(user))
+        .unwrap_or_else(|| "them".to_owned());
     let in_call = state
         .rooms
         .iter()
         .any(|room| room.direct && room.person.as_deref() == Some(user) && !room.people.is_empty());
     let developer = app.layout.developer_mode;
-    let ticked = voice_ticks(app, user);
-    let mut group = None;
-    let rows: Vec<MenuRow> = choices
+    let noted = state.noted.get(user) == Some(&true);
+    let ticked = voice_ticks(app, voice.as_deref(), user);
+    // In a thread, Discord says what each takes them out of.
+    let thread = choices.contains(&MenuChoice::RemoveFromThread);
+    let post = state
+        .selected
+        .as_deref()
+        .is_some_and(|room| core.is_forum_post(room));
+    let mut spots: Vec<((usize, usize), MenuRow)> = choices
         .into_iter()
         .filter(|choice| developer || *choice != MenuChoice::CopyId)
         .map(|choice| {
             let label: Cow<'static, str> = match choice {
-                MenuChoice::Timeout => i18n::fill(tr("Time out {}"), &[&name]).into(),
-                MenuChoice::Kick => i18n::fill(tr("Kick {}"), &[&name]).into(),
-                MenuChoice::Ban => i18n::fill(tr("Ban {}"), &[&name]).into(),
+                MenuChoice::AddNote if noted => tr("Edit Note").into(),
                 MenuChoice::AddLocalNickname => tr("Add nickname").into(),
                 MenuChoice::EditLocalNickname => tr("Change local nickname").into(),
-                MenuChoice::Call if in_call => tr("Join call").into(),
-                choice => crate::place_menus::label(choice).into(),
+                MenuChoice::Call if in_call => tr("Join Call").into(),
+                MenuChoice::RemoveFromThread if post => {
+                    i18n::fill(tr("Remove {} from Post"), &[&name]).into()
+                }
+                MenuChoice::RemoveFromThread => {
+                    i18n::fill(tr("Remove {} from Thread"), &[&name]).into()
+                }
+                MenuChoice::Kick if thread => {
+                    i18n::fill(tr("Kick {} from Server"), &[&name]).into()
+                }
+                MenuChoice::Ban if thread => i18n::fill(tr("Ban {} from Server"), &[&name]).into(),
+                choice => named(choice, &name),
             };
-            let starts = crate::place_menus::group_of(choice);
-            let separated = group.replace(starts).is_some_and(|last| last != starts);
             let tick = ticked(choice);
             let mut row = MenuRow {
                 icon: Some(crate::place_menus::icon(choice)),
                 danger: danger(choice),
-                separated,
                 subtitle: (choice == MenuChoice::AddNote)
                     .then_some(tr("Only visible to you").into()),
                 check: tick.map_or(crate::controls::Check::None, crate::controls::Check::Box),
                 ..MenuRow::plain(MenuAct::Person(choice), label)
             };
             let selected = state.selected.as_deref();
-            submenu(core, &mut row, choice, Some(user), selected, None);
+            let voice = voice.as_deref().map(|voice| (voice, user));
+            submenu(core, &mut row, choice, Some(user), selected, voice);
             row.disabled = !(acts(choice)
                 || tick.is_some()
                 || matches!(
@@ -121,7 +198,21 @@ pub fn open_person_menu(
                     MenuChoice::Disconnect | MenuChoice::EditServerProfile
                 )
                 || !row.submenu.is_empty());
-            row
+            (spot(menu_order::Kind::Person, choice), row)
+        })
+        .collect();
+    let mut shown_in = None;
+    if let Some(call) = call {
+        spots.extend(call.rows);
+        shown_in = Some((call.room, call.window));
+    }
+    spots.sort_by_key(|(spot, _)| *spot);
+    let mut group = None;
+    let rows: Vec<MenuRow> = spots
+        .into_iter()
+        .map(|((starts, _), row)| MenuRow {
+            separated: group.replace(starts).is_some_and(|last| last != starts),
+            ..row
         })
         .collect();
     // The rows plugins add extend it below, so it stays mutable in a build
@@ -188,13 +279,20 @@ pub fn open_person_menu(
     if rows.is_empty() {
         return Task::none();
     }
+    let (voice, window) = match shown_in {
+        Some((room, window)) => (Some((room, user.to_owned())), window),
+        None => (None, None),
+    };
     app.win.menu = Some(Menu {
         place: Some(user.to_owned()),
         location,
+        voice,
+        window,
         ..Menu::new(at, rows).width(crate::menus::FIELD_WIDTH)
     });
     // Its Apps follow the permissions as they are now.
     app.client.dispatch(Action::AskAppCommands);
+    app.client.dispatch(Action::LookUpNote(user.to_owned()));
     Task::batch([operation::focus(NOBODY), app.sync()])
 }
 
@@ -219,13 +317,16 @@ pub fn open_roles(app: &mut App, user: &str, at: Point) -> Task<Message> {
 
 /// The voice checkboxes in someone's menu, including this account's local
 /// preferences and the server's mute and deafen state.
-fn voice_ticks<'a>(app: &App, user: &'a str) -> impl Fn(MenuChoice) -> Option<bool> + use<'a> {
+/// The mute and the deafen are those of the voice channel `place`.
+fn voice_ticks<'a>(
+    app: &App,
+    place: Option<&str>,
+    user: &'a str,
+) -> impl Fn(MenuChoice) -> Option<bool> + use<'a> {
     let core = &app.client.app;
     let disabled = app.layout.voice.video_disabled_people.contains(user);
     let voice = &core.state.voice;
-    let listed = core
-        .member_place(user)
-        .and_then(|place| core.voice_person(place, user));
+    let listed = place.and_then(|place| core.voice_person(place, user));
     let (server_muted, server_deafened) = listed.map_or((false, false), |person| {
         (person.server_muted, person.server_deafened)
     });
@@ -251,6 +352,24 @@ pub fn choose_person(
     choice: MenuChoice,
     ticked: Option<bool>,
 ) -> Task<Message> {
+    let place = app
+        .client
+        .app
+        .member_place(&user)
+        .map(str::to_owned)
+        .or_else(|| app.client.state().selected.clone());
+    choose_in(app, place, user, location, choice, ticked)
+}
+
+/// What a choice about someone does, a member's in the server of `place`.
+pub(crate) fn choose_in(
+    app: &mut App,
+    place: Option<String>,
+    user: String,
+    location: &'static str,
+    choice: MenuChoice,
+    ticked: Option<bool>,
+) -> Task<Message> {
     let state = app.client.state();
     // Their DM, for what acts on the conversation.
     let room = state
@@ -258,12 +377,6 @@ pub fn choose_person(
         .iter()
         .find(|room| room.direct && room.person.as_deref() == Some(user.as_str()))
         .map(|room| room.id.clone());
-    let place = app
-        .client
-        .app
-        .member_place(&user)
-        .map(str::to_owned)
-        .or_else(|| state.selected.clone());
     let ask = |ask| Action::AskPerson {
         user: user.clone(),
         ask,
@@ -286,8 +399,10 @@ pub fn choose_person(
     // shows: the core's own changes only once Discord answers, so a second
     // click before then would send the first again. Chosen from elsewhere,
     // it's the other of what the core holds.
-    if let Some(room) = place.clone().filter(|_| voice_row(choice)) {
-        let ticked = ticked.or_else(|| voice_ticks(app, &user)(choice).map(|ticked| !ticked));
+    if let Some(place) = place.clone().filter(|_| voice_row(choice)) {
+        let room = app.client.app.voice_place(&place, &user).unwrap_or(place);
+        let ticked =
+            ticked.or_else(|| voice_ticks(app, Some(&room), &user)(choice).map(|ticked| !ticked));
         return crate::call::popups::person::choose_voice(app, room, user, choice, ticked);
     }
     let action = match choice {
@@ -353,6 +468,7 @@ pub fn choose_person(
         }
         // Discord's client removes them at once, with nothing asked first.
         MenuChoice::RemoveFromGroup => Some(Action::RemoveFromGroup(user.clone())),
+        MenuChoice::RemoveFromThread => Some(Action::RemoveFromThread(user.clone())),
         MenuChoice::TransferGroupOwnership => Some(ask(PersonAsk::TransferGroupOwnership)),
         MenuChoice::RemoveTimeout => place.map(|place| Action::ChangeMember {
             place,
@@ -652,7 +768,7 @@ fn prompt(state: &AppState, dialog: &yapfast_core::application::PersonDialog) ->
                 &[&name],
             ),
             "",
-            tr("Remove friend"),
+            tr("Remove Friend"),
             true,
         ),
         PersonAsk::Block => (
@@ -691,7 +807,7 @@ fn prompt(state: &AppState, dialog: &yapfast_core::application::PersonDialog) ->
             false,
         ),
         PersonAsk::Timeout => (
-            i18n::fill(tr("Time out {}"), &[&name]),
+            i18n::fill(tr("Timeout {}"), &[&name]),
             i18n::fill(
                 tr(
                     "Until it ends, {} can read the server but can't send messages, react, or join voice. The reason goes in the server's audit log.",
@@ -785,6 +901,20 @@ fn voice_row(choice: MenuChoice) -> bool {
     )
 }
 
+/// A row's words, with someone's name in those that say it.
+pub(crate) fn named(choice: MenuChoice, name: &str) -> Cow<'static, str> {
+    let text = match choice {
+        MenuChoice::Timeout => tr("Timeout {}"),
+        MenuChoice::RemoveTimeout => tr("Remove Timeout From {}"),
+        MenuChoice::Mute => tr("Mute {}"),
+        MenuChoice::Unmute => tr("Unmute {}"),
+        MenuChoice::Kick => tr("Kick {}"),
+        MenuChoice::Ban => tr("Ban {}"),
+        choice => return crate::place_menus::label(choice).into(),
+    };
+    i18n::fill(text, &[&name]).into()
+}
+
 /// A destructive choice, in the danger colours.
 pub(crate) fn danger(choice: MenuChoice) -> bool {
     matches!(
@@ -802,6 +932,7 @@ pub(crate) fn danger(choice: MenuChoice) -> bool {
             | MenuChoice::LeaveGroup
             | MenuChoice::TransferOwnership
             | MenuChoice::RemoveFromGroup
+            | MenuChoice::RemoveFromThread
             | MenuChoice::TransferGroupOwnership
             | MenuChoice::RemoveFavorite
     )
@@ -841,6 +972,7 @@ pub(crate) fn acts(choice: MenuChoice) -> bool {
             | MenuChoice::RemoveTimeout
             | MenuChoice::TransferOwnership
             | MenuChoice::RemoveFromGroup
+            | MenuChoice::RemoveFromThread
             | MenuChoice::TransferGroupOwnership
             | MenuChoice::Mention
             | MenuChoice::CopyLink
@@ -864,7 +996,10 @@ pub(crate) fn submenu(
 ) {
     let state = &app.state;
     row.submenu = match choice {
-        MenuChoice::Roles => match (state.selected.as_deref(), user) {
+        MenuChoice::Roles => match (
+            voice.map(|(room, _)| room).or(state.selected.as_deref()),
+            user,
+        ) {
             (Some(place), Some(user)) => app
                 .role_choices(place, user)
                 .into_iter()
@@ -914,41 +1049,4 @@ pub(crate) fn submenu(
             .unwrap_or_default(),
         _ => Vec::new(),
     };
-}
-
-/// Where a choice goes in Discord's member menu: Profile, Mention, Message,
-/// Start call and Add note; then Invite to server and how this account
-/// stands with them; then the server's nickname and roles; then what the
-/// call and moderation offer; Copy ID last. What a DM adds as a
-/// conversation comes before them all.
-pub(crate) fn discord_rank(choice: MenuChoice) -> u8 {
-    match choice {
-        MenuChoice::MarkRead | MenuChoice::JoinVoice | MenuChoice::OpenChat => 0,
-        MenuChoice::Profile => 1,
-        MenuChoice::Mention => 2,
-        MenuChoice::Message => 3,
-        MenuChoice::Call => 4,
-        MenuChoice::AddNote => 5,
-        MenuChoice::AddNickname
-        | MenuChoice::EditNickname
-        | MenuChoice::AddLocalNickname
-        | MenuChoice::EditLocalNickname => 6,
-        MenuChoice::EditServerProfile => 7,
-        // A group DM owner's, above Apps as in Discord's group DM menu.
-        MenuChoice::RemoveFromGroup => 8,
-        MenuChoice::TransferGroupOwnership => 9,
-        MenuChoice::Apps => 10,
-        MenuChoice::InviteToServer => 11,
-        MenuChoice::AddFriend
-        | MenuChoice::AcceptFriend
-        | MenuChoice::CancelFriendRequest
-        | MenuChoice::Unfriend => 12,
-        MenuChoice::Ignore | MenuChoice::Unignore => 13,
-        MenuChoice::Block | MenuChoice::Unblock => 14,
-        MenuChoice::ServerNickname => 20,
-        MenuChoice::Roles => 21,
-        MenuChoice::CopyId => 100,
-        MenuChoice::CopyLink => 99,
-        _ => 50,
-    }
 }

@@ -154,6 +154,7 @@ pub fn command(
         | Command::EndPoll { room, .. }
         | Command::Voters { room, .. }
         | Command::RemoveReactor { room, .. }
+        | Command::ClearReactions { room, .. }
         | Command::Delete { room, .. }
         | Command::Pin { room, .. }
         | Command::Publish { room, .. }
@@ -344,6 +345,9 @@ pub fn command(
         Command::RemoveReactor {
             item, key, user, ..
         } => channel.remove_reactor(discord, done, &item, &key, user),
+        Command::ClearReactions { item, key, .. } => {
+            channel.clear_reactions(discord, done, &item, key.as_deref());
+        }
         Command::Delete { item, .. } => channel.delete(discord, done, &item),
         Command::Pin { item, pinned, .. } => channel.pin(discord, done, &item, pinned),
         Command::Publish { item, .. } => channel.publish_message(discord, done, &item),

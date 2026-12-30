@@ -501,6 +501,20 @@ impl Application {
         }
     }
 
+    /// Reads the note on a Discord user, unless it was read before.
+    pub(super) fn look_up_note(&self, user: String) -> Vec<Effect> {
+        if !self.state.discord_online
+            || user.starts_with('@')
+            || self.state.discord_user.as_ref() == Some(&user)
+            || self.state.noted.contains_key(&user)
+        {
+            return vec![];
+        }
+        vec![Effect::Backend(Command::Discord(DiscordCommand::Note {
+            user,
+        }))]
+    }
+
     /// Saves this account's note on a Discord user, which the profiles on
     /// screen show at once; Discord keeps no empty notes.
     pub(super) fn save_note(&mut self, user: String, note: String) -> Vec<Effect> {
@@ -508,6 +522,7 @@ impl Application {
             return vec![];
         }
         let note = note.trim().to_owned();
+        self.state.noted.insert(user.clone(), !note.is_empty());
         for view in [&mut self.state.profile, &mut self.state.panel_profile]
             .into_iter()
             .flatten()

@@ -101,7 +101,7 @@ impl ForumView {
             }
             ChannelAsk::EditThread(room)
             | ChannelAsk::EditThreadTags(room)
-            | ChannelAsk::ArchiveThread { room, .. } => room,
+            | ChannelAsk::PinPost { room, .. } => room,
             _ => return vec![],
         };
         if let Some(search) = &self.list.search

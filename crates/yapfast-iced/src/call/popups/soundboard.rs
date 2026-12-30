@@ -3,20 +3,23 @@
 
 use crate::widgets::scroll_view;
 use iced::{
-    Alignment, Element, Length, Padding,
+    Alignment, Element, Length, Padding, Task,
     widget::{Space, button, column, container, row, text},
 };
 use yapfast_core::voice::{self};
 
 use crate::call::Event;
 use crate::{
-    app::Message,
+    app::{App, Message},
     controls::{self},
     fonts::BOLD,
     pictures::Icon,
     widgets::Pic,
 };
-use yapfast_core::i18n::{self, tr};
+use yapfast_core::{
+    application::Action,
+    i18n::{self, tr},
+};
 
 pub(crate) const SOUNDBOARD_WIDTH: f32 = 372.0;
 
@@ -200,7 +203,7 @@ fn sound_button<'a>(
         tint,
         Message::Call(Event::Favorite(sound.id.clone(), !sound.favorite)),
     );
-    container(
+    let tile = container(
         row![base, preview, star]
             .spacing(2)
             .align_y(Alignment::Center)
@@ -211,8 +214,140 @@ fn sound_button<'a>(
         background: Some(crate::style::faded(rest, opacity).into()),
         border: crate::style::round(8),
         ..Default::default()
-    })
-    .into()
+    });
+    iced::widget::mouse_area(tile)
+        .on_right_press(Message::Call(Event::SoundMenu(sound.id.clone())))
+        .into()
+}
+
+/// What a sound's own menu does, as Discord's soundboard has it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SoundAct {
+    Edit,
+    /// The sound this account joins with: in the call's server, or in every
+    /// server without one of its own.
+    ServerEntrance,
+    GlobalEntrance,
+    Download,
+}
+
+/// The id of the server the call is in, without its network's name.
+fn call_server(app: &App) -> Option<String> {
+    let room = app.client.state().voice.room.as_deref()?;
+    let (guild, _) = yapfast_core::discord::parse_room(room)?;
+    (guild != yapfast_core::discord::DM_GUILD).then(|| guild.to_owned())
+}
+
+/// A server of the rail by its id without its network's name.
+fn listed_server(app: &App, guild: &str) -> Option<String> {
+    let servers = &app.client.state().servers;
+    let listed = servers
+        .iter()
+        .find(|server| yapfast_core::discord::parse_server(&server.id) == Some(guild));
+    listed.map(|server| server.id.clone())
+}
+
+fn sound_of<'a>(app: &'a App, id: &str) -> Option<&'a voice::SoundChoice> {
+    let groups = app.client.state().voice.soundboard.as_deref()?;
+    groups
+        .iter()
+        .flat_map(|group| &group.sounds)
+        .find(|sound| sound.id == id)
+}
+
+/// Opens a sound's menu where it was right clicked.
+pub(in crate::call) fn open_sound_menu(app: &mut App, id: &str) -> Task<Message> {
+    use crate::menus::{Menu, MenuAct, MenuRow};
+    let Some(sound) = sound_of(app, id) else {
+        return Task::none();
+    };
+    let core = &app.client.app;
+    let row = |act, label, icon| MenuRow::new(MenuAct::Sound(act), label, icon).key(id.to_owned());
+    let mut rows = Vec::new();
+    let editable = sound
+        .guild
+        .as_deref()
+        .and_then(|guild| listed_server(app, guild))
+        .is_some_and(|server| {
+            core.may_in_server(&server, yapfast_core::chat::Permission::ManageExpressions)
+        });
+    if editable {
+        rows.push(row(SoundAct::Edit, tr("Edit Sound"), Icon::Pencil));
+    }
+    let chosen = core.state.join_sounds.iter().any(|join| join.sound == id);
+    if core.discord_nitro() && !chosen && call_server(app).is_some() {
+        rows.push(row(
+            SoundAct::ServerEntrance,
+            tr("Set as Server Entrance Sound"),
+            Icon::Volume,
+        ));
+        rows.push(row(
+            SoundAct::GlobalEntrance,
+            tr("Set as Global Entrance Sound"),
+            Icon::Globe,
+        ));
+    }
+    if sound.guild.is_some() {
+        rows.push(row(
+            SoundAct::Download,
+            tr("Download Sound"),
+            Icon::Download,
+        ));
+    }
+    if app.layout.developer_mode {
+        rows.push(crate::menus::copy_id(tr("Copy Sound ID"), id));
+    }
+    if rows.is_empty() {
+        return Task::none();
+    }
+    app.win.menu = Some(Menu::new(app.pressed.get(), rows));
+    iced::widget::operation::focus(crate::app::NOBODY)
+}
+
+/// A row of a sound's menu was chosen.
+pub fn sound_act(app: &mut App, act: SoundAct, id: String) -> Task<Message> {
+    let Some(sound) = sound_of(app, &id).cloned() else {
+        return Task::none();
+    };
+    let action = match act {
+        SoundAct::Edit => {
+            let server = sound.guild.and_then(|guild| listed_server(app, &guild));
+            server.map(|server| Action::OpenServerPage {
+                server,
+                section: yapfast_core::chat::SettingsSection::Soundboard,
+            })
+        }
+        SoundAct::ServerEntrance => call_server(app).map(|server| Action::SetJoinSound {
+            server: Some(server),
+            sound: Some(id),
+        }),
+        SoundAct::GlobalEntrance => Some(Action::SetJoinSound {
+            server: None,
+            sound: Some(id),
+        }),
+        SoundAct::Download => {
+            let name = crate::image_viewer::suggested_name(&sound.name.replace(['/', '\\'], "-"));
+            let name = format!("{name}.mp3");
+            return Task::perform(
+                async move {
+                    rfd::AsyncFileDialog::new()
+                        .set_title(tr("Download Sound"))
+                        .set_file_name(name)
+                        .save_file()
+                        .await
+                        .map(|file| file.path().to_owned())
+                },
+                move |path| Message::Call(Event::SaveSound(id.clone(), path)),
+            );
+        }
+    };
+    match action {
+        Some(action) => {
+            app.client.dispatch(action);
+            app.sync()
+        }
+        None => Task::none(),
+    }
 }
 
 /// Discord's soundboard in the call: the favourites, the call's

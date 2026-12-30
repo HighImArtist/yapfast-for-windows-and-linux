@@ -7,6 +7,8 @@ use crate::chat::Muting;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuChoice {
     MarkRead,
+    /// Makes a room that's read unread again, from its newest message on.
+    MarkUnread,
     JoinVoice,
     /// A voice channel's chat, without joining it.
     OpenChat,
@@ -56,8 +58,10 @@ pub enum MenuChoice {
     Apps,
     /// Copy a link to it that its network's apps open.
     CopyLink,
-    /// Copy its id as its network knows it.
+    /// Copy its id as its network knows it; a DM's is the conversation's,
+    /// and its person's goes above it.
     CopyId,
+    CopyUserId,
     // A Discord server member's; see `members.rs`.
     /// Mention them in the open channel's composer.
     Mention,
@@ -145,6 +149,21 @@ pub enum MenuChoice {
     EditChannel,
     DuplicateChannel,
     DeleteChannel,
+    /// Move a channel into another category, or first or last in its own,
+    /// or a category among the others, in a submenu; see
+    /// [`Application::channel_moves`](super::Application::channel_moves).
+    MoveChannel,
+    /// Move a server or a folder in the rail, in a submenu; see
+    /// [`Application::rail_moves`](super::Application::rail_moves).
+    MoveServer,
+    /// Fold a category up, or every category of its server; the window's
+    /// own, as the folds are.
+    CollapseCategory,
+    CollapseCategories,
+    /// Close every open folder of the rail, and list one's servers; the
+    /// window's own too.
+    CloseFolders,
+    FolderServers,
     /// Leave a Discord server this account doesn't own.
     LeaveServer,
     /// Join a Discord thread this account isn't in, or leave one it is.
@@ -154,6 +173,16 @@ pub enum MenuChoice {
     EditThreadTags,
     CloseThread,
     ReopenThread,
+    /// Let only those who may manage threads write in one, or everyone.
+    LockThread,
+    UnlockThread,
+    /// Take a member of the open thread out of it.
+    RemoveFromThread,
+    /// A box to tick that lets anyone in a private thread add people.
+    ThreadInvitable,
+    /// Pin a post to the top of its forum, or unpin it.
+    PinPost,
+    UnpinPost,
     ExpandThread,
     SearchThread,
     ThreadPins,
@@ -220,20 +249,29 @@ impl AppState {
     /// blocking, never for this account; in their DM, what the DM's menu
     /// offers.
     pub fn person_choices(&self, user: &str) -> Vec<MenuChoice> {
+        self.person_choices_in(self.selected_room(), user)
+    }
+
+    /// What someone's menu offers in `room`: the open one, or their call's.
+    pub(super) fn person_choices_in(&self, room: Option<&ChatRoom>, user: &str) -> Vec<MenuChoice> {
         // In their own DM, someone's menu is the DM's, less what's about it
         // as a conversation in the list; its ID is theirs.
-        if let Some(dm) = self
-            .selected_room()
-            .filter(|room| room.direct && room.person.as_deref() == Some(user))
-        {
+        if let Some(dm) = room.filter(|room| room.direct && room.person.as_deref() == Some(user)) {
             let mut choices = self.room_choices(&dm.id);
-            choices.retain(|choice| !matches!(choice, MenuChoice::MarkRead | MenuChoice::CopyLink));
+            choices.retain(|choice| {
+                !matches!(
+                    choice,
+                    MenuChoice::MarkRead | MenuChoice::CopyLink | MenuChoice::CopyUserId
+                )
+            });
             return choices;
         }
         let me =
             self.discord_user.as_deref() == Some(user) || self.account.as_deref() == Some(user);
         let mut choices = vec![];
-        let listed = self.selected_room().is_some() && self.person(user).is_some();
+        let listed = room.is_some()
+            && (self.person(user).is_some()
+                || room.is_some_and(|room| room.people.iter().any(|person| person.id == user)));
         let friend = self.friends.iter().any(|friend| friend.id == user);
         if listed || friend {
             choices.push(MenuChoice::Profile);
@@ -386,7 +424,11 @@ impl AppState {
             choices.push(MenuChoice::RemoveFavorite);
         }
         if !self.preview {
-            choices.extend([MenuChoice::CopyLink, MenuChoice::CopyId]);
+            choices.push(MenuChoice::CopyLink);
+            if discord && room.person.is_some() {
+                choices.push(MenuChoice::CopyUserId);
+            }
+            choices.push(MenuChoice::CopyId);
         }
         choices
     }

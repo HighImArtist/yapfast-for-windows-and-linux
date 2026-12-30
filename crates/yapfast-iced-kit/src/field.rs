@@ -288,7 +288,7 @@ impl Draft {
                 }
                 return copied;
             }
-            MenuEdit::Paste => {
+            MenuEdit::Paste | MenuEdit::PastePlain => {
                 if let Some(text) = clipboard_text {
                     inner.remember(Kind::Other);
                     inner
@@ -349,6 +349,8 @@ pub enum MenuEdit {
     Cut,
     Copy,
     Paste,
+    /// Its text alone, without files or pictures copied with it.
+    PastePlain,
     SelectAll,
 }
 

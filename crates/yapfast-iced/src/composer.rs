@@ -522,6 +522,11 @@ fn field_event(app: &mut App, which: Writing, event: field::Event) -> Task<Messa
                 Icon::Paste,
             ));
             rows.push(row(
+                MenuAct::Field(which, MenuEdit::PastePlain),
+                tr("Paste as Plain Text"),
+                Icon::Paste,
+            ));
+            rows.push(row(
                 MenuAct::Field(which, MenuEdit::SelectAll),
                 tr("Select All"),
                 Icon::TextSelect,
@@ -745,6 +750,13 @@ pub fn field_menu(app: &mut App, which: Writing, edit: MenuEdit) -> Task<Message
     let focus = operation::focus(crate::thread::field_id(which));
     if edit == MenuEdit::Paste {
         return Task::batch([focus, paste(app, which)]);
+    }
+    if edit == MenuEdit::PastePlain {
+        let read = iced::clipboard::read();
+        return Task::batch([
+            focus,
+            read.map(move |text| Message::Write(Event::Pasted(which, text))),
+        ]);
     }
     let draft = writing(app.ctx(), which);
     let copied = draft.act(edit, None);

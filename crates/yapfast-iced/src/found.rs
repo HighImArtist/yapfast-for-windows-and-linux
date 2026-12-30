@@ -37,7 +37,7 @@ const STICKER: f32 = 64.0;
 const NO_ROW: usize = usize::MAX;
 
 /// A message found and its text laid out, made once as it's found.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Found {
     pub message: Arc<ChatMessage>,
     pub body: Arc<Laid>,
@@ -91,9 +91,48 @@ pub fn found_view<'a>(
     found: &'a Found,
     jump: Message,
 ) -> Element<'a, Message> {
+    card(ctx, found, jump, None)
+}
+
+/// A pinned message's card: with `unpin`, a cross beside Jump takes it off.
+pub fn pinned_view<'a>(
+    ctx: crate::ctx::Ctx<'a>,
+    found: &'a Found,
+    jump: Message,
+    unpin: Option<Message>,
+) -> Element<'a, Message> {
+    card(ctx, found, jump, unpin)
+}
+
+/// A message as a question about it shows it, nothing to press on it.
+pub fn asked_view<'a>(ctx: crate::ctx::Ctx<'a>, found: &'a Found) -> Element<'a, Message> {
     let theme = ctx.look.theme;
     let message = &found.message;
-    let words = found_words(ctx, found, Some(52.0), LINES);
+    let face = ctx.face(Face::new(
+        message.avatar.as_deref(),
+        &message.author,
+        AVATAR,
+    ));
+    let words = found_words(ctx, found, Some(0.0), LINES);
+    let content = row![container(face).align_y(Alignment::Start), words]
+        .spacing(12)
+        .padding(12);
+    container(content)
+        .width(Length::Fill)
+        .style(move |_| crate::style::rounded(theme.sunken, 8))
+        .into()
+}
+
+fn card<'a>(
+    ctx: crate::ctx::Ctx<'a>,
+    found: &'a Found,
+    jump: Message,
+    unpin: Option<Message>,
+) -> Element<'a, Message> {
+    let theme = ctx.look.theme;
+    let message = &found.message;
+    let room = if unpin.is_some() { 84.0 } else { 52.0 };
+    let words = found_words(ctx, found, Some(room), LINES);
     let face = ctx.face(Face::new(
         message.avatar.as_deref(),
         &message.author,
@@ -108,11 +147,19 @@ pub fn found_view<'a>(
         .width(Length::Fill)
         .on_press(jump.clone())
         .style(controls::outlined_lit_style(rest, lit, edge, edge, 8.0));
-    let jump_button =
-        container(controls::action(theme, tr("Jump"), Kind::Plain, Some(jump)).small())
-            .width(Length::Fill)
-            .padding(8)
-            .align_x(Alignment::End);
+    let mut buttons =
+        row![controls::action(theme, tr("Jump"), Kind::Plain, Some(jump)).small()].spacing(4);
+    if let Some(unpin) = unpin {
+        buttons = buttons.push(
+            ctx.look
+                .icon_button(Icon::X, tr("Unpin Message"), unpin)
+                .size(24.0, 14),
+        );
+    }
+    let jump_button = container(buttons)
+        .width(Length::Fill)
+        .padding(8)
+        .align_x(Alignment::End);
     crate::widgets::Hover::new(card, jump_button).into()
 }
 

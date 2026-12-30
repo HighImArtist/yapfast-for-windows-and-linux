@@ -83,6 +83,11 @@ pub const PINNED: u64 = 1 << 11;
 /// Discord's `OPT_IN_ENABLED`, which its client also sets with the first
 /// pin.
 const OPT_IN_ENABLED: u64 = 1 << 12;
+/// A channel override's flags that say whether a forum's new posts are new
+/// to this account, Discord's `NEW_FORUM_THREADS_OFF` and
+/// `NEW_FORUM_THREADS_ON`; with neither, its level says.
+const NEW_POSTS_OFF: u64 = 1 << 13;
+const NEW_POSTS_ON: u64 = 1 << 14;
 /// A server's own flag that lists only the channels followed, which Discord's
 /// client calls turning off Show All Channels: `OPT_IN_CHANNELS_ON`.
 const OPT_IN_CHANNELS_ON: u64 = 1 << 14;
@@ -114,6 +119,26 @@ impl Override {
         }
     }
 
+    /// Whether a forum's new posts are new to this account, where it said.
+    pub fn new_posts(&self) -> Option<bool> {
+        match self.flags {
+            flags if flags & NEW_POSTS_ON != 0 => Some(true),
+            flags if flags & NEW_POSTS_OFF != 0 => Some(false),
+            _ => None,
+        }
+    }
+
+    /// The flags that turn a forum's new posts on or off, as Discord's
+    /// client writes them.
+    pub fn new_post_flags(&self, on: bool) -> u64 {
+        let (set, clear) = if on {
+            (NEW_POSTS_ON, NEW_POSTS_OFF)
+        } else {
+            (NEW_POSTS_OFF, NEW_POSTS_ON)
+        };
+        (self.flags & !clear) | set
+    }
+
     /// Whether the channel list follows it, see [`OPT_IN_ENABLED`].
     pub fn followed(&self) -> bool {
         self.flags & OPT_IN_ENABLED != 0
@@ -131,6 +156,11 @@ impl Override {
     }
 }
 
+/// `notify_highlights` with a server's highlights off, and on. Left alone
+/// it's 0, which is on.
+const HIGHLIGHTS_OFF: u64 = 1;
+const HIGHLIGHTS_ON: u64 = 2;
+
 /// This account's notification settings for one server, or its DMs.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Notifications {
@@ -143,6 +173,16 @@ pub struct Notifications {
     pub suppress_roles: bool,
     /// Muted channels don't show in the channel list.
     pub hide_muted_channels: bool,
+    /// Messages Discord picks out as highlights don't notify.
+    #[serde(default)]
+    pub suppress_highlights: bool,
+    /// New events of the server don't notify.
+    #[serde(default)]
+    pub mute_events: bool,
+    /// Nothing of the server reaches this account's phone. Discord sends
+    /// it there unless told not to.
+    #[serde(default)]
+    pub no_mobile_push: bool,
     /// Channels' and categories' own settings, by id.
     pub overrides: HashMap<String, Override>,
     /// The server's own `flags`, such as [`OPT_IN_CHANNELS_ON`].
@@ -174,6 +214,9 @@ impl Notifications {
             suppress_everyone: value["suppress_everyone"].as_bool().unwrap_or(false),
             suppress_roles: value["suppress_roles"].as_bool().unwrap_or(false),
             hide_muted_channels: value["hide_muted_channels"].as_bool().unwrap_or(false),
+            suppress_highlights: value["notify_highlights"] == HIGHLIGHTS_OFF,
+            mute_events: value["mute_scheduled_events"].as_bool().unwrap_or(false),
+            no_mobile_push: value["mobile_push"] == false,
             overrides,
             flags: value["flags"].as_u64().unwrap_or_default(),
         }
@@ -268,6 +311,9 @@ pub enum Change {
     HideMutedChannels(bool),
     SuppressEveryone(bool),
     SuppressRoles(bool),
+    SuppressHighlights(bool),
+    MuteEvents(bool),
+    MobilePush(bool),
 }
 
 impl Change {
@@ -297,7 +343,12 @@ impl Change {
             Self::Level(level) => {
                 fields.insert("message_notifications".into(), Level::code(level).into());
             }
-            Self::HideMutedChannels(_) | Self::SuppressEveryone(_) | Self::SuppressRoles(_)
+            Self::HideMutedChannels(_)
+            | Self::SuppressEveryone(_)
+            | Self::SuppressRoles(_)
+            | Self::SuppressHighlights(_)
+            | Self::MuteEvents(_)
+            | Self::MobilePush(_)
                 if channel.is_some() =>
             {
                 return None;
@@ -310,6 +361,16 @@ impl Change {
             }
             Self::SuppressRoles(on) => {
                 fields.insert("suppress_roles".into(), on.into());
+            }
+            Self::SuppressHighlights(on) => {
+                let highlights = if on { HIGHLIGHTS_OFF } else { HIGHLIGHTS_ON };
+                fields.insert("notify_highlights".into(), highlights.into());
+            }
+            Self::MuteEvents(on) => {
+                fields.insert("mute_scheduled_events".into(), on.into());
+            }
+            Self::MobilePush(on) => {
+                fields.insert("mobile_push".into(), on.into());
             }
         }
         Some(match channel {
@@ -360,6 +421,21 @@ pub fn servers_body(guilds: &[&str], change: Change) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_forums_new_posts_are_one_flag_or_the_other() {
+        let of = |flags| Override {
+            flags,
+            ..Default::default()
+        };
+        assert_eq!(of(PINNED).new_posts(), None);
+        let on = of(PINNED).new_post_flags(true);
+        assert_eq!(on, PINNED | 16384);
+        assert_eq!(of(on).new_posts(), Some(true));
+        let off = of(on).new_post_flags(false);
+        assert_eq!(off, PINNED | 8192);
+        assert_eq!(of(off).new_posts(), Some(false));
+    }
 
     #[test]
     fn changes_several_servers_in_one_body() {

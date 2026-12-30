@@ -55,7 +55,11 @@ fn a_folders_menu_offers_folder_settings_while_discord_is_connected() {
     let mut app = folded();
     assert_eq!(
         app.menu_choices("discord-folder:7"),
-        [MenuChoice::MarkRead, MenuChoice::FolderSettings]
+        [
+            MenuChoice::MarkRead,
+            MenuChoice::FolderSettings,
+            MenuChoice::MoveServer
+        ]
     );
     // As with the rest of Discord's changes, without a connection there's
     // nothing to save to.

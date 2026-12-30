@@ -606,6 +606,13 @@ impl Unreads {
             .insert(channel.to_owned(), Read::counted(last, mentions));
     }
 
+    /// The millisecond before a channel's newest message, as Mark Unread in
+    /// its menu reads it up to; none before it has a message.
+    pub fn before_newest(&self, channel: &str) -> Option<u64> {
+        let newest = self.last_message(channel);
+        (newest != 0).then(|| (newest >> 22).saturating_sub(1) << 22)
+    }
+
     /// Whether the notification settings keep @everyone and @here, and role
     /// mentions, from calling on this account in a server.
     pub fn suppressed(&self, guild: &str) -> (bool, bool) {

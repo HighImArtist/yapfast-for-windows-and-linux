@@ -311,6 +311,9 @@ impl Application {
                 own,
                 suppress_everyone: settings.suppress_everyone,
                 suppress_roles: settings.suppress_roles,
+                suppress_highlights: settings.suppress_highlights,
+                mute_events: settings.mute_events,
+                mobile_push: !settings.no_mobile_push,
                 hide_muted: settings.hide_muted_channels,
                 show_all: known.community.then_some(!settings.follows_only()),
             });
@@ -348,6 +351,9 @@ impl Application {
             NotificationChange::HideMuted(_)
                 | NotificationChange::SuppressEveryone(_)
                 | NotificationChange::SuppressRoles(_)
+                | NotificationChange::SuppressHighlights(_)
+                | NotificationChange::MuteEvents(_)
+                | NotificationChange::MobilePush(_)
         );
         if let Some((joined, _)) = self.thread_state(&place) {
             return if !server_only && self.state.discord_online && joined {
