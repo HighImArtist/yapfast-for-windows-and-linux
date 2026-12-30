@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Yapfast downloads</title>
+<style>
+  :root {
+    --page: #14161a; --line: #2a2e35; --text: #eceef1; --soft: #a3a9b3;
+    --windows: #5aa2f0; --linux: #e3a33c; --track: #20242a;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --page: #fbfbfa; --line: #dfe1e4; --text: #1b1e23; --soft: #5b626d;
+      --windows: #1f6fc4; --linux: #a86a08; --track: #eceef0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text);
+    font: 16px/1.5 system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  }
+  main { max-width: 44rem; margin: 0 auto; padding: 3.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.125rem; font-weight: 600; margin: 0; }
+  #total {
+    font-size: clamp(4rem, 18vw, 7rem); line-height: 1; font-weight: 700;
+    letter-spacing: -.03em; margin: .75rem 0 .5rem; font-variant-numeric: tabular-nums;
+  }
+  .soft { color: var(--soft); margin: 0; }
+  .split { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 1rem 0 2.5rem; }
+  .split b { font-variant-numeric: tabular-nums; }
+  .split span::before {
+    content: ""; display: inline-block; width: .7rem; height: .7rem;
+    border-radius: 2px; margin-right: .5rem; background: var(--mark);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .65rem 0; border-top: 1px solid var(--line); }
+  th { font-weight: 600; font-size: .875rem; color: var(--soft); border-top: 0; }
+  .number { text-align: right; width: 4.75rem; font-variant-numeric: tabular-nums; }
+  .bar { width: 45%; padding: 0 1.25rem; }
+  .bar div { display: flex; height: .5rem; background: var(--track); border-radius: 2px; overflow: hidden; }
+  .bar i:first-child { background: var(--windows); }
+  .bar i:last-child { background: var(--linux); }
+  time { display: block; font-size: .875rem; color: var(--soft); }
+  a { color: inherit; text-underline-offset: .2em; }
+  a:focus-visible { outline: 2px solid var(--windows); outline-offset: 3px; }
+  footer { margin-top: 2rem; font-size: .9375rem; color: var(--soft); }
+  footer p { margin: 0 0 .75rem; }
+  @media (max-width: 30rem) { .bar { display: none; } .number { width: 4.25rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Yapfast for Windows and Linux</h1>
+  <p id="total" aria-live="polite">…</p>
+  <p id="state" class="soft">Asking GitHub for the numbers.</p>
+  <div id="split" class="split" hidden>
+    <span style="--mark: var(--windows)">Windows <b id="windows"></b></span>
+    <span style="--mark: var(--linux)">Linux <b id="linux"></b></span>
+  </div>
+  <table id="table" hidden>
+    <thead>
+      <tr><th>Version</th><th class="bar"></th><th class="number">Windows</th><th class="number">Linux</th><th class="number">Total</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <footer>
+    <p>These are downloads, not people: an automatic update counts as one too. The small check files the updater fetches are left out.</p>
+    <p><a href="https://github.com/HighImArtist/yapfast-for-windows-and-linux/releases/latest">Get the newest version</a> or go <a href="https://github.com/HighImArtist/yapfast-for-windows-and-linux">back to the project</a>. An unofficial version of <a href="https://github.com/yapfast/yapfast">Yapfast</a>.</p>
+  </footer>
+</main>
+<noscript><p style="text-align: center">This page needs JavaScript to ask GitHub for the numbers.</p></noscript>
+<script>
+const LIST = "https://api.github.com/repos/HighImArtist/yapfast-for-windows-and-linux/releases?per_page=100&page=";
+const get = id => document.getElementById(id);
+
+function add(row, className, ...content) {
+  const cell = row.insertCell();
+  cell.className = className;
+  cell.append(...content);
+}
+
+async function releases() {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const answer = await fetch(LIST + page);
+    if (!answer.ok) throw answer.status;
+    const some = await answer.json();
+    all.push(...some);
+    if (some.length < 100) return all;
+  }
+}
+
+function count(release) {
+  const of = system => release.assets
+    .filter(file => /\.(zip|exe|msi|tar\.gz|AppImage|deb|rpm)$/.test(file.name) && file.name.includes(system))
+    .reduce((sum, file) => sum + file.download_count, 0);
+  return { release, windows: of("windows"), linux: of("linux") };
+}
+
+function show(counted) {
+  const sum = system => counted.reduce((all, one) => all + one[system], 0);
+  const most = Math.max(1, ...counted.map(one => one.windows + one.linux));
+  get("total").textContent = (sum("windows") + sum("linux")).toLocaleString("en");
+  get("windows").textContent = sum("windows").toLocaleString("en");
+  get("linux").textContent = sum("linux").toLocaleString("en");
+  for (const { release, windows, linux } of counted) {
+    const row = get("rows").insertRow();
+    const link = document.createElement("a");
+    link.href = "https://github.com/HighImArtist/yapfast-for-windows-and-linux/releases/tag/" + encodeURIComponent(release.tag_name);
+    link.textContent = release.tag_name.replace(/^(nightly-|v)/, "");
+    const day = document.createElement("time");
+    day.dateTime = release.published_at;
+    day.textContent = new Date(release.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    add(row, "", link, day);
+    const bar = document.createElement("div");
+    for (const part of [windows, linux]) {
+      const piece = document.createElement("i");
+      piece.style.width = part / most * 100 + "%";
+      bar.append(piece);
+    }
+    add(row, "bar", bar);
+    add(row, "number", windows.toLocaleString("en"));
+    add(row, "number", linux.toLocaleString("en"));
+    add(row, "number", (windows + linux).toLocaleString("en"));
+  }
+  get("state").textContent = "downloads in total";
+  get("split").hidden = get("table").hidden = false;
+}
+
+releases()
+  .then(all => show(all.filter(one => !one.draft).map(count)))
+  .catch(status => {
+    get("total").textContent = "–";
+    get("state").textContent = status === 403 || status === 429
+      ? "GitHub answers only so many requests an hour from one address. Try again later."
+      : "GitHub didn't answer. Reload the page to try again.";
+  });
+</script>
+</body>
+</html>
