@@ -2012,9 +2012,35 @@ pub struct Animation {
 enum AnimationFile {
     Memory(Arc<[u8]>),
     Disk(PathBuf),
+    /// A download shown before its thumbnail is made.
+    #[cfg(feature = "discord")]
+    Passing(Arc<PassingFile>),
     /// As Discord's cache keeps it, perhaps encrypted.
     #[cfg(feature = "discord")]
     Kept(yapfast_discord::cache::KeptPicture),
+}
+
+/// A file that goes once nothing shows or reads it.
+#[cfg(feature = "discord")]
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct PassingFile(PathBuf);
+
+#[cfg(feature = "discord")]
+impl PassingFile {
+    pub(crate) fn new(file: PathBuf) -> Arc<Self> {
+        Arc::new(Self(file))
+    }
+
+    pub(crate) fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
+#[cfg(feature = "discord")]
+impl Drop for PassingFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 impl AnimationFile {
@@ -2029,10 +2055,9 @@ impl AnimationFile {
     fn open(&self) -> Option<AnimationReader> {
         match self {
             Self::Memory(data) => Some(AnimationReader::Memory(std::io::Cursor::new(data.clone()))),
-            Self::Disk(path) => std::fs::File::open(path)
-                .inspect_err(|error| tracing::debug!(%error, "could not read an animation"))
-                .ok()
-                .map(|file| AnimationReader::Disk(std::io::BufReader::new(file))),
+            Self::Disk(path) => AnimationReader::disk(path),
+            #[cfg(feature = "discord")]
+            Self::Passing(file) => AnimationReader::disk(file.path()),
             #[cfg(feature = "discord")]
             Self::Kept(kept) => kept
                 .open()
@@ -2049,6 +2074,15 @@ pub(crate) enum AnimationReader {
     Disk(std::io::BufReader<std::fs::File>),
     #[cfg(feature = "discord")]
     Kept(std::io::BufReader<yapfast_discord::cache::KeptReader>),
+}
+
+impl AnimationReader {
+    fn disk(path: &std::path::Path) -> Option<Self> {
+        std::fs::File::open(path)
+            .inspect_err(|error| tracing::debug!(%error, "could not read an animation"))
+            .ok()
+            .map(|file| Self::Disk(std::io::BufReader::new(file)))
+    }
 }
 
 impl std::io::Read for AnimationReader {
@@ -5593,6 +5627,14 @@ pub enum Event {
     /// Whether [`DiscordCommand::SetNote`] or [`DiscordCommand::SetNickname`]
     /// saved it, or why not.
     PersonSaved(Result<(), String>),
+    /// Discord gave `user` a role or took it away, as
+    /// [`MemberChange::Role`] asked, or why it didn't.
+    RoleChanged {
+        server: String,
+        user: String,
+        role: String,
+        result: Result<(), String>,
+    },
     /// Whether [`DiscordCommand::SetCustomStatus`] changed it, or why not.
     CustomStatusSet(Result<(), String>),
     /// Whether [`DiscordCommand::SetStatus`] changed it, or why not.
@@ -6243,6 +6285,16 @@ pub fn decode_picture_at(file: &std::path::Path, width: u32, height: u32) -> Opt
     // SAFETY: Yapfast's own files, which nothing changes while they're read.
     let data = unsafe { memmap2::Mmap::map(&opened) }.ok()?;
     decode_kept_picture((&data[..]).into(), width, height, Some(file))
+}
+
+/// [`decode_picture_at`] for a file that goes once the picture does.
+#[cfg(feature = "discord")]
+pub(crate) fn decode_passing(file: &Arc<PassingFile>, width: u32, height: u32) -> Option<Picture> {
+    let mut picture = decode_picture_at(file.path(), width, height)?;
+    if let Some(animation) = &mut picture.animation {
+        animation.file = AnimationFile::Passing(file.clone());
+    }
+    Some(picture)
 }
 
 /// A Lottie sticker's JSON, decoded as [`decode_picture`] decodes a picture.

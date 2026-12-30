@@ -138,6 +138,48 @@ fn local_substrings_leave_room_for_server_prefixes() {
 
 #[test]
 #[cfg(feature = "discord")]
+fn every_role_that_fits_is_suggested_and_those_it_starts_come_early() {
+    let mut app = connected();
+    let room = "discord:10:21".to_owned();
+    app.state.selected = Some(room.clone());
+    let people = (0..12).map(|n| member(&format!("{n}"), &format!("Test person {n}")));
+    app.apply(Event::Members {
+        room: room.clone(),
+        members: Ok(people.collect()),
+    });
+    let role = |name: &str| MentionGroup {
+        name: name.into(),
+        mention: format!("<@&{name}>"),
+        color: None,
+        channel: false,
+        voice: false,
+    };
+    let mut groups: Vec<_> = (0..200).map(|n| role(&format!("Team {n}"))).collect();
+    groups.extend(["Beta test", "🧪 Testers", "「Test」Crew", "C# devs"].map(role));
+    app.apply(Event::MentionGroups { room, groups });
+    let mut found = |query: &str| -> Vec<String> {
+        app.dispatch(Action::MentionQuery(Some(('@', query.into()))));
+        let found = app.state.mention_suggestions();
+        found.into_iter().map(|found| found.name).collect()
+    };
+    let test = found("test");
+    assert!(test[..3].iter().all(|name| name.starts_with("Test person")));
+    let mut opening = test[3..5].to_vec();
+    opening.sort();
+    assert_eq!(opening, ["「Test」Crew", "🧪 Testers"], "past a symbol");
+    assert_eq!(test.last().map(String::as_str), Some("Beta test"));
+    assert_eq!(test.len(), 8 + 3, "people stay a few");
+    // All of them, however many, and with nothing typed too.
+    assert_eq!(found("team").len(), 200);
+    assert_eq!(found("").len(), 8 + 204);
+    // Names with a space, a sigil or an emoji.
+    assert_eq!(found("beta te"), ["Beta test"]);
+    assert_eq!(found("c# d"), ["C# devs"]);
+    assert_eq!(found("🧪"), ["🧪 Testers"]);
+}
+
+#[test]
+#[cfg(feature = "discord")]
 fn discord_mentions_search_the_server_and_name_roles() {
     use yapfast_discord::{
         ready::{Channel, Emoji, Server},
@@ -379,7 +421,12 @@ fn a_name_with_spaces_can_be_typed_to_its_end() {
     found(&mut app, "bob h", vec![], true);
     assert!(!app.mention_goes_on("bob he"));
     // Chosen, it's done, though others' names go on from it.
-    found(&mut app, "ann", vec![member("7", "Ann"), member("8", "Ann Lee")], true);
+    found(
+        &mut app,
+        "ann",
+        vec![member("7", "Ann"), member("8", "Ann Lee")],
+        true,
+    );
     assert!(app.mention_goes_on("Ann "));
     pick(&mut app, "ann", "<@7>");
     assert!(!app.mention_goes_on("Ann "));
@@ -461,7 +508,12 @@ fn of_two_people_with_one_name_the_chosen_one_is_mentioned() {
         ..member(id, "Sam")
     };
     asked(&mut app, "sam");
-    found(&mut app, "sam", vec![sam("5", "sam.one"), sam("6", "sam_two")], true);
+    found(
+        &mut app,
+        "sam",
+        vec![sam("5", "sam.one"), sam("6", "sam_two")],
+        true,
+    );
     let second = pick(&mut app, "sam", "<@6>");
     let first = pick(&mut app, "sam", "<@5>");
     assert_eq!((second.as_str(), first.as_str()), ("sam_two", "sam.one"));
@@ -469,4 +521,24 @@ fn of_two_people_with_one_name_the_chosen_one_is_mentioned() {
         app.outgoing_body(GENERAL, "@sam_two and @sam.one", vec![]),
         "<@6> and <@5>"
     );
+}
+
+#[test]
+#[cfg(feature = "discord")]
+fn a_name_that_went_to_someone_else_means_them() {
+    let mut app = connected();
+    app.state.selected = Some(GENERAL.into());
+    asked(&mut app, "sam");
+    found(&mut app, "sam", vec![member("5", "Sam")], true);
+    assert_eq!(pick(&mut app, "sam", "<@5>"), "Sam");
+    let body = |app: &Application| app.outgoing_body(GENERAL, "@Sam", vec![]);
+    // The one chosen is called otherwise now, and nobody else is Sam.
+    app.state.found_members = vec![member("5", "Riley")];
+    assert_eq!(body(&app), "<@5>");
+    app.state.found_members.push(member("6", "Sam"));
+    assert_eq!(body(&app), "<@6>");
+    // Two are called Sam: the one chosen.
+    app.state.found_members[0].name = "Sam".into();
+    app.state.found_members.reverse();
+    assert_eq!(body(&app), "<@5>");
 }

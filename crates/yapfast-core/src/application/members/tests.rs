@@ -1,5 +1,5 @@
 use super::{
-    fixture::{member_server as server, with_clubs, with_vanity},
+    fixture::{member_server as server, member_server_owned, with_clubs, with_vanity},
     *,
 };
 use MenuChoice::*;
@@ -133,6 +133,58 @@ fn the_roles_submenu_ticks_held_roles_and_greys_those_out_of_reach() {
         ),
         "shared with the names, not copied"
     );
+}
+
+#[test]
+fn the_owner_and_those_with_manage_roles_give_the_roles_below_their_own() {
+    use yapfast_discord::ready::permission::{ADMINISTRATOR, MANAGE_ROLES, SEND_MESSAGES};
+    let given = |roles: &[&str], owner: &str, staff: u64| -> Vec<String> {
+        member_server_owned(roles, owner, staff)
+            .role_choices(GENERAL, "4")
+            .into_iter()
+            .filter(|choice| choice.grantable)
+            .map(|choice| choice.role.name)
+            .collect()
+    };
+    // Never Bot, which Discord manages.
+    let below = ["Crew", "Wardens"];
+    assert_eq!(given(&[], "1", 0), ["Leads", "Staff", "Crew", "Wardens"]);
+    assert_eq!(given(&["30"], "99", ADMINISTRATOR), below);
+    assert_eq!(given(&["30"], "99", MANAGE_ROLES), below);
+    assert!(given(&["30"], "99", SEND_MESSAGES).is_empty());
+    // An administrator whose own role is the lowest.
+    assert!(given(&["60"], "99", 0).is_empty());
+}
+
+#[test]
+fn a_role_shows_as_given_until_discord_refuses_it() {
+    let mut app = staff();
+    let give = |app: &mut Application| {
+        app.dispatch(Action::ChangeMember {
+            place: GENERAL.into(),
+            user: "4".into(),
+            change: MemberChange::Role {
+                role: "60".into(),
+                add: true,
+            },
+        })
+    };
+    let held = |app: &Application| {
+        let mut roles = app.role_choices(GENERAL, "4").into_iter();
+        roles.find(|choice| choice.role.id == "60").unwrap().held
+    };
+    assert_eq!(give(&mut app).len(), 1);
+    assert!(held(&app), "at once");
+    assert!(give(&mut app).is_empty(), "one change at a time");
+    app.apply(Event::RoleChanged {
+        server: SERVER.into(),
+        user: "4".into(),
+        role: "60".into(),
+        result: Err("Missing Permissions".into()),
+    });
+    assert!(!held(&app), "it goes back");
+    assert_eq!(app.state.notice.as_deref(), Some("Missing Permissions"));
+    assert_eq!(give(&mut app).len(), 1, "and may be tried again");
 }
 
 #[test]

@@ -38,7 +38,14 @@ impl App {
         // Whatever this returns, what it no longer shows goes at its end.
         let _viewing = self.win.pictures.view();
         if !crate::signin::workspace(self) {
-            return self.frame_layers(crate::signin::view(self.ctx()));
+            let signin = crate::signin::view(self.ctx());
+            return match crate::whats_new::view(self.whats_new.as_deref(), self.ctx()) {
+                Some(dialog) => self.frame_layers(stack![
+                    signin,
+                    self.popup(Popup::Layer(Layer::WhatsNew), dialog)
+                ]),
+                None => self.frame_layers(signin),
+            };
         }
         // The window's own background is the theme's chat (`window_style`).
         // The rail and the sidebar on the rail's ground, the account's card
@@ -916,6 +923,10 @@ impl App {
             (
                 Layer::Boosts,
                 crate::sidebar::boosts::view(&self.sidebar, self.ctx()),
+            ),
+            (
+                Layer::WhatsNew,
+                crate::whats_new::view(self.whats_new.as_deref(), self.ctx()),
             ),
         ] {
             if let Some(dialog) = dialog {

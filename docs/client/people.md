@@ -53,7 +53,8 @@ member list, the DMs, and the lists still to come build on it.
   and Copy ID, each row with its icon (`place_menus::icon`, one for a
   choice in every menu that offers it). Roles, Invite to server, Mute and Apps open submenus built
   as the menu opens: the server's roles this account may give or take
-  (ticked where held, each tick sent at once with the menu kept open), the
+  (ticked where held, each tick sent at once with the menu kept open), under
+  a field that searches them, which letters typed go to, the
   servers to invite them to, how long to mute their DM, and the open
   room's user commands with their apps' names, which the menu's opening
   asks the core to fetch. A choice that asks first (remove friend, block, kick, ban,

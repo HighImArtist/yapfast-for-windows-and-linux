@@ -111,7 +111,7 @@ pub fn rows_here(app: &crate::app::App, target: Target, id: &str) -> Vec<MenuRow
 }
 
 /// Opens a menu of the rows plugins add about `id`, for a target Yapfast has
-/// no menu of its own for (an emoji, a role); nothing when no plugin adds one.
+/// no menu of its own for (an emoji); nothing when no plugin adds one.
 pub fn open_rows_menu(
     app: &mut crate::app::App,
     target: Target,
@@ -181,6 +181,7 @@ pub fn rows(
             submenu: Vec::new(),
             side: Vec::new(),
             shortcut: None,
+            hidden: false,
             click: None,
         });
     }

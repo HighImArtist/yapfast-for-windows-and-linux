@@ -114,8 +114,8 @@ pub enum Event {
     CommandOption(usize),
     CommandFile(usize),
     CommandFileChosen(usize, String),
-    /// The commands' list scrolled to this far down.
-    CommandsScrolled(f32),
+    /// The commands' or the mentions' list scrolled to this far down.
+    SuggestionsScrolled(f32),
     /// Voice message recording controls in the composer.
     StartVoiceRecording,
     CancelVoiceRecording,
@@ -291,8 +291,8 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
                 .dispatch(Action::SetCommandOption { index, value });
             app.sync()
         }
-        Event::CommandsScrolled(offset) => {
-            app.composer.suggest.command_offset = offset;
+        Event::SuggestionsScrolled(offset) => {
+            app.composer.suggest.offset = offset;
             Task::none()
         }
     }
@@ -456,7 +456,8 @@ fn field_event(app: &mut App, which: Writing, event: field::Event) -> Task<Messa
                 let lit = app.composer.suggest.lit(count);
                 return crate::commands::keep_lit_in_view(app, lit, count);
             }
-            Task::none()
+            let lit = app.composer.suggest.lit(count);
+            crate::suggest::keep_lit_mention_in_view(app, lit)
         }
         field::Event::Choose => crate::suggest::choose_suggestion(app, which),
         field::Event::Escape => {

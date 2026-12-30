@@ -24,7 +24,6 @@ use super::*;
 /// "discord:10:12"; Den, "13", is another, and Vault, "14", is closed to
 /// everyone but Leads.
 pub fn member_server(alice: &[&str]) -> Application {
-    let bits = |bits: u64| bits.to_string();
     let staff = permission::KICK_MEMBERS
         | permission::BAN_MEMBERS
         | permission::MODERATE_MEMBERS
@@ -33,8 +32,15 @@ pub fn member_server(alice: &[&str]) -> Application {
         | permission::MUTE_MEMBERS
         | permission::DEAFEN_MEMBERS
         | permission::MOVE_MEMBERS;
+    member_server_owned(alice, "99", staff)
+}
+
+/// [`member_server`] with `owner` as its owner, "1" for Alice, and `staff`
+/// as what Staff may do.
+pub fn member_server_owned(alice: &[&str], owner: &str, staff: u64) -> Application {
+    let bits = |bits: u64| bits.to_string();
     let server = ready::server(&json!({
-        "id": "10", "owner_id": "99",
+        "id": "10", "owner_id": owner,
         "properties": {"name": "Test"},
         "roles": [
             {"id": "10", "name": "@everyone", "position": 0, "permissions": bits(

@@ -195,7 +195,7 @@ Each part of the window has its module:
   drives);
 - what runs with no screen open: `keybinds` (the keybinds' watcher),
   `away` (whether someone is using Yapfast), `updates` (the update
-  check).
+  check), and `whats_new` (what this version brought).
 
 `themes` makes the kit's theme from the core's palette, and `layout`
 holds what's kept in `layout.json`.

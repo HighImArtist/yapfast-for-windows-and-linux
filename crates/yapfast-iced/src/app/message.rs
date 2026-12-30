@@ -138,6 +138,8 @@ pub enum Message {
     /// Yapfast has no menu of its own for.
     #[cfg(feature = "plugins")]
     PluginRows(yapfast_core::plugins::ui::Target, String),
+    /// A right click on a role's chip, by what its menu names it by.
+    RoleMenu(String),
     Person(crate::person_menu::Event),
     /// The delete confirmation's answers, and the masked link question's
     /// (`dialogs.rs`).
@@ -214,6 +216,7 @@ pub enum Message {
     Settings(Box<crate::settings::Event>),
     /// The update check's, which runs with Settings closed.
     Updates(crate::updates::Event),
+    WhatsNew(crate::whats_new::Event),
     /// The keybinds' watcher told where they work, or of a toggling one's
     /// press, by the watch's count.
     Keybinds(u64, crate::keybinds::Told),

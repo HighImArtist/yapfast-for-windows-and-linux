@@ -215,6 +215,8 @@ impl<'a> View<'a> {
             );
         }
         let may_copy = lock.is_none() && role.managed.is_none();
+        // One that can't be changed still has its id to copy.
+        let has_menu = may_copy || self.cx.layout.developer_mode;
         let open = input(RoleInput::Open(Some(role.id.clone())));
         let edit = self
             .cx
@@ -241,19 +243,19 @@ impl<'a> View<'a> {
             .icon_button(
                 Icon::Ellipsis, // Its tip would cover the menu it opens.
                 if more_open { "" } else { tr("More") },
-                may_copy.then(|| local(Event::More(Some(role.id.clone())))),
+                has_menu.then(|| local(Event::More(Some(role.id.clone())))),
             )
             .size(BUTTON, GLYPH)
             .fill(
                 // Greyed while it can't be used.
-                if may_copy {
+                if has_menu {
                     theme.raised
                 } else {
                     faded(theme.raised, DISABLED)
                 },
             )
             .radius(BUTTON / 2.0);
-        let menu = more_open.then(|| self.role_menu(role, place, movable));
+        let menu = more_open.then(|| self.role_menu(role, place, movable, may_copy));
         let more = Popover::new(more, menu, Side::Below)
             .width(Width::Own(MORE))
             .right()
@@ -275,7 +277,7 @@ impl<'a> View<'a> {
         );
         line = line.push(edit).push(more);
         let hover = theme.wash(0.05);
-        button(
+        let row = button(
             container(line)
                 .height(Length::Fill)
                 .align_y(Alignment::Center),
@@ -288,8 +290,13 @@ impl<'a> View<'a> {
         .width(Length::Fill)
         .height(ROW)
         .on_press(open)
-        .style(controls::lit_style(None, hover, 6.0))
-        .into()
+        .style(controls::lit_style(None, hover, 6.0));
+        if !has_menu {
+            return row.into();
+        }
+        iced::widget::mouse_area(row)
+            .on_right_press(local(Event::More(Some(role.id.clone()))))
+            .into()
     }
 
     /// A row's handle to drag it by: two columns of three dots, brighter
@@ -342,12 +349,14 @@ impl<'a> View<'a> {
         .into()
     }
 
-    /// A role's More menu: Move Up, Move Down, Duplicate Role, Delete.
+    /// A role's More menu: Move Up, Move Down, Duplicate Role, Delete, and
+    /// Copy Role ID with Developer Mode on.
     pub(super) fn role_menu(
         self,
         role: &'a RoleDetail,
         (index, count, first_movable): (usize, usize, usize),
         movable: bool,
+        may_copy: bool,
     ) -> Element<'a, Message> {
         let item = |label: &'static str, danger: bool, enabled: bool| Item {
             label: label.into(),
@@ -371,16 +380,23 @@ impl<'a> View<'a> {
                 local(Event::Moved(index, index + 1)),
             ),
             self.cx.look.menu_item(
-                item(tr("Duplicate Role"), false, true),
+                item(tr("Duplicate Role"), false, may_copy),
                 Light::Pointer,
                 input(RoleInput::Duplicate(id())),
             ),
             self.cx.look.menu_item(
-                item(tr("Delete"), true, true),
+                item(tr("Delete"), true, may_copy),
                 Light::Pointer,
                 input(RoleInput::Delete(id())),
             ),
         ]
+        .push(self.cx.layout.developer_mode.then(|| {
+            self.cx.look.menu_item(
+                item(tr("Copy Role ID"), false, true),
+                Light::Pointer,
+                local(Event::CopyId(id())),
+            )
+        }))
         .spacing(2);
         let panel = container(rows)
             .padding(6)

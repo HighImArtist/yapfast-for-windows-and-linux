@@ -392,9 +392,10 @@ pub fn open_bell_for(app: &mut App, room: String, at: Point) -> Task<Message> {
 /// The server's scheduled events, under its events row: each one's name,
 /// with when it starts (or "Happening now") and where under it; "No
 /// upcoming events", greyed, for a server with none, as Discord's opens
-/// all the same.
+/// all the same. With Developer Mode on each has its id to copy.
 pub fn open_events_menu(app: &mut App, server: &str, at: Point) -> Task<Message> {
     let twelve = app.layout.prefs.twelve_hour();
+    let developer = app.layout.developer_mode;
     let mut rows: Vec<MenuRow> = app
         .client
         .state()
@@ -416,6 +417,10 @@ pub fn open_events_menu(app: &mut App, server: &str, at: Point) -> Task<Message>
             };
             MenuRow {
                 subtitle: (!subtitle.is_empty()).then(|| subtitle.into()),
+                submenu: developer
+                    .then(|| crate::menus::copy_id(tr("Copy Event ID"), &event.id))
+                    .into_iter()
+                    .collect(),
                 ..MenuRow::plain(MenuAct::Event, event.name.clone())
             }
         })

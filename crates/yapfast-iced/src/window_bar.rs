@@ -14,7 +14,7 @@
 //! the frame or without; changing it makes the window again.
 
 use crate::widgets::scroll_view;
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 
 use iced::{
     Alignment, Element, Length, Point, Size, Task,
@@ -1355,9 +1355,6 @@ pub fn window_bar(app: &App) -> Option<Element<'_, Message>> {
     .padding(iced::Padding::ZERO.left(6))
     .align_y(Alignment::Center);
     let mut right = row![].align_y(Alignment::Center);
-    if workspace {
-        right = right.push(connection_pill(app));
-    }
     if workspace && discord {
         right = right.push(
             row![
@@ -1518,65 +1515,6 @@ fn bar_button<'a>(
     tooltip(face, controls::tip(theme, label), tooltip::Position::Bottom)
         .gap(6)
         .into()
-}
-
-/// The gateway's ping at the bar's right, and the rest of the connection's
-/// readings while the pointer is on it.
-fn connection_pill(app: &App) -> Element<'_, Message> {
-    let theme = &app.theme;
-    let health = yapfast_core::yapfast_discord::health::read();
-    let voice = app.client.state().voice.link.as_ref().map(|link| link.read());
-    let ms = |took: Duration| format!("{} ms", took.as_millis());
-    let shown = health.gateway.or(health.api);
-    let color = match shown.map(|took| took.as_millis()) {
-        None => theme.faint,
-        Some(..=150) => iced::Color::from_rgb8(0x28, 0xc8, 0x40),
-        Some(151..=350) => iced::Color::from_rgb8(0xfe, 0xbc, 0x2e),
-        Some(_) => theme.danger,
-    };
-    let dot = container(Space::new().width(6).height(6))
-        .style(move |_| crate::style::fill(color).border(iced::border::rounded(3.0)));
-    let face = row![
-        dot,
-        text(shown.map_or_else(|| "-".to_owned(), ms))
-            .size(11)
-            .color(theme.secondary)
-    ]
-    .spacing(5)
-    .align_y(Alignment::Center);
-    let unknown = || tr("Measuring").to_owned();
-    let mut lines = vec![
-        format!("Gateway: {}", health.gateway.map_or_else(unknown, ms)),
-        format!("API: {}", health.api.map_or_else(unknown, ms)),
-    ];
-    if let Some(stats) = &voice {
-        if let Some(ping) = yapfast_core::call_details::last_ping(stats) {
-            lines.push(format!("Voice: {ping}"));
-        }
-        if let Some(loss) = yapfast_core::call_details::loss(stats) {
-            lines.push(format!("Voice packet loss: {loss}"));
-        }
-    }
-    if let Some(since) = health.since {
-        let minutes = since.elapsed().as_secs() / 60;
-        lines.push(format!("Connected: {} h {} min", minutes / 60, minutes % 60));
-    }
-    lines.push(format!("Reconnects: {}", health.reconnects));
-    tooltip(
-        container(face).padding(iced::Padding {
-            right: 10.0,
-            ..iced::Padding::ZERO
-        }),
-        container(text(lines.join("\n")).size(12).color(theme.text))
-            .padding([6, 10])
-            .style({
-                let ground = theme.menu;
-                move |_| crate::style::fill(ground).border(iced::border::rounded(8.0))
-            }),
-        tooltip::Position::Bottom,
-    )
-    .gap(6)
-    .into()
 }
 
 /// The window's close, minimize and zoom, as macOS draws them: three

@@ -2,18 +2,22 @@
 //! account's favourites, and the pictures the picker shows.
 
 use super::*;
-use crate::chat::{FavoriteGif, Gif, GifCategory};
+use crate::chat::{FavoriteGif, Gif, GifCategory, PassingFile};
 use tokio::sync::{Semaphore, SemaphorePermit, watch};
 
 /// The largest GIF picture the picker downloads. A favourite from another
 /// client may be a full-size `.gif`.
 const MAX_GIF_BYTES: usize = 8 * 1024 * 1024;
-/// Keep download buffers and blocking decodes bounded during fast scrolling.
-pub(super) static PICTURE_TURNS: Semaphore = Semaphore::const_new(4);
+/// How many of the picker's pictures download at once, GIFs and stickers
+/// together. It bounds the buffers held, and what a fast scroll starts.
+static DOWNLOAD_TURNS: Semaphore = Semaphore::const_new(12);
+/// How many of them decode at once. Those on disk wait for these alone, so a
+/// download never holds them up.
+static DECODE_TURNS: Semaphore = Semaphore::const_new(4);
 
-/// A tile can leave while waiting for either a preview or a thumbnail
+/// A tile can leave while waiting for a download, a decode or a thumbnail
 /// encoder. Cancellation wins even if a slot has just opened.
-pub(super) async fn turn<'a>(
+async fn turn<'a>(
     slots: &'a Semaphore,
     cancelled: &mut watch::Receiver<bool>,
 ) -> Option<SemaphorePermit<'a>> {
@@ -244,7 +248,6 @@ pub(super) fn command(
                     .filter(|url| yapfast_discord::gifs::small_video(url).is_some())
                     .count();
                 let ahead = Arc::new(std::sync::Mutex::new(FetchedAhead::default()));
-                // Four at a time: nobody is waiting on these.
                 let turns = Arc::new(tokio::sync::Semaphore::new(FETCHES_AHEAD));
                 for url in urls {
                     let Ok(turn) = turns.clone().acquire_owned().await else {
@@ -300,16 +303,12 @@ pub(super) fn command(
             mut cancelled,
         } => {
             tokio::spawn(async move {
-                let Some(_turn) = turn(&PICTURE_TURNS, &mut cancelled).await else {
-                    return;
-                };
+                let size = (width, height);
                 let picture = if favorite {
-                    favorite_picture(&discord, &url, width, height, &mut cancelled).await
+                    favorite_picture(&discord, &url, size, &mut cancelled).await
                 } else {
-                    picture(&discord, &url, width, height, &cancelled).await
+                    picture(&discord, &url, size, &mut cancelled).await
                 };
-                // Keep the permit until a blocking decode ends, including
-                // when its tile stopped needing the result in the meantime.
                 if *cancelled.borrow() {
                     return;
                 }
@@ -328,90 +327,110 @@ pub(super) fn command(
 async fn picture(
     discord: &Discord,
     url: &str,
-    width: u32,
-    height: u32,
-    cancelled: &watch::Receiver<bool>,
+    (width, height): (u32, u32),
+    cancelled: &mut watch::Receiver<bool>,
 ) -> Option<Picture> {
     // The home's pictures are fetched ahead into the home's cache, and its tiles
     // read them from there.
-    let lookup = url.to_owned();
-    let kept = tokio::task::spawn_blocking(move || yapfast_discord::cache::kept_gif_home(&lookup))
+    let home = url.to_owned();
+    let find = move || {
+        yapfast_discord::cache::kept_gif_home(&home)
+            .map(|kept| crate::chat::decode_picture_at(&kept, width, height))
+    };
+    if let Some(picture) = decoded(find, cancelled).await? {
+        return picture;
+    }
+    fetched(discord, url, MAX_GIF_BYTES, cancelled, move |data| {
+        crate::chat::decode_picture(data, width, height)
+    })
+    .await
+}
+
+/// What `decode` makes in its turn, off the async threads. `None` once the
+/// tile left.
+async fn decoded<T: Send + 'static>(
+    decode: impl FnOnce() -> T + Send + 'static,
+    cancelled: &mut watch::Receiver<bool>,
+) -> Option<T> {
+    let _turn = turn(&DECODE_TURNS, cancelled).await?;
+    let cancelled = cancelled.clone();
+    // The turn is kept until the decode ends, also when the tile left.
+    tokio::task::spawn_blocking(move || (!*cancelled.borrow()).then(decode))
         .await
-        .ok()
-        .flatten();
+        .ok()?
+}
+
+/// The picker's picture at `url` as `decode` makes it of its file, kept on
+/// disk or downloaded, which takes at most `limit` bytes.
+pub(super) async fn fetched(
+    discord: &Discord,
+    url: &str,
+    limit: usize,
+    cancelled: &mut watch::Receiver<bool>,
+    decode: impl FnOnce(&[u8]) -> Option<Picture> + Send + 'static,
+) -> Option<Picture> {
+    let known = url.to_owned();
+    let kept = tokio::task::spawn_blocking(move || yapfast_discord::cache::picture_is_kept(&known))
+        .await
+        .ok()?;
     if *cancelled.borrow() {
         return None;
     }
-    let cancelled = cancelled.clone();
-    if let Some(kept) = kept {
-        return tokio::task::spawn_blocking(move || {
-            if *cancelled.borrow() {
-                return None;
-            }
-            crate::chat::decode_picture_at(&kept, width, height)
-        })
-        .await
-        .ok()
-        .flatten();
-    }
-    // Let the few downloads already started finish. This preserves the
-    // shared cache and keeps a fast scroll from opening a new connection
-    // every time it cancels a tile before the server responds.
-    match discord.download(url, MAX_GIF_BYTES).await {
-        Ok(_) if *cancelled.borrow() => None,
-        Ok(data) => tokio::task::spawn_blocking(move || {
-            if *cancelled.borrow() {
-                return None;
-            }
-            crate::chat::decode_picture(&data, width, height)
-        })
-        .await
-        .ok()
-        .flatten(),
+    // Kept until the decode ends, so no more than its turns' files are held.
+    // A download already started finishes when its tile leaves: the cache
+    // has it then, and a fast scroll doesn't open a connection for each tile
+    // that passes.
+    let _turn = match kept {
+        true => None,
+        false => Some(turn(&DOWNLOAD_TURNS, cancelled).await?),
+    };
+    match discord.download_now(url, limit).await {
+        Ok(data) => decoded(move || decode(&data), cancelled).await?,
         Err(error) => {
-            tracing::debug!(failure = ?yapfast_discord::api::request_failure(&error), "could not download a GIF preview");
+            tracing::debug!(failure = ?yapfast_discord::api::request_failure(&error), "could not download a picture for the picker");
             None
         }
     }
 }
 
-/// A favourite GIF's picture, from the thumbnail kept of it, which this
-/// makes the first time; its frames read from the file as they show.
+/// A favourite GIF's picture, from the thumbnail kept of it, or else from its
+/// download, which is kept or has a thumbnail made of it once it shows; its
+/// frames read from the file as they show.
 async fn favorite_picture(
     discord: &Discord,
     url: &str,
-    width: u32,
-    height: u32,
+    (width, height): (u32, u32),
     cancelled: &mut watch::Receiver<bool>,
 ) -> Option<Picture> {
     let lookup = url.to_owned();
-    let tile = cancelled.clone();
-    let kept = tokio::task::spawn_blocking(move || {
-        yapfast_discord::cache::kept_gif(&lookup).map(|path| {
-            if *tile.borrow() {
-                return None;
-            }
-            crate::chat::decode_picture_at(&path, width, height)
-        })
-    })
-    .await
-    .ok()?;
-    if let Some(picture) = kept {
+    let find = move || {
+        yapfast_discord::cache::kept_gif(&lookup)
+            .map(|path| crate::chat::decode_picture_at(&path, width, height))
+    };
+    if let Some(picture) = decoded(find, cancelled).await? {
         return picture;
     }
-    if *cancelled.borrow() {
-        return None;
-    }
-    let download = download_gif(discord, url, MAX_FAVORITE_BYTES, MAX_FAVORITE_BYTES)
+    let turn = turn(&DOWNLOAD_TURNS, cancelled).await?;
+    let download = download_gif(discord, favorite_sources(url, MAX_FAVORITE_BYTES), url)
         .await
         .ok()?;
-    let path = make_thumbnail(url, download, width, cancelled).await?;
-    if *cancelled.borrow() {
-        return None;
+    drop(turn);
+    // Kept also when the tile left meanwhile.
+    let favorite = url.to_owned();
+    let (kept, download) =
+        tokio::task::spawn_blocking(move || (keep_as_is(&favorite, &download), download.file))
+            .await
+            .ok()?;
+    if let Some(kept) = kept {
+        let decode = move || crate::chat::decode_picture_at(&kept, width, height);
+        return decoded(decode, cancelled).await?;
     }
-    tokio::task::spawn_blocking(move || crate::chat::decode_picture_at(&path, width, height))
-        .await
-        .ok()?
+    let shown = download.clone();
+    let decode = move || crate::chat::decode_passing(&shown, width, height);
+    let picture = decoded(decode, cancelled).await?;
+    let (url, mut cancelled) = (url.to_owned(), cancelled.clone());
+    tokio::spawn(async move { make_thumbnail(&url, download, width, &mut cancelled).await });
+    picture
 }
 
 /// The most a favourite's picture downloads to make its thumbnail from:
@@ -423,6 +442,12 @@ const KEPT_AS_IS: u64 = 256 * 1024;
 /// A picture no thumbnail could be made of is kept if it's no larger, and a
 /// start fetches a favourite's video ahead if it's no larger.
 const KEPT_UNMADE: u64 = 8 * 1024 * 1024;
+/// How wide a picture Discord's media proxy is asked for as a favourite's
+/// thumbnail: a tile's width in the picker as it opens.
+const SIZED_WIDTH: u32 = 240;
+/// The most such a picture takes. At the median it took 205 KB of GIFs of
+/// 1.5 MB, and at most 1.2 MB of one of 5.8 MB.
+const MAX_SIZED_BYTES: u64 = 3 * 1024 * 1024;
 
 /// Why [`download_gif`] has no file to give.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -449,15 +474,47 @@ impl NoDownload {
     }
 }
 
-/// Downloads the GIF at `url` to a new file: Tenor's small MP4 when it's
-/// Tenor's, up to `video_limit`, or else the picture itself, up to `limit`.
-/// A host answering 429 isn't asked for the other.
+/// An address a GIF may be downloaded from.
+struct Source {
+    url: String,
+    limit: u64,
+    /// Its file is small enough to be the thumbnail.
+    small: bool,
+}
+
+/// Where the favourite whose picture is at `url` may be downloaded from,
+/// smallest first: Tenor's small MP4, Discord's proxy of it as small as a
+/// tile, and the picture itself, up to `limit`.
+fn favorite_sources(url: &str, limit: u64) -> Vec<Source> {
+    use yapfast_discord::gifs::{sized, small_video};
+    let small = |url, limit| Source {
+        url,
+        limit,
+        small: true,
+    };
+    let video = small_video(url).map(|video| small(video, KEPT_UNMADE));
+    let sized = sized(url, SIZED_WIDTH).map(|sized| small(sized, MAX_SIZED_BYTES));
+    let itself = Source {
+        url: url.to_owned(),
+        limit,
+        small: false,
+    };
+    video.into_iter().chain(sized).chain([itself]).collect()
+}
+
+/// A GIF's file as it was downloaded, which goes unless it's kept.
+struct Download {
+    file: Arc<PassingFile>,
+    small: bool,
+}
+
+/// Downloads the GIF whose picture is at `url` to a new file from the first
+/// of `sources` that has it. A host answering 429 isn't asked for the rest.
 async fn download_gif(
     discord: &Discord,
+    sources: Vec<Source>,
     url: &str,
-    video_limit: u64,
-    limit: u64,
-) -> Result<PathBuf, NoDownload> {
+) -> Result<Download, NoDownload> {
     use std::io::Seek;
     let target = url.to_owned();
     let (download, mut file) =
@@ -466,14 +523,22 @@ async fn download_gif(
             .ok()
             .flatten()
             .ok_or(NoDownload::Failed)?;
-    let video = yapfast_discord::gifs::small_video(url).map(|video| (video, video_limit));
+    let download = PassingFile::new(download);
     let mut end = NoDownload::Failed;
-    for (source, limit) in video.into_iter().chain([(url.to_owned(), limit)]) {
+    for source in sources {
         if file.set_len(0).and_then(|()| file.rewind()).is_err() {
             break;
         }
-        match discord.download_into(&source, &mut file, limit).await {
-            Ok(_) => return Ok(download),
+        match discord
+            .download_into(&source.url, &mut file, source.limit)
+            .await
+        {
+            Ok(_) => {
+                return Ok(Download {
+                    file: download,
+                    small: source.small,
+                });
+            }
             Err(error) => {
                 end = NoDownload::of(&error);
                 if end == NoDownload::RateLimited {
@@ -483,7 +548,6 @@ async fn download_gif(
         }
     }
     drop(file);
-    let _ = std::fs::remove_file(&download);
     tracing::debug!(failure = ?end, "GIF download failed");
     Err(end)
 }
@@ -493,22 +557,18 @@ async fn download_gif(
 static THUMBNAIL_TURNS: Semaphore = Semaphore::const_new(2);
 
 /// Makes the thumbnail of the favourite whose picture is at `url`, for tiles
-/// `width` wide, from what [`download_gif`] downloads.
+/// `width` wide, from what [`download_gif`] downloaded.
 async fn make_thumbnail(
     url: &str,
-    download: PathBuf,
+    download: Arc<PassingFile>,
     width: u32,
     cancelled: &mut watch::Receiver<bool>,
 ) -> Option<PathBuf> {
-    let permit = turn(&THUMBNAIL_TURNS, cancelled).await;
+    let _turn = turn(&THUMBNAIL_TURNS, cancelled).await?;
     let url = url.to_owned();
-    tokio::task::spawn_blocking(move || {
-        let made = permit.and_then(|_turn| thumbnail(&url, &download, width));
-        let _ = std::fs::remove_file(&download);
-        made
-    })
-    .await
-    .ok()?
+    tokio::task::spawn_blocking(move || thumbnail(&url, download.path(), width))
+        .await
+        .ok()?
 }
 
 /// How many favourites a start fetches ahead at once.
@@ -559,18 +619,11 @@ impl FetchedAhead {
     }
 }
 
-/// Whether the address at `url` names a video, whose file is its own thumbnail
-/// however large: most favourites' are Discord's proxy of one.
-fn names_video(url: &str) -> bool {
-    let path = url.split(['?', '#']).next().unwrap_or_default();
-    path.ends_with(".mp4") || path.ends_with(".webm")
-}
-
-/// Keeps the favourite whose picture is at `url` if that's cheap. A picture that
-/// isn't a video gives up as soon as it passes [`KEPT_AS_IS`], for a tile to make
-/// its thumbnail when it first shows, since encoding every favourite at a start
-/// would cost far more than waiting. One too large or gone isn't asked for again
-/// at a start.
+/// Keeps the favourite whose picture is at `url` if that's cheap. A picture
+/// Discord's proxy doesn't make smaller, and that isn't a video, gives up as soon
+/// as it passes [`KEPT_AS_IS`], for a tile to make its thumbnail when it first
+/// shows, since encoding every favourite at a start would cost far more than
+/// waiting. One too large or gone isn't asked for again at a start.
 async fn fetch_favorite_ahead(discord: &Discord, url: &str) -> Ahead {
     use yapfast_discord::cache::{gif_ahead_skipped, has_gif, skip_gif_ahead};
     let known = url.to_owned();
@@ -585,12 +638,12 @@ async fn fetch_favorite_ahead(discord: &Discord, url: &str) -> Ahead {
     if let Ok(Some(found)) = found {
         return found;
     }
-    let limit = if names_video(url) {
+    let limit = if yapfast_discord::gifs::names_video(url) {
         KEPT_UNMADE
     } else {
         KEPT_AS_IS
     };
-    let download = match download_gif(discord, url, KEPT_UNMADE, limit).await {
+    let download = match download_gif(discord, favorite_sources(url, limit), url).await {
         Ok(download) => download,
         Err(NoDownload::TooLarge) => {
             skip_gif_ahead(url);
@@ -604,24 +657,29 @@ async fn fetch_favorite_ahead(discord: &Discord, url: &str) -> Ahead {
         Err(NoDownload::Failed) => return Ahead::Failed,
     };
     let url = url.to_owned();
-    tokio::task::spawn_blocking(move || {
-        let ahead = match std::fs::metadata(&download).map(|file| file.len()) {
-            Ok(size) if !is_own_thumbnail(&download, size) => {
+    tokio::task::spawn_blocking(
+        move || match keep_as_is(&url, &download).map(std::fs::metadata) {
+            Some(Ok(kept)) => Ahead::Fetched(kept.len()),
+            Some(Err(_)) => Ahead::Failed,
+            None => {
                 skip_gif_ahead(&url);
                 Ahead::LeftForTile
             }
-            Ok(size) => yapfast_discord::cache::keep_gif(
-                &url,
-                yapfast_discord::cache::KeptGif::File(&download),
-            )
-            .map_or(Ahead::Failed, |_| Ahead::Fetched(size)),
-            Err(_) => Ahead::Failed,
-        };
-        let _ = std::fs::remove_file(&download);
-        ahead
-    })
+        },
+    )
     .await
     .unwrap_or(Ahead::Failed)
+}
+
+/// Keeps what was downloaded of the favourite whose picture is at `url` as its
+/// thumbnail, if it needs none made of it.
+fn keep_as_is(url: &str, download: &Download) -> Option<PathBuf> {
+    use yapfast_discord::cache::{KeptGif, keep_gif};
+    let file = download.file.path();
+    let size = std::fs::metadata(file).ok()?.len();
+    (download.small || is_own_thumbnail(file, size))
+        .then(|| keep_gif(url, KeptGif::File(file)))
+        .flatten()
 }
 
 /// Whether the picture in `file`, `size` bytes, needs no thumbnail made of it.
@@ -711,32 +769,35 @@ async fn keep_home_picture(discord: &Discord, url: &str) -> Option<()> {
     if kept.is_some() {
         return None;
     }
-    let limit = MAX_GIF_BYTES as u64;
-    let download = download_gif(discord, url, limit, limit).await.ok()?;
+    let source = |url, small| Source {
+        url,
+        limit: MAX_GIF_BYTES as u64,
+        small,
+    };
+    let video = yapfast_discord::gifs::small_video(url).map(|video| source(video, true));
+    let sources = video.into_iter().chain([source(url.to_owned(), false)]);
+    let download = download_gif(discord, sources.collect(), url).await.ok()?;
     let url = url.to_owned();
     tokio::task::spawn_blocking(move || {
-        let kept = yapfast_discord::cache::keep_gif_home(&url, &download);
-        let _ = std::fs::remove_file(&download);
-        kept.map(|_| ())
+        yapfast_discord::cache::keep_gif_home(&url, download.file.path()).map(|_| ())
     })
     .await
     .ok()?
 }
 
-/// Keeps the picture downloaded to `download` as the favourite's thumbnail:
-/// itself when it's a video or small, and otherwise a VP9 WebM of it at
-/// `width`, a tenth of a WebP's size.
+/// Keeps a VP9 WebM of the picture downloaded to `download`, at `width`, as the
+/// favourite's thumbnail, or the picture itself when none can be made of it.
 fn thumbnail(url: &str, download: &std::path::Path, width: u32) -> Option<PathBuf> {
     use yapfast_discord::cache::{KeptGif, keep_gif};
     let size = std::fs::metadata(download).ok()?.len();
-    if is_own_thumbnail(download, size) {
-        return keep_gif(url, KeptGif::File(download));
-    }
     let made = crate::chat::decode_picture_at(download, width, width.saturating_mul(4))
         .and_then(|picture| crate::clip::thumbnail(&picture));
     match made {
         Some(webm) => keep_gif(url, KeptGif::Bytes(&webm)),
-        None if size <= KEPT_UNMADE => keep_gif(url, KeptGif::File(download)),
+        // A tile may still be showing the download.
+        None if size <= KEPT_UNMADE => {
+            keep_gif(url, KeptGif::Bytes(&std::fs::read(download).ok()?))
+        }
         None => None,
     }
 }
@@ -853,8 +914,8 @@ mod tests {
         std::fs::write(&download, noisy_gif(2)).unwrap();
         let (cancel, mut cancelled) = watch::channel(false);
         let busy = THUMBNAIL_TURNS.acquire_many(2).await.unwrap();
-        let make = make_thumbnail("cancelled", download.clone(), 32, &mut cancelled);
-        tokio::pin!(make);
+        let passing = PassingFile::new(download.clone());
+        let mut make = Box::pin(make_thumbnail("cancelled", passing, 32, &mut cancelled));
         assert!(futures_util::poll!(&mut make).is_pending());
         cancel.send_replace(true);
         assert!(
@@ -865,6 +926,64 @@ mod tests {
         );
         assert!(!download.exists());
         drop(busy);
+    }
+
+    #[tokio::test]
+    async fn what_is_on_disk_waits_for_no_download() {
+        let (_cancel, mut cancelled) = watch::channel(false);
+        let _downloads = DOWNLOAD_TURNS.acquire_many(12).await.unwrap();
+        let _encoders = THUMBNAIL_TURNS.acquire_many(2).await.unwrap();
+        let read = decoded(|| "kept", &mut cancelled);
+        let read = tokio::time::timeout(std::time::Duration::from_secs(5), read).await;
+        assert_eq!(read.expect("a turn of its own"), Some("kept"));
+    }
+
+    #[tokio::test]
+    async fn a_tile_that_left_decodes_nothing() {
+        let (cancel, mut cancelled) = watch::channel(false);
+        cancel.send_replace(true);
+        assert_eq!(decoded(|| "kept", &mut cancelled).await, None);
+    }
+
+    #[test]
+    fn a_large_download_shows_until_its_tile_leaves() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("large.download");
+        std::fs::write(&path, noisy_gif(5)).unwrap();
+        let file = PassingFile::new(path.clone());
+        let picture = crate::chat::decode_passing(&file, 32, 128).unwrap();
+        drop(file);
+        assert_eq!(picture.frames().count(), 5, "it moves from the download");
+        drop(picture);
+        assert!(!path.exists(), "and the download goes with it");
+    }
+
+    #[test]
+    fn asks_for_the_smallest_file_first() {
+        let from = |url: &str| {
+            favorite_sources(url, 9)
+                .into_iter()
+                .map(|source| (source.url, source.limit, source.small))
+                .collect::<Vec<_>>()
+        };
+        let tenor = "https://media.tenor.com/abcAAAAC/wave.gif";
+        assert_eq!(
+            from(tenor),
+            [
+                (
+                    "https://media.tenor.com/abcAAAP1/wave.mp4".to_owned(),
+                    KEPT_UNMADE,
+                    true
+                ),
+                (tenor.to_owned(), 9, false)
+            ]
+        );
+        let proxied = "https://images-ext-1.discordapp.net/external/a/https/example.com/b.gif";
+        let found = from(proxied);
+        assert!(found[0].0.contains("width=240&format=webp&animated=true") && found[0].2);
+        assert_eq!(found[1], (proxied.to_owned(), 9, false));
+        let video = "https://images-ext-1.discordapp.net/external/a/https/media.tenor.com/b/c.mp4";
+        assert_eq!(from(video), [(video.to_owned(), 9, false)]);
     }
 
     /// A GIF of noise, which compresses badly, so `frames` frames make a
@@ -973,7 +1092,7 @@ mod tests {
         let download = |url: &str, data: &[u8]| {
             let (path, mut file) = yapfast_discord::cache::gif_download(url).unwrap();
             std::io::Write::write_all(&mut file, data).unwrap();
-            path
+            PassingFile::new(path)
         };
 
         // A large GIF becomes a WebM at the tiles' width, its frames timed
@@ -981,7 +1100,7 @@ mod tests {
         let large = noisy_gif(100);
         assert!(large.len() as u64 > KEPT_AS_IS);
         let url = "https://media.tenor.com/abc/large.gif";
-        let kept = thumbnail(url, &download(url, &large), 32).unwrap();
+        let kept = thumbnail(url, download(url, &large).path(), 32).unwrap();
         assert_eq!(yapfast_discord::cache::kept_gif(url), Some(kept.clone()));
         let webm = std::fs::read(&kept).unwrap();
         assert!(crate::video::is_video(&webm) && webm.len() < large.len() / 4);
@@ -990,12 +1109,17 @@ mod tests {
         assert_eq!(picture.animation.as_ref().unwrap().delays, [80; 100]);
         assert_eq!(picture.frames().count(), 100);
 
-        // A small one stays as it is.
+        // A small one stays as it is, and so does one Discord's proxy made small.
         let small = noisy_gif(2);
         assert!(small.len() as u64 <= KEPT_AS_IS);
         let url = "https://media.tenor.com/abc/small.gif";
-        let kept = thumbnail(url, &download(url, &small), 32).unwrap();
-        assert_eq!(std::fs::read(kept).unwrap(), small);
+        let as_is = |url: &str, data: &[u8], small| {
+            let file = download(url, data);
+            keep_as_is(url, &Download { file, small }).map(|kept| std::fs::read(kept).unwrap())
+        };
+        assert_eq!(as_is(url, &small, false), Some(small));
+        assert_eq!(as_is("sized", &large, true), Some(large.clone()));
+        assert_eq!(as_is("not sized", &large, false), None);
 
         // Only what needs no encoding is fetched ahead.
         let (mp4, mut file) = yapfast_discord::cache::gif_download("video").unwrap();
@@ -1003,8 +1127,8 @@ mod tests {
         std::io::Write::write_all(&mut file, &start).unwrap();
         assert!(is_own_thumbnail(&mp4, KEPT_AS_IS + 1));
         let large_file = download("large", &large);
-        assert!(!is_own_thumbnail(&large_file, large.len() as u64));
-        assert!(is_own_thumbnail(&large_file, KEPT_AS_IS));
+        assert!(!is_own_thumbnail(large_file.path(), large.len() as u64));
+        assert!(is_own_thumbnail(large_file.path(), KEPT_AS_IS));
     }
 
     #[test]
@@ -1012,20 +1136,6 @@ mod tests {
         use yapfast_discord::api::TooLarge;
         assert_eq!(NoDownload::of(&TooLarge.into()), NoDownload::TooLarge);
         assert_eq!(NoDownload::of(&anyhow::anyhow!("gone")), NoDownload::Failed);
-    }
-
-    #[test]
-    fn knows_a_video_by_its_address() {
-        assert!(names_video(
-            "https://images-ext-1.discordapp.net/external/a/https/media.tenor.com/b/c.mp4"
-        ));
-        assert!(names_video(
-            "https://media.discordapp.net/a/b.webm?ex=1&is=2"
-        ));
-        assert!(!names_video(
-            "https://media.discordapp.net/a/b.gif?name=c.mp4"
-        ));
-        assert!(!names_video("https://static.klipy.com/a.webp"));
     }
 
     #[test]

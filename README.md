@@ -119,9 +119,6 @@ Video, Equalizer and dynamics**. They work on Discord calls.
 
 - On Linux, macOS-style close, minimize and zoom buttons at the top left; on
   Windows, the normal title bar, dark or light with your theme.
-- A connection readout in the title bar: gateway, API and voice ping, voice
-  packet loss, time connected and reconnects. It only times traffic the client
-  sends anyway.
 - A voice panel you can drag anywhere and lock; the friend list makes room.
 - A resizable call view, with a larger watched stream.
 - Restyled settings with coloured icons and grouped cards. `Ctrl+,` opens

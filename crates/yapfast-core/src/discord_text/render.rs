@@ -411,16 +411,31 @@ pub(super) async fn preview(discord: &Discord, url: &str) -> Option<Arc<Picture>
     if let Some(picture) = cached_still(url, size).await {
         return Some(picture);
     }
-    let data = discord
-        .download(url, MAX_PREVIEW_DOWNLOAD_BYTES)
-        .await
-        .ok()?;
-    let url = url.to_owned();
+    let (url, data) = download_preview(discord, url).await?;
     tokio::task::spawn_blocking(move || decode(&url, &data, size))
         .await
         .ok()
         .flatten()
         .map(Arc::new)
+}
+
+/// The picture at `url` and the address it came from: in its own format when
+/// Discord's proxy doesn't make the WebP asked for.
+pub(super) async fn download_preview(discord: &Discord, url: &str) -> Option<(String, Vec<u8>)> {
+    use yapfast_discord::api::Refused;
+    let error = match discord.download(url, MAX_PREVIEW_DOWNLOAD_BYTES).await {
+        Ok(data) => return Some((url.to_owned(), data)),
+        Err(error) => error,
+    };
+    error
+        .downcast_ref::<Refused>()
+        .filter(|refused| !refused.gone() && !refused.rate_limited())?;
+    let url = yapfast_discord::message::unconverted(url)?;
+    let data = discord
+        .download(&url, MAX_PREVIEW_DOWNLOAD_BYTES)
+        .await
+        .ok()?;
+    Some((url, data))
 }
 
 /// Private previews have a seekable encrypted cache. The decoder only

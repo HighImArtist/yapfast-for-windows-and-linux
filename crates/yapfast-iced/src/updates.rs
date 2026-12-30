@@ -36,8 +36,8 @@ pub enum Event {
     Cancel,
     /// The banner's Later: quitting puts the update in place anyway.
     Later,
-    /// The line saying what was updated, dismissed or followed.
-    Seen(bool),
+    /// The line saying what was updated, put away.
+    Seen,
     Skip,
     /// The offered release's page, in the browser.
     View,
@@ -184,7 +184,9 @@ pub fn started(app: &mut App) {
         return;
     }
     crate::layout::store(app.client.root(), "last_version", &version);
-    if last.is_some() {
+    if let Some(last) = last {
+        crate::layout::store(app.client.root(), "updated_from", &last);
+        app.layout.prefs.updated_from = Some(last);
         app.updated_to = Some(version);
     }
 }
@@ -246,15 +248,7 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             updates.cancel();
         }
         Event::Later => app.update_later = true,
-        Event::Seen(open) => {
-            if let Some(version) = app.updated_to.take()
-                && open
-            {
-                crate::browser::open(&format!(
-                    "https://github.com/HighImArtist/yapfast-for-windows-and-linux/releases/tag/v{version}"
-                ));
-            }
-        }
+        Event::Seen => app.updated_to = None,
         Event::Skip => {
             if let Some(offered) = updates.offered(&choices).filter(|offered| !offered.skipped) {
                 crate::layout::store(app.client.root(), "skipped_update", &offered.tag);

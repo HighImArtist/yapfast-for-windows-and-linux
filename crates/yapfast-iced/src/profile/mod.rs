@@ -139,6 +139,10 @@ pub enum Event {
     EffectTick(u64),
     /// The header's profile button: the panel beside a DM shows or goes.
     TogglePanel,
+    /// The roles to give them or take away, from the button after theirs.
+    AddRole(String),
+    /// The x on one of their roles, by its id, takes it away.
+    TakeRole(String, String),
     /// Edit Profile on one's own: the card or full profile goes and the
     /// editor opens.
     EditProfile,
@@ -318,7 +322,7 @@ impl Profiles {
     }
 
     /// What's done on a profile. Its More, an activity's menu, Manage
-    /// Privacy, a server's card and the editor are the root's
+    /// Privacy, its roles' changes, a server's card and the editor are the root's
     /// (`App::profile_event`).
     pub fn update(&mut self, event: Event, cx: &mut Cx<'_>) -> Task<Message> {
         match event {
@@ -495,6 +499,8 @@ impl Profiles {
             }
             Event::ActivityMenu(_)
             | Event::ActivityPrivacy
+            | Event::AddRole(_)
+            | Event::TakeRole(..)
             | Event::Server(_)
             | Event::Editor(_) => {}
         }
@@ -785,8 +791,20 @@ fn make_shown(
         return (shown, false);
     }
     let look = || {
-        let choices = app.person_choices(&view.profile.id);
-        Look::new(&app.state, view, live, &choices, link)
+        let user = &view.profile.id;
+        let choices = app.person_choices(user);
+        let mut look = Look::new(&app.state, view, live, &choices, link);
+        if choices.contains(&yapfast_core::application::MenuChoice::Roles)
+            && let Some(place) = app.state.selected.as_deref()
+        {
+            look.grants = app
+                .role_choices(place, user)
+                .into_iter()
+                .filter(|choice| choice.grantable)
+                .map(|choice| choice.role.id)
+                .collect();
+        }
+        look
     };
     let made = match shown {
         Some(mut shown) if shown.look.view.profile.id == view.profile.id => {

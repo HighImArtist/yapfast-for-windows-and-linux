@@ -65,6 +65,8 @@ pub struct Look {
     /// What the DM list said of them, over the profile's, for the panel
     /// beside their DM.
     pub live: Option<Live>,
+    /// The roles this account may give them or take away, by id.
+    pub grants: Vec<String>,
     /// Whether they're around.
     pub presence: Option<Presence>,
     /// Their custom status or what they're doing, beside the picture.
@@ -226,6 +228,7 @@ impl Look {
             own,
             previewing: false,
             bot,
+            grants: Vec::new(),
             can_message,
             note_editable: discord && !own,
             accent: profile.accent,

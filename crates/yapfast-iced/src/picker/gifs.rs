@@ -245,7 +245,16 @@ impl Picker {
             return;
         };
         let mut asked: Vec<(String, u32, u32)> = Vec::with_capacity(indices.len());
-        for &index in indices {
+        // Those in view load first.
+        let away = |index: usize| {
+            let at = tab.grid.tiles[index].at;
+            (scroll.top - (at.y + at.height))
+                .max(at.y - (scroll.top + scroll.height))
+                .max(0.0)
+        };
+        let mut indices = indices.to_vec();
+        indices.sort_by(|&one, &other| away(one).total_cmp(&away(other)));
+        for index in indices {
             let tile = &tab.grid.tiles[index];
             let src = tile.item.src();
             if src.is_empty() || asked.iter().any(|(known, _, _)| known == src) {

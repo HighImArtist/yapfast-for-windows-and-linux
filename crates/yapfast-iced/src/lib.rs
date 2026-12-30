@@ -173,6 +173,7 @@ mod uploads;
 mod video;
 use yapfast_iced_kit::viewer;
 use yapfast_iced_kit::widgets;
+mod whats_new;
 mod window_bar;
 
 #[cfg(test)]

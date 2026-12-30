@@ -99,6 +99,8 @@ pub struct App {
     pub update_held: bool,
     /// The version an update just brought, until its line is dismissed.
     pub updated_to: Option<String>,
+    /// What's new, while its dialog is open.
+    pub whats_new: Option<Vec<crate::whats_new::Notes<'static>>>,
     /// The person put the ready update's line away.
     pub update_later: bool,
     /// What lives only as long as the window, torn down with it.
@@ -413,6 +415,7 @@ impl App {
             restart_wanted: false,
             update_held: false,
             updated_to: None,
+            whats_new: None,
             update_later: false,
             win: Window::new(crate::pictures::Pictures::new(fitter), theme_icons),
             pointed: Pointed::default(),
@@ -889,6 +892,7 @@ impl App {
             Message::Menu(event) => crate::menus::update(self, event),
             #[cfg(feature = "plugins")]
             Message::PluginRows(target, id) => crate::plugins_ui::open_rows_menu(self, target, &id),
+            Message::RoleMenu(role) => crate::menus::open_role_menu(self, &role),
             Message::PersonMenu(user, at) => crate::person_menu::open_person_menu(
                 self,
                 &user,
@@ -1154,6 +1158,7 @@ impl App {
             Message::Privacy(event) => crate::privacy::update(self, event),
             Message::Settings(event) => self.settings_event(*event),
             Message::Updates(event) => crate::updates::update(self, event),
+            Message::WhatsNew(event) => crate::whats_new::update(self, event),
             Message::Keybinds(count, told) => crate::keybinds::keybinds_told(self, count, told),
             Message::TalkKey(key) => {
                 crate::call::talk_key(self, key);

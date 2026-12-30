@@ -897,6 +897,8 @@ enum Request {
         users: Vec<String>,
         role: String,
         add: bool,
+        /// Told once their roles are changed here too.
+        done: oneshot::Sender<()>,
     },
     Search {
         guild: String,
@@ -3175,7 +3177,7 @@ impl Discord {
         members: &[String],
     ) -> Result<()> {
         self.api.add_role_members(guild, role, members).await?;
-        self.member_role_changed(guild, members.to_vec(), role, true);
+        drop(self.member_role_changed(guild, members.to_vec(), role, true));
         Ok(())
     }
 
@@ -3190,7 +3192,7 @@ impl Discord {
         }
         let kept: Vec<String> = held.iter().filter(|held| *held != role).cloned().collect();
         self.api.set_member_roles(guild, user, &kept).await?;
-        self.member_role_changed(guild, vec![user.to_owned()], role, false);
+        drop(self.member_role_changed(guild, vec![user.to_owned()], role, false));
         Ok(())
     }
 
@@ -3984,20 +3986,32 @@ impl Discord {
             .await
     }
 
-    /// Gives a member a role, or takes it away.
+    /// Gives a member a role, or takes it away. Their roles here have it
+    /// once this answers.
     pub async fn member_role(&self, guild: &str, user: &str, role: &str, add: bool) -> Result<()> {
         self.api.member_role(guild, user, role, add).await?;
-        self.member_role_changed(guild, vec![user.to_owned()], role, add);
+        let changed = self.member_role_changed(guild, vec![user.to_owned()], role, add);
+        // A session that ended has no roles left to change.
+        let _ = changed.await;
         Ok(())
     }
 
-    fn member_role_changed(&self, guild: &str, users: Vec<String>, role: &str, add: bool) {
+    fn member_role_changed(
+        &self,
+        guild: &str,
+        users: Vec<String>,
+        role: &str,
+        add: bool,
+    ) -> oneshot::Receiver<()> {
+        let (done, changed) = oneshot::channel();
         let _ = self.requests.send(Request::MemberRole {
             guild: guild.to_owned(),
             users,
             role: role.to_owned(),
             add,
+            done,
         });
+        changed
     }
 
     /// Times a member out until `until_ms`, in Unix milliseconds, or with

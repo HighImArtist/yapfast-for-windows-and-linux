@@ -634,6 +634,7 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
                     let task = crate::menus::open_menu(app, row, at);
                     if let Some(link) = link {
                         crate::menus::add_link_rows(app, &link);
+                        crate::menus::add_mention_row(app, &link);
                         #[cfg(feature = "plugins")]
                         crate::menus::add_emoji_rows(app, &item, &link);
                     }

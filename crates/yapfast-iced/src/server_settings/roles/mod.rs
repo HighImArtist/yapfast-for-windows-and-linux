@@ -108,6 +108,7 @@ pub enum Event {
     UseEmoji,
     /// A row dragged, or moved from its menu, from one place to another.
     Moved(usize, usize),
+    CopyId(String),
 }
 
 fn local(event: Event) -> Message {
@@ -200,6 +201,10 @@ impl super::Screen {
             Event::More(role) => {
                 local.more = if local.more == role { None } else { role };
                 return Task::none();
+            }
+            Event::CopyId(role) => {
+                local.more = None;
+                return iced::clipboard::write(role);
             }
             Event::Hex(text) => {
                 local.hex = open.map(|role| (role, text));

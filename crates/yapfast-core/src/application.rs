@@ -85,7 +85,7 @@ pub use join::{CreateServerDialog, InlineInvite, JoinDialog, SERVER_NAME_LIMIT};
 pub use link_prompts::{EventPrompt, GiftPrompt, OAuthPrompt, permission_names};
 pub use members::{BAN_HISTORY, RoleChoice, TIMEOUT_TIMES};
 #[cfg(all(feature = "discord", any(test, feature = "test-fixtures")))]
-pub use members::{member_server, with_clubs, with_vanity};
+pub use members::{member_server, member_server_owned, with_clubs, with_vanity};
 pub use mfa::MfaPrompt;
 pub use new_post::{NewPost, POST_TAGS, POST_TITLE_LIMIT};
 pub use oauth::OAuthDialog;
@@ -135,10 +135,11 @@ use compose::has_markdown;
 use preview::{preview_members, sample_actions};
 use profiles::{dm_profile, keep_board, names_games, same_board};
 
-/// How many people the composer suggests for an `@` word, and how many roles
-/// and groups after them.
+/// How many people the composer suggests for an `@` word, or channels for a
+/// `#` word. Every role that fits is suggested.
 const MENTION_SUGGESTIONS: usize = 8;
-const MENTION_GROUPS: usize = 4;
+/// How many people come before the roles whose names start with the word.
+const PEOPLE_BEFORE_ROLES: usize = 3;
 /// How many chosen mentions each server keeps.
 const MENTIONS_KEPT: usize = 50;
 
@@ -1960,19 +1961,42 @@ impl AppState {
     }
 
     /// What a message in `room` mentions by name: those chosen, then those
-    /// known there.
+    /// known there. A name that has gone from the one chosen to another since
+    /// means the other, as everybody reads it now.
     fn mentionable(&self, room: &str) -> Vec<Candidate> {
-        self.picked
+        let known = self.mention_candidates_in(room);
+        let goes_by = |candidate: &Candidate, name: &str| {
+            [Some(&candidate.name), candidate.username.as_ref()]
+                .into_iter()
+                .flatten()
+                .any(|known| known.eq_ignore_ascii_case(name))
+        };
+        let passed_on = |chosen: &Candidate| {
+            let same = |other: &&Candidate| other.sigil() == chosen.sigil();
+            known
+                .iter()
+                .find(|other| other.mention == chosen.mention)
+                .is_some_and(|now| !goes_by(now, &chosen.name))
+                && known
+                    .iter()
+                    .filter(same)
+                    .any(|other| goes_by(other, &chosen.name))
+        };
+        let mut all: Vec<Candidate> = self
+            .picked
             .get(&mention_home(room))
             .into_iter()
             .flatten()
+            .filter(|chosen| !passed_on(chosen))
             .cloned()
-            .chain(self.mention_candidates_in(room))
-            .collect()
+            .collect();
+        all.extend(known);
+        all
     }
 
     /// What the word being typed may mean: for `@`, people, best first, then
-    /// roles and groups; for `#`, channels.
+    /// every role and group, those whose names start with the word after
+    /// the first few people whose names do; for `#`, channels.
     pub fn mention_suggestions(&self) -> Vec<Candidate> {
         let Some((sigil, query)) = &self.mention_query else {
             return vec![];
@@ -1988,9 +2012,27 @@ impl AppState {
                 .cloned()
                 .collect();
         }
-        let people = mention::matching(&people, query, MENTION_SUGGESTIONS);
-        let groups = mention::matching(&groups, query, MENTION_GROUPS);
-        people.into_iter().chain(groups).cloned().collect()
+        let mut people = mention::matching(&people, query, MENTION_SUGGESTIONS);
+        let mut groups = mention::matching(&groups, query, usize::MAX);
+        let opening = |found: &[&Candidate]| {
+            found
+                .iter()
+                .take_while(|candidate| !query.is_empty() && mention::opens(candidate, query))
+                .count()
+        };
+        let other_groups = groups.split_off(opening(&groups));
+        let other_people = if groups.is_empty() {
+            vec![]
+        } else {
+            people.split_off(opening(&people).min(PEOPLE_BEFORE_ROLES))
+        };
+        people
+            .into_iter()
+            .chain(groups)
+            .chain(other_people)
+            .chain(other_groups)
+            .cloned()
+            .collect()
     }
 
     /// Text, or files to go with it.
@@ -3662,6 +3704,9 @@ pub struct Application {
     pictured_rooms: Option<(u64, Navigation, Option<String>)>,
     /// A DM with a friend is starting, to open once it has.
     starting_dm: bool,
+    /// The role changes Discord hasn't answered yet.
+    #[cfg(feature = "discord")]
+    role_changes: Vec<members::RoleChange>,
     /// Its call starts once it opens, as [`Action::CallPerson`] asks.
     pending_call: bool,
     /// What [`Action::MessageFromProfile`] sends once its DM opens.
@@ -6845,6 +6890,12 @@ impl Application {
                     }
                 }
             }
+            Event::RoleChanged {
+                server,
+                user,
+                role,
+                result,
+            } => self.role_changed(&server, &user, &role, result),
             Event::PersonSaved(result) => {
                 if let Some(dialog) = &mut self.state.person_dialog {
                     match result {

@@ -433,6 +433,7 @@ mod bring;
 mod calls;
 mod cards;
 mod channel_settings;
+mod copy_ids;
 mod dialogs;
 mod editor;
 mod header;
@@ -459,6 +460,7 @@ mod signin;
 mod threads;
 mod timeline;
 mod tree;
+mod whats_new;
 mod widgets;
 mod writing;
 

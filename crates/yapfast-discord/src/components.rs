@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::message::{
     Attachment, IS_SPOILER, PREVIEW_HEIGHT, PREVIEW_WIDTH, Shown, VIEW_HEIGHT, VIEW_WIDTH,
-    alt_text, animated, scaled_url,
+    alt_text, animated, preview_url, scaled_url,
 };
 
 /// The message flag of a message made of components alone, without content
@@ -467,7 +467,7 @@ fn media(
         image: !video,
         dimensions: side("width").zip(side("height")),
         // A video's poster is its first frame alone.
-        preview_url: scaled_url(item, size.0, size.1, !video)
+        preview_url: preview_url(item, size.0, size.1, !video)
             .or_else(|| (from_embed && !video).then(|| proxy.to_owned())),
         view_url: (!video)
             .then(|| {

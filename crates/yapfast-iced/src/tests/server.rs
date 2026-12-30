@@ -28,7 +28,7 @@ use super::{interact, local, present, shows, start};
 use crate::app::{App, Message};
 
 /// The server's id in the core.
-const SERVER: &str = "discord:10";
+pub(super) const SERVER: &str = "discord:10";
 
 /// The window on a Discord server, "10" ("Test"), where Alice, "1", holds
 /// @everyone's permissions and `extra` ones: a category "Talk" holding
@@ -91,7 +91,7 @@ pub(super) fn discord_server(
 
 /// The server's menu, as its name in the sidebar opens it, and Server
 /// settings chosen from it.
-fn open_settings(app: &mut App) {
+pub(super) fn open_settings(app: &mut App) {
     let _ = crate::place_menus::open_place_menu(app, SERVER, Point::new(80.0, 44.0), true);
     interact(app, |ui| {
         ui.click("Server settings").expect("Server settings");
@@ -100,7 +100,7 @@ fn open_settings(app: &mut App) {
 }
 
 /// `page` loaded for `section`, as Discord's answer arrives.
-fn load(app: &mut App, section: SettingsSection, page: ServerSettingsPage) {
+pub(super) fn load(app: &mut App, section: SettingsSection, page: ServerSettingsPage) {
     app.client.apply(Event::ServerSettingsLoaded {
         server: SERVER.into(),
         section,

@@ -396,12 +396,12 @@ mod tests {
 
     #[test]
     fn a_snaps_sandbox_path_is_the_hosts() {
-        assert_eq!(host_path("/var/lib/snapd/hostfs/mnt/g/Lib"), "/mnt/g/Lib");
+        assert_eq!(host_path("/var/lib/snapd/hostfs/mnt/x/Lib"), "/mnt/x/Lib");
         assert_eq!(
             host_path("/var/lib/snapd/hostfsx"),
             "/var/lib/snapd/hostfsx"
         );
-        assert_eq!(host_path("/mnt/g/Lib"), "/mnt/g/Lib");
+        assert_eq!(host_path("/mnt/x/Lib"), "/mnt/x/Lib");
     }
 
     #[test]

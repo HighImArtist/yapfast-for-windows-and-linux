@@ -11,8 +11,13 @@ use iced::{
 };
 use iced_test::{Simulator, selector::Candidate};
 use yapfast_core::{
-    application::{Action, MUTE_TIMES, Navigation, member_server, with_clubs, with_vanity},
-    chat::{Command, DiscordCommand, Muting, NotificationChange, NotifyLevel},
+    application::{
+        Action, MUTE_TIMES, Navigation, member_server, member_server_owned, with_clubs, with_vanity,
+    },
+    chat::{
+        Command, DiscordCommand, Event, MemberChange, Muting, NotificationChange, NotifyLevel,
+        ProfileRole,
+    },
     yapfast_discord::ready,
 };
 
@@ -507,6 +512,127 @@ fn a_members_roles_tick_in_place_and_invite_to_server_lists_the_servers() {
         Check::Box(false),
         "Crew unticks at once, and the menu stays open"
     );
+}
+
+/// Dave's card in [`member_server`], with the roles Discord says he has.
+pub(super) fn daves_card(core: yapfast_core::application::Application, roles: &[(&str, &str)]) -> App {
+    let (mut app, _folder) = preview();
+    app.client.app = core;
+    // Signed in, so the window shows the workspace.
+    app.client.app.state.account = Some("1".into());
+    let _ = app.sync();
+    let _ = app.open_card("4".into(), Point::new(300.0, 100.0));
+    super::change(&mut app, |state| {
+        let card = state.profile.as_mut().expect("the card");
+        let mut view = yapfast_core::application::ProfileView::clone(card);
+        view.loading = false;
+        view.profile.roles = roles
+            .iter()
+            .map(|(id, name)| ProfileRole {
+                id: (*id).into(),
+                name: (*name).into(),
+                color: None,
+            })
+            .collect();
+        *card = std::sync::Arc::new(view);
+    });
+    app
+}
+
+/// The role changes sent to Discord since this was last asked.
+fn role_changes(app: &mut App) -> Vec<(String, String, bool)> {
+    std::mem::take(&mut app.client.sent)
+        .into_iter()
+        .filter_map(|command| match command {
+            Command::Discord(DiscordCommand::Member {
+                user,
+                change: MemberChange::Role { role, add },
+                ..
+            }) => Some((user, role, add)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn add_role_on_a_card_searches_the_roles_and_gives_the_one_chosen() {
+    let mut app = daves_card(member_server(&["30"]), &[]);
+    // With no roles yet, the button says what it does.
+    interact(&mut app, |ui| {
+        ui.click("Add role").expect("the button");
+    });
+    assert!(app.win.menu.as_ref().is_some_and(|menu| menu.alone));
+    assert!(shows(&app, "Crew") && shows(&app, "Wardens"));
+    assert!(!shows(&app, "Leads"), "above her own");
+    for letter in ["w", "a", "r"] {
+        let _ = app.update(Message::Key(
+            keyboard::Key::Character(letter.into()),
+            keyboard::Modifiers::default(),
+        ));
+    }
+    assert!(shows(&app, "Wardens") && !shows(&app, "Crew"));
+    let _ = app.update(Message::Menu(crate::menus::Event::RoleEnter));
+    assert_eq!(role_changes(&mut app), [("4".into(), "60".into(), true)]);
+    assert_eq!(
+        submenu(&app, "Roles")[1],
+        ("Wardens".into(), Check::Box(true))
+    );
+
+    // Discord refuses: the tick goes, and what it said shows.
+    app.client.app.apply(Event::RoleChanged {
+        server: SERVER.into(),
+        user: "4".into(),
+        role: "60".into(),
+        result: Err("Couldn't give the role: Missing Permissions".into()),
+    });
+    let _ = app.sync();
+    assert_eq!(
+        submenu(&app, "Roles")[1],
+        ("Wardens".into(), Check::Box(false))
+    );
+    assert!(shows(&app, "Couldn't give the role: Missing Permissions"));
+
+    let _ = app.update(Message::Menu(crate::menus::Event::RoleSearch("zz".into())));
+    assert!(shows(&app, "No roles found"));
+    key(&mut app, key::Named::Escape);
+    assert!(app.win.menu.is_none(), "Escape closes the list");
+    assert!(app.client.state().profile.is_some(), "and not the card");
+}
+
+#[test]
+fn a_role_on_a_card_goes_by_its_x_where_this_account_may_take_it() {
+    let held = [("40", "Leads"), ("20", "Crew")];
+    let mut app = daves_card(member_server(&["30"]), &held);
+    let mut take = |name: &str| {
+        let chip = bounds(&app, name);
+        // The dot left of the name.
+        let dot = Point::new(chip.x - 9.0, chip.center_y());
+        interact(&mut app, |ui| {
+            ui.point_at(dot);
+            ui.simulate(iced_test::simulator::click());
+        });
+        role_changes(&mut app)
+    };
+    assert_eq!(take("Crew"), [("4".into(), "20".into(), false)]);
+    assert!(take("Leads").is_empty(), "above her own");
+}
+
+#[test]
+fn a_card_offers_roles_only_to_who_may_give_them() {
+    let held = [("20", "Crew")];
+    let permission = ready::permission::MANAGE_ROLES;
+    for (roles, owner, staff, offered) in [
+        (&[][..], "1", 0, 4),
+        (&["30"], "99", ready::permission::ADMINISTRATOR, 2),
+        (&["30"], "99", permission, 2),
+        (&["20"], "99", permission, 0),
+    ] {
+        let mut app = daves_card(member_server_owned(roles, owner, staff), &held);
+        let _ = app.update(Message::Profile(crate::profile::Event::AddRole("4".into())));
+        let menu = app.win.menu.as_ref();
+        let found = menu.map_or(0, |menu| menu.rows[0].submenu.len());
+        assert_eq!(found, offered, "{roles:?}");
+    }
 }
 
 #[test]

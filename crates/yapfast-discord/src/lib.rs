@@ -27,7 +27,6 @@ pub mod gateway;
 pub mod gifs;
 pub mod gift;
 pub mod guild;
-pub mod health;
 pub mod interactions;
 pub mod invite;
 mod lateness;

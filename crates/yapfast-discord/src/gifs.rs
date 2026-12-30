@@ -55,6 +55,37 @@ pub fn small_video(url: &str) -> Option<String> {
         .then(|| format!("https://media.tenor.com/{id}{SMALL_VIDEO}/{name}.mp4"))
 }
 
+/// The picture at `url` as a WebP that moves, at most `width` wide, which
+/// Discord's media proxy makes of it as its own client asks: a few hundred
+/// kilobytes of a GIF of several megabytes. None for a video, whose WebP
+/// would be its first frame, and for a picture from anywhere else.
+pub fn sized(url: &str, width: u32) -> Option<String> {
+    let (path, query) = url.split_once('?').unwrap_or((url, ""));
+    if names_video(path) || !crate::api::proxied(url) {
+        return None;
+    }
+    let asked = ["format", "animated", "width", "height", "keep_aspect_ratio"];
+    let mut sized = format!("{path}?");
+    // An attached file's address is signed.
+    for pair in query.split('&') {
+        if !pair.is_empty() && !asked.contains(&pair.split('=').next().unwrap_or_default()) {
+            sized.push_str(pair);
+            sized.push('&');
+        }
+    }
+    let height = width.saturating_mul(4);
+    Some(format!(
+        "{sized}keep_aspect_ratio=true&height={height}&width={width}&format=webp&animated=true"
+    ))
+}
+
+/// Whether the address at `url` names a video, whose file is its own thumbnail
+/// however large: most favourites' are Discord's proxy of one.
+pub fn names_video(url: &str) -> bool {
+    let path = url.split(['?', '#']).next().unwrap_or_default();
+    path.ends_with(".mp4") || path.ends_with(".webm")
+}
+
 /// A GIF the provider found.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Gif {
@@ -264,6 +295,42 @@ pub fn write_favorites(favorites: &[Favorite]) -> String {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
+
+    #[test]
+    fn knows_a_video_by_its_address() {
+        assert!(names_video(
+            "https://images-ext-1.discordapp.net/external/a/https/media.tenor.com/b/c.mp4"
+        ));
+        assert!(names_video(
+            "https://media.discordapp.net/a/b.webm?ex=1&is=2"
+        ));
+        assert!(!names_video(
+            "https://media.discordapp.net/a/b.gif?name=c.mp4"
+        ));
+        assert!(!names_video("https://static.klipy.com/a.webp"));
+    }
+
+    #[test]
+    fn asks_discords_proxy_for_a_small_moving_webp() {
+        let asked = "keep_aspect_ratio=true&height=960&width=240&format=webp&animated=true";
+        let linked = "https://images-ext-1.discordapp.net/external/a/https/example.com/b.gif";
+        assert_eq!(sized(linked, 240), Some(format!("{linked}?{asked}")));
+        // A signature stays; a size asked for before doesn't.
+        let sent = "https://media.discordapp.net/attachments/1/2/a.gif";
+        assert_eq!(
+            sized(&format!("{sent}?ex=1&is=2&width=900&hm=3&"), 240),
+            Some(format!("{sent}?ex=1&is=2&hm=3&{asked}"))
+        );
+        // Others send their files as they are, and a video would stand still.
+        for other in [
+            "https://static.klipy.com/ii/a.gif",
+            "https://cdn.discordapp.com/attachments/1/2/a.gif",
+            "https://media.discordapp.net.example.com/a.gif",
+            "https://images-ext-1.discordapp.net/external/a/https/media.tenor.com/b/c.mp4",
+        ] {
+            assert_eq!(sized(other, 240), None, "{other}");
+        }
+    }
 
     #[test]
     fn finds_tenors_small_video_of_a_gif() {

@@ -892,6 +892,7 @@ impl Session<'_> {
                 mut users,
                 role,
                 add,
+                done,
             } => {
                 {
                     let mut names = self
@@ -909,6 +910,7 @@ impl Session<'_> {
                     );
                     let _ = self.shared.live.send(Live::Names);
                 }
+                let _ = done.send(());
                 Ok(())
             }
         }

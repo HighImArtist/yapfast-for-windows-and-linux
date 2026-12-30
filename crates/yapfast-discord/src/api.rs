@@ -3166,12 +3166,10 @@ impl Api {
             } else {
                 None
             };
-            let asked = std::time::Instant::now();
             let response = client
                 .execute(request)
                 .await
                 .context("Can't reach Discord.")?;
-            crate::health::answered_in(asked.elapsed());
             let status = response.status();
             if let Some(sent) = sent {
                 self.refusals.answered(status);
@@ -3654,18 +3652,30 @@ fn test_file(url: &str) -> bool {
 /// Whether `url` is on Discord's CDN or its media proxy, which serves
 /// embeds' pictures from `images-ext-1.discordapp.net` and the like.
 fn discord_file(url: &str) -> bool {
-    let Some(host) = url
-        .strip_prefix("https://")
+    let host = host(url);
+    proxy(host) || host == "cdn.discordapp.com"
+}
+
+/// Whether `host` is Discord's media proxy.
+fn proxy(host: &str) -> bool {
+    host == "media.discordapp.net"
+        || host
+            .strip_prefix("images-ext-")
+            .and_then(|host| host.strip_suffix(".discordapp.net"))
+            .is_some_and(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The host of an `https` address, or nothing.
+fn host(url: &str) -> &str {
+    url.strip_prefix("https://")
         .and_then(|rest| rest.split_once('/'))
-        .map(|(host, _)| host)
-    else {
-        return false;
-    };
-    let proxy = host
-        .strip_prefix("images-ext-")
-        .and_then(|host| host.strip_suffix(".discordapp.net"))
-        .is_some_and(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()));
-    proxy || host == "cdn.discordapp.com" || host == "media.discordapp.net"
+        .map_or("", |(host, _)| host)
+}
+
+/// Whether Discord's media proxy serves `url`, at any size and format asked
+/// for, or the test server standing in for it.
+pub(crate) fn proxied(url: &str) -> bool {
+    proxy(host(url)) || (test_file(url) && url.contains("/external/"))
 }
 
 mod plugin_rest;

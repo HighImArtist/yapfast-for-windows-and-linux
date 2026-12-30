@@ -203,7 +203,9 @@ pub struct OpenChannel {
     /// Its messages changed since they last went to disk.
     dirty: bool,
     pub(super) pictures: HashMap<String, Option<Arc<Picture>>>,
-    pub(super) requested: HashSet<String>,
+    /// Those asked for, each with what its download holds on to: once the
+    /// view lets go of it, one still waiting for its turn gives up.
+    pub(super) requested: HashMap<String, Arc<()>>,
     visible: HashSet<u64>,
     /// The originals of replies on screen being looked up, each asked for
     /// once; true for one Discord didn't answer for, which waits for the
@@ -223,6 +225,7 @@ pub struct OpenChannel {
     // it leaves the recent channels cancels it. What the person did, such
     // as sending, finishes on its own.
     tasks: JoinSet<()>,
+    ahead: super::ahead::Ahead,
 }
 
 impl OpenChannel {
@@ -286,7 +289,7 @@ impl OpenChannel {
             synced: false,
             dirty: false,
             pictures: HashMap::new(),
-            requested: HashSet::new(),
+            requested: HashMap::new(),
             visible: HashSet::new(),
             originals: HashMap::new(),
             previews: SharedPreviews::default(),
@@ -294,6 +297,7 @@ impl OpenChannel {
             rendered_with: Rendering::default(),
             topic_sent: None,
             tasks: JoinSet::new(),
+            ahead: Default::default(),
         })
     }
 
@@ -1433,7 +1437,7 @@ impl OpenChannel {
 
     pub fn picture(&mut self, url: String, picture: Option<Arc<Picture>>) {
         // One that finished after the channel closed and gave it up.
-        if !self.requested.contains(&url) {
+        if !self.requested.contains_key(&url) {
             return;
         }
         if let Some(picture) = &picture {
@@ -1473,7 +1477,7 @@ impl OpenChannel {
             .flat_map(|attachment| attachment.preview_url.iter().chain(&attachment.still_url))
             .collect();
         self.pictures.retain(|url, _| urls.contains(url));
-        self.requested.retain(|url| urls.contains(url));
+        self.requested.retain(|url, _| urls.contains(url));
         // Rows with a preview render again, to take theirs or let it go;
         // the rest show the same wherever the view is. Following a busy
         // channel moves the view at each message.
@@ -1926,14 +1930,17 @@ impl OpenChannel {
                 ..Default::default()
             }));
         }
-        for url in wanted {
-            self.fetch_picture(discord, done, url);
+        // The newest first: a channel opens on them.
+        for (url, moves) in wanted.into_iter().rev() {
+            self.fetch_picture(discord, done, url, moves);
         }
+        let near = super::ahead::near(&self.shown.messages, &self.visible);
+        self.ahead.ask(discord, near);
         rows
     }
 
     /// A loaded message as the timeline shows it, with `id` for its row.
-    /// Previews it lacks go in `wanted`.
+    /// Previews it lacks go in `wanted`, each with whether it moves.
     fn render(
         &self,
         discord: &Discord,
@@ -1941,7 +1948,7 @@ impl OpenChannel {
         server: Option<&MarkedServer>,
         message: &Message,
         id: String,
-        wanted: &mut Vec<String>,
+        wanted: &mut Vec<(String, bool)>,
     ) -> ChatMessage {
         let me = snapshot.user_id.as_deref().unwrap_or_default();
         let own = message.author_id == me;
@@ -1977,7 +1984,7 @@ impl OpenChannel {
                         {
                             return Some(Some(picture));
                         }
-                        wanted.push(url.clone());
+                        wanted.push((url.clone(), attachment.animated));
                         None
                     }
                 };
@@ -2283,13 +2290,33 @@ impl OpenChannel {
         })
     }
 
-    fn fetch_picture(&mut self, discord: &Discord, done: &UnboundedSender<Done>, url: String) {
-        if !self.requested.insert(url.clone()) {
+    fn fetch_picture(
+        &mut self,
+        discord: &Discord,
+        done: &UnboundedSender<Done>,
+        url: String,
+        moves: bool,
+    ) {
+        if self.requested.contains_key(&url) {
             return;
         }
+        let asked = Arc::new(());
+        let still_asked = Arc::downgrade(&asked);
+        self.requested.insert(url.clone(), asked);
         let (discord, done) = (discord.clone(), done.clone());
         let room = self.room.clone();
+        let under_way = self.ahead.take(&url);
         self.tasks.spawn(async move {
+            if let Some(download) = under_way {
+                let _ = download.await;
+            }
+            let _turn = match moves {
+                true => super::ahead::turn(&url).await,
+                false => None,
+            };
+            if still_asked.strong_count() == 0 {
+                return;
+            }
             let picture = super::render::preview(&discord, &url).await;
             let _ = done.send(Done::Picture { room, url, picture });
         });

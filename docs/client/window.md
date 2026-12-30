@@ -312,6 +312,10 @@ clipboard worker.
   ends the window so `main` finishes it), View release and Skip this
   version, and as a banner under Settings' sections. A look nobody asked
   for tells of a newer release once in a notification that opens About.
+- What's new (`whats_new.rs`): a dialog with what the running version
+  brought, from the line across the top after an update and from About. Its
+  text is in the program ([packaging](../packaging.md#whats-new)); the list
+  between its title and its buttons scrolls in a low window.
 
 ## Theme
 

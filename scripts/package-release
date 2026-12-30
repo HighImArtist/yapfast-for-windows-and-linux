@@ -71,6 +71,13 @@ def assemble(out, version, platform, built, webrtc):
     return package
 
 
+def says_what_it_brought(version):
+    """The program shows this file's first part as what's new in it."""
+    notes = ROOT / "assets/whats-new.md"
+    if notes.read_text(encoding="utf-8").split("\n", 1)[0] != f"## {version}":
+        raise SystemExit(f"{notes} doesn't start with ## {version}")
+
+
 def clean(info):
     info.uid = info.gid = 0
     info.uname = info.gname = "root"
@@ -84,6 +91,7 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     args = parser.parse_args()
     version, tag = args.version, f"v{args.version}"
+    says_what_it_brought(version)
     out = ROOT / "target/dist" / version
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

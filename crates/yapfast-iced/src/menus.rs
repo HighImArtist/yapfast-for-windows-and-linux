@@ -41,6 +41,10 @@ const MENU_MARGIN: f32 = 8.0;
 /// [`RevealRole`] counts on.
 const ROLE_LIST: &str = "menu-roles";
 const ROLE_ROW_HEIGHT: f32 = 36.0;
+/// The field over the roles that searches them, and its height with the
+/// room under it.
+pub const ROLE_SEARCH: &str = "menu-role-search";
+const ROLE_SEARCH_HEIGHT: f32 = 42.0;
 
 /// A message's menu's width; the composer's is wider.
 pub const WIDTH: f32 = 224.0;
@@ -78,6 +82,10 @@ pub struct Menu {
     /// The row whose submenu shows, and the submenu's row the keys light.
     pub sub: Option<usize>,
     pub sub_lit: Option<usize>,
+    /// Only that submenu shows, without the menu: a profile's Add role.
+    pub alone: bool,
+    /// What the Roles submenu is searched for.
+    pub role_search: String,
     /// Folding down: the row whose list is folding up as another opens or
     /// it's closed, and when the last one began to move.
     pub closing: Option<usize>,
@@ -123,6 +131,8 @@ impl Menu {
             voice: None,
             sub: None,
             sub_lit: None,
+            alone: false,
+            role_search: String::new(),
             closing: None,
             moved: None,
             side: None,
@@ -174,6 +184,27 @@ impl Menu {
         }
     }
 
+    /// Whether its submenus fold down inside it.
+    fn folds(&self, layout: &crate::layout::Layout) -> bool {
+        !self.alone && folds(layout)
+    }
+
+    /// Shows the roles with `search` in their names, all of them without
+    /// one, and lights the first found.
+    fn search_roles(&mut self, search: String) {
+        let words = search.trim().to_lowercase();
+        for row in self.rows.iter_mut().filter(|row| row.opens_roles()) {
+            for role in &mut row.submenu {
+                role.hidden = !role.label.to_lowercase().contains(&words);
+            }
+        }
+        self.role_search = search;
+        self.sub_lit = self
+            .sub
+            .filter(|_| !words.is_empty())
+            .and_then(|sub| step(&self.rows.get(sub)?.submenu, 0, 1));
+    }
+
     /// Opens row `index`'s list under it, folding up the one open, or
     /// folds it up if it's the one open.
     fn toggle(&mut self, index: usize) {
@@ -186,6 +217,7 @@ impl Menu {
             self.sub = Some(index);
         }
         self.moved = Some(now);
+        self.search_roles(String::new());
         self.sub_lit = None;
         self.side = None;
         self.side_lit = None;
@@ -309,7 +341,8 @@ pub enum MenuAct {
     InviteTo,
     App,
     MoveTo,
-    /// One of a server's scheduled events, which only shows.
+    /// One of a server's scheduled events, which only shows, or opens the
+    /// row that copies its id.
     Event,
     /// A message's picture or video, by its place in the row's `key`:
     /// copied, saved, its address copied or opened.
@@ -391,6 +424,8 @@ pub struct MenuRow {
     pub side: Vec<MenuRow>,
     /// The key that chooses it while the menu is open, shown at its end.
     pub shortcut: Option<Shortcut>,
+    /// A role the search over it leaves out.
+    pub hidden: bool,
 }
 
 /// A key that chooses a message menu's row, shown at the row's end as
@@ -426,6 +461,11 @@ impl Shortcut {
 }
 
 impl MenuRow {
+    /// Whether the keys can light it.
+    fn reachable(&self) -> bool {
+        !self.disabled && !self.hidden
+    }
+
     fn opens_roles(&self) -> bool {
         matches!(
             self.act,
@@ -457,6 +497,7 @@ impl MenuRow {
             click: None,
             side: Vec::new(),
             shortcut: None,
+            hidden: false,
         }
     }
 
@@ -527,6 +568,9 @@ pub enum Event {
     /// The open submenu's row under the pointer, or chosen.
     SubLight(usize),
     SubChoose(usize),
+    /// The Roles submenu's search changed, and Enter in it.
+    RoleSearch(String),
+    RoleEnter,
     /// A right click on the open submenu's row: its own choices beside it.
     SideOpen(usize),
     /// The row of those choices under the pointer, or chosen.
@@ -553,11 +597,20 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             }
             Task::none()
         }
+        Event::RoleSearch(search) => {
+            if let Some(menu) = &mut app.win.menu {
+                menu.search_roles(search);
+            }
+            Task::none()
+        }
+        Event::RoleEnter => match app.win.menu.as_ref().and_then(|menu| menu.sub_lit) {
+            Some(lit) => choose_sub(app, lit),
+            None => Task::none(),
+        },
         Event::SubLight(index) => {
-            let folding = folds(&app.layout);
             if let Some(menu) = &mut app.win.menu {
                 menu.sub_lit = Some(index);
-                if folding {
+                if menu.folds(&app.layout) {
                     menu.lit = None;
                 }
             }
@@ -880,6 +933,34 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
     operation::focus(NOBODY)
 }
 
+/// Ticks the open menu's roles as the member holds them now, or is to once
+/// Discord answers: one it refused goes back.
+pub fn menu_roles_sync(app: &mut App) {
+    let core = &app.client.app;
+    let Some(menu) = &mut app.win.menu else {
+        return;
+    };
+    let person = |place: &String| {
+        let room = core.state.rooms.iter().find(|room| room.id == *place);
+        room.map_or_else(|| Some(place.clone()), |room| room.person.clone())
+    };
+    let user = match &menu.voice {
+        Some((_, user)) => Some(user.clone()),
+        None => menu.place.as_ref().and_then(person),
+    };
+    let mut roles = menu.rows.iter_mut().filter(|row| row.opens_roles());
+    let (Some(row), Some(user), Some(place)) = (roles.next(), user, core.state.selected.as_deref())
+    else {
+        return;
+    };
+    let choices = core.role_choices(place, &user);
+    for role in &mut row.submenu {
+        if let Some(choice) = choices.iter().find(|choice| choice.role.id == role.key) {
+            role.check = crate::controls::Check::Box(choice.held);
+        }
+    }
+}
+
 /// The open room's apps' message commands as a menu's Apps row; none
 /// while there are none, or its index hasn't come.
 fn apps_row(app: &App) -> Option<MenuRow> {
@@ -935,11 +1016,10 @@ pub fn menu_apps_sync(app: &mut App) -> Task<Message> {
 /// The pointer came onto a row: it's lit, and its submenu opens, or
 /// another's closes.
 pub fn menu_light(app: &mut App, index: usize) -> Task<Message> {
-    let folding = folds(&app.layout);
     if let Some(menu) = &mut app.win.menu {
         menu.lit = Some(index);
         // Folding down, a list opens on a click, not under the pointer.
-        if folding {
+        if menu.folds(&app.layout) {
             menu.sub_lit = None;
             return Task::none();
         }
@@ -949,9 +1029,12 @@ pub fn menu_light(app: &mut App, index: usize) -> Task<Message> {
             .is_some_and(|row| !row.submenu.is_empty() && !row.disabled);
         if menu.sub != Some(index) {
             menu.sub = opens.then_some(index);
-            menu.sub_lit = None;
+            menu.search_roles(String::new());
             menu.side = None;
             menu.side_lit = None;
+            if opens && menu.rows[index].opens_roles() {
+                return operation::focus(ROLE_SEARCH);
+            }
         }
     }
     Task::none()
@@ -984,8 +1067,12 @@ pub fn choose(app: &mut App, index: usize) -> Task<Message> {
     // Folding down, one with a submenu opens its list under it, or folds
     // it up again.
     if !row.submenu.is_empty() && folds(&app.layout) {
+        let roles = row.opens_roles();
         if let Some(menu) = &mut app.win.menu {
             menu.toggle(index);
+            if roles && menu.sub.is_some() {
+                return operation::focus(ROLE_SEARCH);
+            }
         }
         return Task::none();
     }
@@ -1407,6 +1494,62 @@ pub fn add_link_rows(app: &mut App, link: &str) {
     menu.rows.splice(at..at, rows);
 }
 
+/// A row that copies `id`, as Discord shows with Developer Mode on.
+pub fn copy_id(label: &'static str, id: &str) -> MenuRow {
+    MenuRow::new(MenuAct::CopyTextLink, label, Icon::Id).key(id.to_owned())
+}
+
+/// The menu of a role's chip, `<server>:<role>` or the role alone: its id to
+/// copy with Developer Mode on, then what plugins add; none with neither.
+pub fn open_role_menu(app: &mut App, role: &str) -> Task<Message> {
+    let mut rows = Vec::new();
+    if app.layout.developer_mode {
+        let id = role.rsplit(':').next().unwrap_or(role);
+        rows.push(copy_id(tr("Copy Role ID"), id));
+    }
+    #[cfg(feature = "plugins")]
+    rows.extend(crate::plugins_ui::rows_here(
+        app,
+        yapfast_core::plugins::ui::Target::Role,
+        role,
+    ));
+    let Some(first) = rows.first_mut() else {
+        return Task::none();
+    };
+    first.separated = false;
+    app.win.menu = Some(Menu::new(app.pressed.get(), rows));
+    operation::focus(crate::app::NOBODY)
+}
+
+/// Adds the id of whom or what a mention names to the message's menu just
+/// opened, with Developer Mode on, for the mention in its text the pointer
+/// was on: before Copy Message ID, or last.
+pub fn add_mention_row(app: &mut App, link: &str) {
+    use yapfast_core::mention::{Target, target};
+    if !app.layout.developer_mode {
+        return;
+    }
+    let (label, id) = match target(link) {
+        Some(Target::User(user)) => (tr("Copy User ID"), user),
+        Some(Target::Role(role)) => (tr("Copy Role ID"), role),
+        Some(Target::Channel(room)) => (tr("Copy Channel ID"), room),
+        Some(Target::Everyone) | None => return,
+    };
+    let Some(menu) = &mut app.win.menu else {
+        return;
+    };
+    let mut row = copy_id(label, yapfast_core::application::network_id(&id));
+    row.separated = true;
+    let message = menu
+        .rows
+        .iter()
+        .position(|row| matches!(row.act, MenuAct::CopyId));
+    if let Some(at) = message {
+        menu.rows[at].separated = false;
+    }
+    menu.rows.insert(message.unwrap_or(menu.rows.len()), row);
+}
+
 /// Adds the rows plugins give an emoji to the message's menu just opened, for
 /// the custom emoji in its text the pointer was on (`link` is the emoji's own
 /// link), before Delete and Copy Message ID: what Discord's message menu
@@ -1713,7 +1856,25 @@ pub fn menu_key(app: &mut App, key: &keyboard::Key, named: Option<key::Named>) -
         }
         return Task::none();
     }
-    if folds(&app.layout) {
+    // Letters search the open roles, wherever the keys are.
+    if let keyboard::Key::Character(typed) = key
+        && !app.modifiers.command()
+        && menu.sub.is_some_and(|sub| menu.rows[sub].opens_roles())
+    {
+        let search = format!("{}{typed}", menu.role_search);
+        menu.search_roles(search);
+        return Task::batch([
+            operation::focus(ROLE_SEARCH),
+            operation::move_cursor_to_end(ROLE_SEARCH),
+        ]);
+    }
+    if menu.alone {
+        match named {
+            Some(key::Named::Escape) => return app.escape(),
+            Some(key::Named::ArrowLeft) => return Task::none(),
+            _ => {}
+        }
+    } else if folds(&app.layout) {
         return fold_key(app, named);
     }
     // In a submenu the keys move through its rows.
@@ -1740,18 +1901,21 @@ pub fn menu_key(app: &mut App, key: &keyboard::Key, named: Option<key::Named>) -
                 }
                 _ => {}
             }
-            if menu.sub == Some(sub)
-                && menu.sub_lit != Some(lit)
-                && menu.rows[sub].opens_roles()
-                && let Some(index) = menu.sub_lit
-            {
-                return iced_runtime::task::widget(RevealRole(index));
+            if menu.sub_lit != Some(lit) {
+                return reveal_role(menu);
             }
             return Task::none();
         }
         if named == Some(key::Named::Escape) || named == Some(key::Named::ArrowLeft) {
             menu.sub = None;
             return Task::none();
+        }
+        // From the search over the roles into them.
+        if menu.rows[sub].opens_roles()
+            && matches!(named, Some(key::Named::ArrowDown | key::Named::Tab))
+        {
+            menu.sub_lit = step(rows, 0, 1);
+            return reveal_role(menu);
         }
     }
     let count = menu.rows.len();
@@ -1778,12 +1942,9 @@ pub fn menu_key(app: &mut App, key: &keyboard::Key, named: Option<key::Named>) -
             };
             if !rows[lit].submenu.is_empty() && !rows[lit].disabled {
                 menu.sub = Some(lit);
-                menu.sub_lit = step(&rows[lit].submenu, 0, 1);
-                if rows[lit].opens_roles()
-                    && let Some(index) = menu.sub_lit
-                {
-                    return iced_runtime::task::widget(RevealRole(index));
-                }
+                menu.search_roles(String::new());
+                menu.sub_lit = step(&menu.rows[lit].submenu, 0, 1);
+                return reveal_role(menu);
             } else if named != Some(key::Named::ArrowRight) {
                 return choose(app, lit);
             }
@@ -1812,7 +1973,7 @@ fn fold_key(app: &mut App, named: Option<key::Named>) -> Task<Message> {
         let last = rows.len().saturating_sub(1);
         match named {
             Some(key::Named::ArrowDown | key::Named::Tab) => {
-                match (lit + 1..rows.len()).find(|&at| !rows[at].disabled) {
+                match (lit + 1..rows.len()).find(|&at| rows[at].reachable()) {
                     Some(next) => menu.sub_lit = Some(next),
                     None => {
                         menu.sub_lit = None;
@@ -1820,7 +1981,7 @@ fn fold_key(app: &mut App, named: Option<key::Named>) -> Task<Message> {
                     }
                 }
             }
-            Some(key::Named::ArrowUp) => match (0..lit).rev().find(|&at| !rows[at].disabled) {
+            Some(key::Named::ArrowUp) => match (0..lit).rev().find(|&at| rows[at].reachable()) {
                 Some(before) => menu.sub_lit = Some(before),
                 None => {
                     menu.sub_lit = None;
@@ -1900,6 +2061,16 @@ fn fold_key(app: &mut App, named: Option<key::Named>) -> Task<Message> {
 /// Keeps the keyboard selection in view using the scrollable's current layout.
 struct RevealRole(usize);
 
+/// Lights the submenu's row the keys came to, in view.
+fn reveal_role(menu: &Menu) -> Task<Message> {
+    let shown = menu.sub.zip(menu.sub_lit).and_then(|(sub, lit)| {
+        let row = menu.rows.get(sub).filter(|row| row.opens_roles())?;
+        let above = row.submenu.get(..lit)?;
+        Some(above.iter().filter(|role| !role.hidden).count())
+    });
+    shown.map_or_else(Task::none, |at| iced_runtime::task::widget(RevealRole(at)))
+}
+
 impl Operation<Message> for RevealRole {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation<Message>)) {
         operate(self);
@@ -1957,6 +2128,14 @@ impl<'a> View<'a> {
 
     fn view(self) -> Option<Element<'a, Message>> {
         let menu = self.s;
+        if menu.alone {
+            let panel = opaque(self.submenu_view(menu, menu.sub?));
+            return Some(
+                Place::new(panel, menu.at, MENU_MARGIN)
+                    .anchor(menu.anchor)
+                    .into(),
+            );
+        }
         let theme = self.cx.look.theme;
         let surface = yapfast_core::themes::package::art::ArtSurface::Menu;
         let decorated = self.cx.themes.decorates(&theme.id, surface);
@@ -2214,6 +2393,9 @@ impl<'a> View<'a> {
         let slot = ticks(entries);
         let mut rows = column![].padding(if roles { [0.0, PAD] } else { [PAD, PAD] });
         for (index, entry) in entries.iter().enumerate() {
+            if entry.hidden {
+                continue;
+            }
             if entry.separated && index > 0 {
                 rows = rows.push(crate::controls::menu_separator(theme));
             }
@@ -2238,11 +2420,16 @@ impl<'a> View<'a> {
             });
         }
         let rows: Element<'a, Message> = if roles {
-            scroll_view(rows)
-                .id(ROLE_LIST)
-                .height(Length::Shrink)
-                .style(crate::style::scrollbar(theme))
-                .into()
+            let list: Element<'a, Message> = if entries.iter().all(|entry| entry.hidden) {
+                self.no_roles()
+            } else {
+                scroll_view(rows)
+                    .id(ROLE_LIST)
+                    .height(Length::Shrink)
+                    .style(crate::style::scrollbar(theme))
+                    .into()
+            };
+            column![container(self.role_search()).padding([0.0, PAD]), list].into()
         } else {
             rows.into()
         };
@@ -2289,6 +2476,36 @@ impl<'a> View<'a> {
             column![Space::new().height(above), self.side_panel(menu, side)]
         ]
         .spacing(SUB_GAP)
+        .into()
+    }
+
+    /// The field over the roles that searches them.
+    fn role_search(self) -> Element<'a, Message> {
+        let field = crate::controls::field(
+            self.cx.look.theme,
+            ROLE_SEARCH,
+            tr("Search roles"),
+            &self.s.role_search,
+            false,
+            true,
+        )
+        .size(14)
+        .padding([7, 10])
+        .on_input(|search| Message::Menu(Event::RoleSearch(search)))
+        .on_submit(Message::Menu(Event::RoleEnter));
+        container(field).height(ROLE_SEARCH_HEIGHT).into()
+    }
+
+    /// Said in place of the roles when the search finds none.
+    fn no_roles(self) -> Element<'a, Message> {
+        container(
+            text(tr("No roles found"))
+                .size(14)
+                .color(self.cx.look.theme.muted),
+        )
+        .height(ROLE_ROW_HEIGHT)
+        .padding([0.0, PAD + ROW_PAD])
+        .align_y(iced::Alignment::Center)
         .into()
     }
 
@@ -2340,7 +2557,18 @@ impl<'a> View<'a> {
         let slot = ticks(entries);
         let mut rows = column![];
         let mut full = 0.0;
+        if menu.rows[sub].opens_roles() {
+            rows = rows.push(self.role_search());
+            full += ROLE_SEARCH_HEIGHT;
+            if entries.iter().all(|entry| entry.hidden) {
+                rows = rows.push(self.no_roles());
+                full += ROLE_ROW_HEIGHT;
+            }
+        }
         for (index, entry) in entries.iter().enumerate() {
+            if entry.hidden {
+                continue;
+            }
             if entry.separated && index > 0 {
                 rows = rows.push(crate::controls::menu_separator(theme));
                 full += SEPARATOR;
@@ -2700,5 +2928,5 @@ fn step(rows: &[MenuRow], from: usize, step: usize) -> Option<usize> {
     let count = rows.len();
     (0..count)
         .map(|offset| (from + offset * step) % count)
-        .find(|&index| !rows[index].disabled)
+        .find(|&index| rows[index].reachable())
 }

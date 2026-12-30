@@ -1,12 +1,12 @@
 //! Page Up and Page Down, Shift+Page Up and Escape's last step, as
 //! Discord's binds are: wherever the keys are, a field's too, Page Up and
-//! Down scroll the list opened last by 0.9 of its height (the settings'
-//! page, the inbox's tab, the search's results, the thread beside the
-//! channel, else the channel's messages); Shift+Page Up jumps to the
-//! channel's oldest unread message; and an Escape (or Shift+Page Down,
-//! the same bind) with nothing left to close brings the channel to its
-//! newest messages and marks it and the thread beside it read, or closes
-//! that thread, or the voice channel's chat, as Discord's does.
+//! Down scroll the list opened last by 0.9 of its height (what's new, the
+//! settings' page, the inbox's tab, the search's results, the thread beside
+//! the channel, else the channel's messages); Shift+Page Up jumps to the
+//! channel's oldest unread message; and an Escape (or Shift+Page Down, the
+//! same bind) with nothing left to close brings the channel to its newest
+//! messages and marks it and the thread beside it read, or closes that
+//! thread, or the voice channel's chat, as Discord's does.
 
 use iced::{
     Rectangle, Task, Vector,
@@ -39,7 +39,12 @@ pub fn key(app: &mut App, key: &Key, modifiers: Modifiers) -> Option<Task<Messag
         return None;
     }
     if let Some(layer) = app.layers().find(|layer| layer.takes_keys()) {
-        return (layer == Layer::Settings).then(|| page(crate::settings::PAGE, up, false));
+        let list = match layer {
+            Layer::Settings => crate::settings::PAGE,
+            Layer::WhatsNew => crate::whats_new::LIST,
+            _ => return None,
+        };
+        return Some(page(list, up, false));
     }
     // A voice message's volume open turns by a page.
     if app.playback.voice_volume.is_some() {

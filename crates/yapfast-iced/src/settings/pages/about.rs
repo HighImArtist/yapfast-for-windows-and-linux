@@ -1,7 +1,7 @@
 //! About: the build, its updates and Yapfast's links.
 
 use iced::{
-    Element,
+    Element, Length,
     widget::{column, row, text},
 };
 
@@ -45,7 +45,7 @@ impl<'a> Page<'a> {
         }
         let card = form::card(
             theme,
-            form::beside(
+            column![
                 column![
                     text(build.headline.as_str())
                         .size(20)
@@ -55,17 +55,29 @@ impl<'a> Page<'a> {
                     channel
                 ]
                 .spacing(4),
-                action(
-                    theme,
-                    if settings.copied {
-                        tr("Copied")
-                    } else {
-                        tr("Copy version")
-                    },
-                    Kind::Plain,
-                    Some(crate::app::settings(Event::CopyVersion)),
-                ),
-            ),
+                form::buttons([
+                    action(
+                        theme,
+                        tr("What's new"),
+                        Kind::Plain,
+                        Some(Message::WhatsNew(crate::whats_new::Event::Open)),
+                    )
+                    .into(),
+                    action(
+                        theme,
+                        if settings.copied {
+                            tr("Copied")
+                        } else {
+                            tr("Copy version")
+                        },
+                        Kind::Plain,
+                        Some(crate::app::settings(Event::CopyVersion)),
+                    )
+                    .into(),
+                ]),
+            ]
+            .spacing(12)
+            .width(Length::Fill),
         );
         let look = self.cx.look;
         let updates = self

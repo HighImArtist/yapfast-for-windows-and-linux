@@ -89,7 +89,11 @@ Over the field typed in last (`suggest.rs`), `@` suggests people and roles
 and `#` suggests channels. Typing any part of a name or username works,
 regardless of case. Within each group, matches at the start of a name,
 username or later word come first. For example, `@bo` finds Bob and
-Status Bot before Rainbow. A `:name` word of two letters or more suggests
+Status Bot before Rainbow. Every role that fits is in the list, which scrolls:
+those whose names start with the word come right after the first three people
+whose names do, so a role isn't at the end of a list of people. Symbols and
+emoji around a role's words needn't be typed. Roles one may not mention are
+left out, as Discord's client leaves them out. A `:name` word of two letters or more suggests
 the emoji whose names hold it, a server's own first
 (`yapfast_core::emoji`). Up and Down
 light one, Tab, Enter or a click takes it, Escape closes them until the
@@ -148,10 +152,12 @@ with its search (a press nothing in it takes comes to the frame as
 `picker::kit`; each holds
 its layout while it shows and lets go of it, and of the pictures it made,
 when another shows or the picker closes, and the GIFs' and stickers'
-pictures are asked of the core only for the tiles in sight. Their preview
-loads run four at a time, shared by both tabs. Scrolling past a tile or closing the picker cancels
-its waiting work, including a favourite waiting for a thumbnail encoder.
-Downloads already started may finish, and obsolete results are discarded.
+pictures are asked of the core only for the tiles in sight, those in view
+first. Twelve download at a time, shared by both tabs, and four decode at a
+time; one kept on disk waits for a decode alone, never for a download.
+Scrolling past a tile or closing the picker cancels its waiting work,
+including a favourite waiting for a thumbnail encoder. Downloads already
+started may finish, and obsolete results are discarded.
 The core keeps the custom emoji pictures. As the grid scrolls into other
 rows (`emoji_reach`), those within three screens ahead of the scroll and
 one behind it are asked for with

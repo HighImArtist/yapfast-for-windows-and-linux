@@ -364,7 +364,6 @@ impl Gateway {
             resumes: 0,
         };
         connection.greeted().await?;
-        crate::health::connected();
         reconnects.identify(Instant::now())?;
         let identify = json!({
             "token": token,
@@ -756,7 +755,6 @@ impl Connection {
                         bail!("Discord's gateway stopped answering heartbeats");
                     }
                     self.write(HEARTBEAT, &json!(self.sequence)).await?;
-                    crate::health::beat_sent();
                     self.acked = false;
                     self.next_heartbeat += self.interval;
                 }
@@ -823,10 +821,7 @@ impl Connection {
                 return Ok(Some(Dispatch { event, data }));
             }
             Some(HEARTBEAT) => self.write(HEARTBEAT, &json!(self.sequence)).await?,
-            Some(HEARTBEAT_ACK) => {
-                crate::health::beat_answered();
-                self.acked = true;
-            }
+            Some(HEARTBEAT_ACK) => self.acked = true,
             Some(RECONNECT) => bail!("Discord asked the gateway to reconnect"),
             // `d` says whether the session may resume.
             Some(INVALID_SESSION) if message["d"] == true => {

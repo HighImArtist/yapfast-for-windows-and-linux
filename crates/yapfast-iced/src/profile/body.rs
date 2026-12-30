@@ -325,7 +325,7 @@ pub(super) fn profile_body<'a>(
             .spacing(6),
         );
     }
-    if !profile.roles.is_empty() {
+    if !profile.roles.is_empty() || (!look.grants.is_empty() && !look.view.loading) {
         body = body.push(section_box(
             theme,
             tr("Roles"),
@@ -1512,11 +1512,14 @@ pub(super) fn member_since<'a>(
     line.into()
 }
 
-/// Their roles as chips: the role's colour in a dot, its name.
+/// Their roles as chips: the role's colour in a dot, its name. The dot of
+/// one this account may take away is an x under the pointer, and a button
+/// after them opens the roles it may give.
 fn role_chips<'a>(ctx: crate::ctx::Ctx<'a>, shown: &'a Shown, inks: &Inks) -> Element<'a, Message> {
     let profile = shown.look.profile();
     let ink = inks.ink;
-    let faint = ctx.look.theme.faint;
+    let theme = ctx.look.theme;
+    let faint = theme.faint;
     // The theme's radii (square on Zine), as Slint's `Look.radius`.
     let (dot_radius, chip_radius) = (ctx.look.theme.radius(6.0), ctx.look.theme.radius(8.0));
     let mut chips = row![].spacing(4);
@@ -1545,15 +1548,58 @@ fn role_chips<'a>(ctx: crate::ctx::Ctx<'a>, shown: &'a Shown, inks: &Inks) -> El
             ..Default::default()
         })
         .into();
-        // What plugins add about the role.
-        #[cfg(feature = "plugins")]
-        let chip: Element<'a, Message> = iced::widget::mouse_area(chip)
-            .on_right_press(Message::PluginRows(
-                yapfast_core::plugins::ui::Target::Role,
-                role_subject(ctx, &role.id),
-            ))
-            .into();
-        chips = chips.push(chip);
+        let chip = if shown.look.grants.contains(&role.id) {
+            let take = button(
+                container(ctx.look.glyph(Icon::X, 10, ink))
+                    .center(16)
+                    .style(move |_| rounded(theme.menu, 8.0)),
+            )
+            .padding(0)
+            .on_press(Message::Profile(Event::TakeRole(
+                profile.id.clone(),
+                role.id.clone(),
+            )))
+            .style(|_, _| iced::widget::button::Style::default());
+            let take = tooltip(
+                take,
+                crate::controls::tip(theme, tr("Remove role")),
+                tooltip::Position::Top,
+            );
+            crate::widgets::Hover::new(chip, container(take).padding([4, 4])).into()
+        } else {
+            chip
+        };
+        chips = chips.push(
+            iced::widget::mouse_area(chip)
+                .on_right_press(Message::RoleMenu(role_subject(ctx, &role.id))),
+        );
+    }
+    if !shown.look.grants.is_empty() {
+        let mut face = row![ctx.look.glyph(Icon::Add, 14, ink)].spacing(4);
+        if profile.roles.is_empty() {
+            face = face.push(text(tr("Add role")).size(12).font(SEMIBOLD).color(ink));
+        }
+        let add = button(
+            container(face.align_y(Alignment::Center))
+                .padding([0, 6])
+                .height(24)
+                .align_y(Alignment::Center),
+        )
+        .padding(0)
+        .on_press(Message::Profile(Event::AddRole(profile.id.clone())))
+        .style(move |_, status| {
+            let lit = status != iced::widget::button::Status::Active;
+            iced::widget::button::Style {
+                background: lit.then(|| faded(ink, 0.12).into()),
+                border: crate::style::edge(faded(ink, 0.2), chip_radius),
+                ..Default::default()
+            }
+        });
+        chips = chips.push(tooltip(
+            add,
+            crate::controls::tip(theme, tr("Add role")),
+            tooltip::Position::Top,
+        ));
     }
     chips.wrap().vertical_spacing(4).into()
 }
@@ -1561,7 +1607,6 @@ fn role_chips<'a>(ctx: crate::ctx::Ctx<'a>, shown: &'a Shown, inks: &Inks) -> El
 /// What a role's menu names it by: `<server>:<role>`, the server the
 /// profile is shown in (the open conversation's), so a plugin can read the
 /// server's roles or open its settings; the role's id alone outside one.
-#[cfg(feature = "plugins")]
 fn role_subject(ctx: crate::ctx::Ctx<'_>, role: &str) -> String {
     match ctx
         .state

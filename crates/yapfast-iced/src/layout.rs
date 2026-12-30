@@ -467,6 +467,8 @@ pub struct Prefs {
     pub install_updates: Option<bool>,
     /// The version that last ran here, to say once what an update brought.
     pub last_version: Option<String>,
+    /// The version the last update replaced, for What's new to start from.
+    pub updated_from: Option<String>,
     pub update_nightlies: bool,
     pub skipped_update: Option<String>,
     pub announced_update: Option<String>,

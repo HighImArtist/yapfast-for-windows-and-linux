@@ -327,7 +327,9 @@ fn entry(item: &str) -> String {
         let mut words = credit.split(' ');
         let who = words.next().unwrap_or_default();
         let commit_ok = match (words.next(), words.next(), words.next()) {
-            (None, ..) => true,
+            // Without the commit only an account is a credit: a sentence
+            // can end in "by itself".
+            (None, ..) => who.starts_with('@'),
             (Some("in"), Some(sha), None) => {
                 (7..=40).contains(&sha.len()) && sha.chars().all(|c| c.is_ascii_hexdigit())
             }
@@ -409,8 +411,20 @@ impl Source {
     }
 }
 
-/// Where the running program came from: `exe` is its path, `appimage` the
-/// `APPIMAGE` environment variable and `flatpak` whether `FLATPAK_ID` is set.
+/// The AppImage that `exe` runs from, never one its environment was inherited
+/// from: a terminal packaged that way passes its own on.
+pub(crate) fn appimage(exe: &std::path::Path) -> Option<std::path::PathBuf> {
+    #[cfg(all(feature = "desktop", target_os = "linux"))]
+    return crate::desktop_entry::appimage(exe);
+    #[cfg(not(all(feature = "desktop", target_os = "linux")))]
+    {
+        let _ = exe;
+        None
+    }
+}
+
+/// Where the running program came from: `exe` is its path, `appimage` whether
+/// it runs from an AppImage and `flatpak` whether `FLATPAK_ID` is set.
 /// Paths are matched in lower case with `/` for `\`, so one list serves both
 /// systems.
 pub fn classify(exe: &str, appimage: bool, flatpak: bool) -> Source {
@@ -453,7 +467,7 @@ pub fn source() -> Source {
     let exe = std::env::current_exe().unwrap_or_default();
     let found = classify(
         &exe.to_string_lossy(),
-        std::env::var_os("APPIMAGE").is_some(),
+        appimage(&exe).is_some(),
         std::env::var_os("FLATPAK_ID").is_some(),
     );
     match (found, exe.parent()) {
@@ -555,9 +569,24 @@ mod tests {
             "Go Live on your graphics card.\n\nGo Live\n\u{2022} Streams go out on NVENC.\n\u{2022} The soundboard: hear it"
         );
         assert_eq!(notes_of(""), "");
+        assert_eq!(
+            notes_of("- Yapfast downloads it by itself\n- Sort the list by name\n- A fix by @a"),
+            "\u{2022} Yapfast downloads it by itself\n\u{2022} Sort the list by name\n\u{2022} A fix"
+        );
         let long = format!("- {}\n", "word ".repeat(50)).repeat(40);
         assert!(notes_of(&long).chars().count() <= NOTES_LIMIT);
         assert!(!notes_of(&long).ends_with(' '));
+    }
+
+    /// What's new shows this file's text, so a release needs its part.
+    #[test]
+    fn this_version_says_what_it_brought() {
+        let notes = include_str!("../assets/whats-new.md");
+        assert_eq!(
+            notes.lines().next(),
+            Some(concat!("## ", env!("CARGO_PKG_VERSION"))),
+            "assets/whats-new.md starts with this version"
+        );
     }
 
     #[test]

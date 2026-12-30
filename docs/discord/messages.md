@@ -419,10 +419,18 @@ Yapfast is back, rather than showing an error.
   address, such as an app's `myapp://`, is shown to copy and never opened,
   as no link in a message starts another program (`links::openable`).
 - Animated GIFs, APNGs and animated WebPs play, in messages, as stickers and in
-  the image viewer. The media proxy keeps GIFs as GIFs; other pictures come as
-  WebP, asked for with `animated=true` as Discord's client does, so an animated
-  one, such as vxtwitter's AVIF GIFs, stays animated rather than turning into
-  its first frame. An animation keeps its first frame in memory, and its file
+  the image viewer. The timeline's come from the media proxy as WebP, asked for
+  with `animated=true`, so an animated one, such as vxtwitter's AVIF GIFs, stays
+  animated rather than turning into its first frame. A GIF does too, though
+  Discord's client asks for the GIF in messages: over 36 trending GIFs the WebP
+  took 480 KB at the median to the GIF's 1.1 MB, and 0.5 s to 0.9 s the first
+  time, and decoding a frame 1.9 ms to 1.1 ms. If the proxy refuses the WebP,
+  Yapfast asks for the picture in its own format, as the viewer does for a GIF.
+  Moving pictures download four at a time, the newest first, so a channel full
+  of them doesn't share the line among those out of view; one kept on disk
+  waits for none. Up to four above the view and four below are downloaded to the
+  cache once they have been near it 150 ms, two at a time
+  (`discord_text/ahead.rs`). An animation keeps its first frame in memory, and its file
   in `discord-pictures/`, or in memory when it isn't kept there, as one over 8
   MB isn't. Its frames decode one at a time on the UI thread as they show,
   reading the file, and a second after it last showed, as when its row scrolls
@@ -1093,18 +1101,22 @@ its desktop client does:
   being written, and a search's pick is reported with `POST /gifs/select`
   `{id, q}`. Discord unfurls the URL into a gifv embed, whose picture Yapfast
   plays. Shift and a click puts the URL in the message instead.
-- A favourite's thumbnail is kept in `discord-gifs/`: a video, or a file up to
-  256 KiB, as it came, and any other as a VP9 WebM at the tile's width, which
-  keeps its frames and timing. One whose GIF is no longer
+- A favourite's thumbnail is kept in `discord-gifs/`. One on Discord's media
+  proxy is asked for as Discord's client asks, as an animated WebP
+  (`format=webp&animated=true`), 240px wide, and kept as it comes, up to 3 MiB:
+  205 KB at the median, of GIFs of 1.5 MB. Of the others, a video, or a file
+  up to 256 KiB, is kept as it came. Any other shows from its download at once,
+  and a VP9 WebM at the tile's width, which keeps its frames and timing, is
+  made of it in the background for the next time. One whose GIF is no longer
   favourited goes when Discord's list comes at a start, and past 200 MiB the
   least lately shown go.
-- A start fetches ahead, in the background, four at a time, the favourites
-  missing that need no encoding, up to 150 MiB in all: videos up to 8 MiB,
-  named by their address, and other files up to 256 KiB. Most favourites are
-  Discord's media proxy of a file, so these downloads come from Discord, though
-  outside its API's rate limits. A larger GIF is left for its tile, which
+- A start fetches ahead, in the background, eight at a time, the favourites
+  missing that need no encoding, up to 150 MiB in all: the proxy's WebPs,
+  videos up to 8 MiB, named by their address, and other files up to 256 KiB.
+  Most favourites are Discord's media proxy of a file, so these downloads come
+  from Discord, though outside its API's rate limits. A larger GIF is left for its tile, which
   downloads and encodes it when it first shows: encoding every favourite at a
-  start would take hundreds of MiB. One too large or gone gets a `.skip` file,
+  start would take hundreds of MiB. One too large or gone gets a `.left` file,
   so later starts don't ask for it. A host answering 429 ends the fetching until
   the next start, and the log counts what it came to.
 - The first GIF of each of the home's trending terms is kept in

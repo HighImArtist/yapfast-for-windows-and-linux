@@ -52,12 +52,17 @@ copying them.
   editor](people.md#editing-ones-server-profile).
 - Roles needs Manage Roles in the server, whatever the channel's overwrites
   say. Its submenu lists the roles this account can give or take, highest
-  first, ticked where they hold it, and scrolls when it's taller than the
-  window, as Discord's does. A role at or above this account's highest,
+  first, ticked where they hold it, under a search field, and scrolls when
+  it's taller than the window, as Discord's does. A role at or above this account's highest,
   or one an integration manages, shows only while they hold it, greyed, as in
   Discord's. Ticking one is `PUT` or `DELETE
   /guilds/{id}/members/{user}/roles/{role}`; the box changes at once and the
-  menu stays open. Once Discord takes it, the member's known roles change,
+  menu stays open. If Discord refuses, the box goes back and a notice says
+  why. A role waits for its answer before it changes again. The same list
+  opens from the "+" after the roles on the person's card and full profile,
+  "Add role" while they have none, and the dot of a role there becomes an x
+  under the pointer that takes it away; both only for roles this account may
+  give or take. Once Discord takes it, the member's known roles change,
   and the member list with them, without waiting for GUILD_MEMBER_UPDATE,
   as Discord's client does.
 - Time out needs Moderate Members and outranking them, and isn't offered for

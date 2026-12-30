@@ -1136,6 +1136,7 @@ pub fn menu_rows(
                 submenu: Vec::new(),
                 side: Vec::new(),
                 shortcut: None,
+                hidden: false,
                 click: None,
             });
         }

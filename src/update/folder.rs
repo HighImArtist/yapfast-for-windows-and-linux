@@ -315,6 +315,8 @@ pub fn keep(folder: &Path) {
     }
     let _ = fs::remove_file(folder.join(STAGE).join(NOTE));
     let _ = fs::remove_dir_all(folder.join(STAGE));
+    // Only versions above this one are offered from now on.
+    let _ = fs::remove_file(folder.join(REFUSED));
 }
 
 /// Whether a swap waits for the new version to be kept.
@@ -327,16 +329,34 @@ pub fn refused(folder: &Path, tag: &str) -> bool {
     fs::read_to_string(folder.join(REFUSED)).is_ok_and(|text| text.lines().any(|line| line == tag))
 }
 
+/// Takes back a version whose first start was cut short with nobody watching,
+/// by a crash or by the computer going off. It gets one more try.
+fn cut_short(folder: &Path) -> io::Result<()> {
+    let Some(note) = noted(folder) else {
+        return Ok(());
+    };
+    let once = format!("once {}", note.tag);
+    if refused(folder, &once) {
+        return refuse(folder);
+    }
+    remember(folder, &once)?;
+    restore(folder)
+}
+
+fn remember(folder: &Path, line: &str) -> io::Result<()> {
+    fs::File::options()
+        .create(true)
+        .append(true)
+        .open(folder.join(REFUSED))?
+        .write_all(format!("{line}\n").as_bytes())
+}
+
 /// Takes back a version that didn't start, and remembers not to try it again.
 pub fn refuse(folder: &Path) -> io::Result<()> {
     if let Some(note) = noted(folder)
         && !refused(folder, &note.tag)
     {
-        let mut file = fs::File::options()
-            .create(true)
-            .append(true)
-            .open(folder.join(REFUSED))?;
-        file.write_all(format!("{}\n", note.tag).as_bytes())?;
+        remember(folder, &note.tag)?;
     }
     restore(folder)
 }
@@ -390,7 +410,7 @@ pub fn begin(folder: &Path) -> io::Result<bool> {
     };
     match note_.state.as_str() {
         "swapping" => restore(folder).map(|()| true),
-        "trying" => refuse(folder).map(|()| true),
+        "trying" => cut_short(folder).map(|()| true),
         _ => note(folder, "trying", &note_.tag, &note_.files).map(|()| false),
     }
 }
@@ -493,18 +513,31 @@ mod tests {
     }
 
     #[test]
-    fn a_version_is_tried_once_and_then_refused() {
+    fn a_version_cut_short_twice_is_refused() {
+        let (_root, folder, new) = installed();
+        for refused_after in [false, true] {
+            release(&new, "2", &["yapfast", "helper", "docs/new notes"]);
+            apply(&folder, &new, Path::new("yapfast"), "v2").unwrap();
+            // Its first start, which never gets as far as `keep`.
+            assert!(!begin(&folder).unwrap());
+            assert!(unproven(&folder));
+            assert!(!refused(&folder, "v2"));
+            // The start after that.
+            assert!(begin(&folder).unwrap());
+            assert_eq!(read(&folder, "yapfast").unwrap(), "1 yapfast");
+            assert_eq!(refused(&folder, "v2"), refused_after);
+            assert!(!unproven(&folder));
+        }
+    }
+
+    #[test]
+    fn a_version_seen_to_fail_is_refused_at_once_and_forgotten_after_a_later_one() {
         let (_root, folder, new) = installed();
         apply(&folder, &new, Path::new("yapfast"), "v2").unwrap();
-        // Its first start, which never gets as far as `keep`.
-        assert!(!begin(&folder).unwrap());
-        assert!(unproven(&folder));
-        assert!(!refused(&folder, "v2"));
-        // The start after that.
-        assert!(begin(&folder).unwrap());
-        assert_eq!(read(&folder, "yapfast").unwrap(), "1 yapfast");
+        refuse(&folder).unwrap();
         assert!(refused(&folder, "v2"));
-        assert!(!unproven(&folder));
+        keep(&folder);
+        assert!(!refused(&folder, "v2"));
     }
 
     #[test]

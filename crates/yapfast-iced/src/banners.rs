@@ -114,11 +114,10 @@ fn update_banner<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
     ))
 }
 
-/// Once after an update: which version this is, and where what's new is.
+/// Once after an update: which version this is, and what it brought.
 fn updated_banner<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
     let version = ctx.updated_to?;
     let theme = ctx.look.theme;
-    let seen = |open| Some(Message::Updates(crate::updates::Event::Seen(open)));
     Some(strip(
         ctx,
         None,
@@ -128,12 +127,22 @@ fn updated_banner<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> 
             .width(Length::Fill)
             .into(),
         [
-            action(theme, tr("What's new"), Kind::Plain, seen(true))
-                .small()
-                .into(),
-            action(theme, tr("Dismiss"), Kind::Ghost, seen(false))
-                .small()
-                .into(),
+            action(
+                theme,
+                tr("What's new"),
+                Kind::Plain,
+                Some(Message::WhatsNew(crate::whats_new::Event::Open)),
+            )
+            .small()
+            .into(),
+            action(
+                theme,
+                tr("Dismiss"),
+                Kind::Ghost,
+                Some(Message::Updates(crate::updates::Event::Seen)),
+            )
+            .small()
+            .into(),
         ],
     ))
 }

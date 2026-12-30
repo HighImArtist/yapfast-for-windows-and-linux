@@ -7,7 +7,7 @@
 
 use iced::{
     Alignment, Element, Length, Padding, Task,
-    widget::{Space, button, column, container, row, text},
+    widget::{Space, button, column, container, operation, row, scrollable::AbsoluteOffset, text},
 };
 use std::sync::Arc;
 
@@ -37,6 +37,12 @@ const ROW: f32 = 36.0;
 const HEADING: f32 = 24.0;
 /// A suggested emoji's picture, in its slot.
 const EMOJI: u32 = 20;
+/// The most of the mentions' list in view, its last row cut to show that it
+/// goes on.
+const MENTIONS_SHOWN: f32 = 2.0 * HEADING + 9.5 * ROW;
+/// The scrollable of the commands' or the mentions' list, which the arrows
+/// move to keep the lit row in view.
+pub const LIST: &str = "suggestions";
 
 /// What the suggestions are for, and which is lit.
 #[derive(Default)]
@@ -64,8 +70,9 @@ pub struct Suggest {
     mentions_for: Option<MentionsFrom>,
     /// The suggestion lit.
     index: usize,
-    /// How far the app commands' list is scrolled, for the rows to build.
-    pub command_offset: f32,
+    /// How far the commands' or the mentions' list is scrolled, for the
+    /// rows to build.
+    pub offset: f32,
 }
 
 /// What the core's mention suggestions come from: the word, the room,
@@ -138,7 +145,7 @@ impl Suggest {
         self.emoji_word = None;
         self.emoji.clear();
         self.emoji_pictures.clear();
-        self.command_offset = 0.0;
+        self.offset = 0.0;
         if client.state().mention_query.is_some() {
             client.dispatch(Action::MentionQuery(None));
         }
@@ -237,6 +244,7 @@ pub fn caret_moved(app: &mut App, which: Writing, text: &str, caret: usize) {
     let query = found.map(|(_, sigil, query)| (sigil, query.to_owned()));
     if app.client.state().mention_query != query {
         app.composer.suggest.index = 0;
+        app.composer.suggest.offset = 0.0;
         app.client.dispatch(Action::MentionQuery(query));
     }
     mentions_sync(app);
@@ -244,7 +252,7 @@ pub fn caret_moved(app: &mut App, which: Writing, text: &str, caret: usize) {
     // and opens again at its top.
     let state = app.client.state();
     if state.slash_query().is_none() && state.command_draft().is_none() {
-        app.composer.suggest.command_offset = 0.0;
+        app.composer.suggest.offset = 0.0;
     }
 }
 
@@ -276,7 +284,7 @@ pub fn mentions_sync(app: &mut App) {
 pub fn dismiss_suggestions(app: &mut App) -> bool {
     match shown_suggestions(app.ctx()) {
         Some(Shown::Commands(..)) => {
-            app.composer.suggest.command_offset = 0.0;
+            app.composer.suggest.offset = 0.0;
             crate::commands::close_command(app, false)
         }
         Some(Shown::Mentions(_) | Shown::Finding) => {
@@ -308,7 +316,7 @@ pub fn choose_suggestion(app: &mut App, which: Writing) -> Task<Message> {
             }
             let lit = app.composer.suggest.lit(rows.len());
             app.composer.suggest.set_index(0);
-            let top = crate::commands::list_to_top(app);
+            let top = to_top(app);
             app.client.dispatch(Action::PickCommand(lit));
             return Task::batch([app.sync(), top]);
         }
@@ -505,22 +513,7 @@ pub fn suggestions_view<'a>(
                 ctx.composer.suggest.lit(rows.len()),
             );
         }
-        Shown::Mentions(found) => {
-            let lit = ctx.composer.suggest.lit(found.len());
-            for (index, candidate) in found.iter().enumerate() {
-                if index == 0 || found[index - 1].group != candidate.group {
-                    list = list.push(heading(
-                        theme,
-                        match (candidate.group, candidate.channel) {
-                            (false, _) => tr("MEMBERS").to_owned(),
-                            (true, false) => tr("ROLES").to_owned(),
-                            (true, true) => tr("CHANNELS").to_owned(),
-                        },
-                    ));
-                }
-                list = list.push(mention_row(ctx, index, candidate, index == lit));
-            }
-        }
+        Shown::Mentions(found) => list = list.push(mention_list(ctx, found)),
         Shown::Finding => {
             list = list.push(heading(theme, tr("MEMBERS").to_owned())).push(
                 container(text(tr("Searching…")).size(14).color(theme.secondary))
@@ -625,6 +618,122 @@ fn shown_suggestions<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Shown<'a>> {
         return Some(Shown::Finding);
     }
     (suggest.emoji_word.is_some() && !suggest.emoji.is_empty()).then_some(Shown::Emoji)
+}
+
+/// Whether a heading is over the row at `index`: the first of its kind.
+fn headed(found: &[mention::Candidate], index: usize) -> bool {
+    index == 0 || found[index - 1].group != found[index].group
+}
+
+/// Where each suggested mention's row starts, and where the last one ends.
+fn mention_tops(found: &[mention::Candidate]) -> (Vec<f32>, f32) {
+    let mut end = 0.0;
+    let tops = (0..found.len())
+        .map(|index| {
+            let top = end + if headed(found, index) { HEADING } else { 0.0 };
+            end = top + ROW;
+            top
+        })
+        .collect();
+    (tops, end)
+}
+
+/// The mentions suggested, the rows near those in view built: a server has
+/// up to 250 roles. Each word's list starts at its top.
+fn mention_list<'a>(
+    ctx: crate::ctx::Ctx<'a>,
+    found: &'a [mention::Candidate],
+) -> Element<'a, Message> {
+    use std::hash::{Hash, Hasher};
+    let theme = ctx.look.theme;
+    let suggest = &ctx.composer.suggest;
+    let lit = suggest.lit(found.len());
+    let (tops, total) = mention_tops(found);
+    let view = total.min(MENTIONS_SHOWN);
+    let near = suggest.offset.min(total - view) - view..suggest.offset + 2.0 * view;
+    let mut rows = crate::widgets::Rows::new(total);
+    for (index, (candidate, &top)) in found.iter().zip(&tops).enumerate() {
+        if !near.contains(&top) {
+            continue;
+        }
+        let key = 2 * index as u64;
+        if headed(found, index) {
+            let kind = match (candidate.group, candidate.channel) {
+                (false, _) => tr("MEMBERS"),
+                (true, false) => tr("ROLES"),
+                (true, true) => tr("CHANNELS"),
+            };
+            rows.push(key, top - HEADING, HEADING, heading(theme, kind.to_owned()));
+        }
+        let row = mention_row(ctx, index, candidate, index == lit);
+        rows.push(key + 1, top, ROW, row);
+    }
+    let list = crate::widgets::scroll_view(rows)
+        .id(LIST)
+        .height(view)
+        .on_scroll(|viewport| {
+            Message::Write(Event::SuggestionsScrolled(viewport.absolute_offset().y))
+        })
+        .style(crate::style::scrollbar(theme));
+    let mut word = std::hash::DefaultHasher::new();
+    ctx.state.mention_query.hash(&mut word);
+    iced::widget::keyed_column([(word.finish(), list.into())]).into()
+}
+
+/// The arrows moved the light to `lit` in the mentions' list: its row is
+/// kept in view, with the heading over it.
+pub fn keep_lit_mention_in_view(app: &mut App, lit: usize) -> Task<Message> {
+    let Some(Shown::Mentions(found)) = shown_suggestions(app.ctx()) else {
+        return Task::none();
+    };
+    let (tops, total) = mention_tops(found);
+    let Some(&top) = tops.get(lit) else {
+        return Task::none();
+    };
+    let over = if headed(found, lit) { HEADING } else { 0.0 };
+    keep_in_view(
+        app,
+        (top - over, top + ROW),
+        total.min(MENTIONS_SHOWN),
+        total,
+    )
+}
+
+/// Scrolls a list `total` high, `view` of it shown, as little as shows what
+/// is between `top` and `bottom` in it.
+pub fn keep_in_view(
+    app: &mut App,
+    (top, bottom): (f32, f32),
+    view: f32,
+    total: f32,
+) -> Task<Message> {
+    let offset = app.composer.suggest.offset.min(total - view).max(0.0);
+    let next = if top < offset {
+        top
+    } else if bottom > offset + view {
+        bottom - view
+    } else {
+        return Task::none();
+    };
+    scroll_to(app, next)
+}
+
+/// The list back at its top, as a command picked gives it over to the
+/// values of its options: its rows are built from the top again, and
+/// the list itself, still scrolled, is put there with them.
+fn to_top(app: &mut App) -> Task<Message> {
+    scroll_to(app, 0.0)
+}
+
+fn scroll_to(app: &mut App, offset: f32) -> Task<Message> {
+    app.composer.suggest.offset = offset;
+    operation::scroll_to(
+        LIST,
+        AbsoluteOffset {
+            x: None,
+            y: Some(offset),
+        },
+    )
 }
 
 fn mention_row<'a>(

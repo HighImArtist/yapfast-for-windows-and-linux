@@ -993,7 +993,11 @@ fn notice<'a>(cx: Ctx<'a>, words: &'a str) -> Element<'a, Message> {
 }
 
 /// Words in the link colour that do something when clicked.
-fn link<'a>(cx: Ctx<'a>, words: impl Into<String>, message: Message) -> Element<'a, Message> {
+pub(crate) fn link<'a>(
+    cx: Ctx<'a>,
+    words: impl Into<String>,
+    message: Message,
+) -> Element<'a, Message> {
     let ink = cx.look.theme.link;
     iced::widget::button(text(words.into()).size(14).color(ink))
         .padding(0)

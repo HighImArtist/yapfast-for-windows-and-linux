@@ -227,6 +227,27 @@ impl App {
                 self.profiles.card = None;
                 self.open_settings(crate::settings::Section::Games)
             }
+            Event::AddRole(user) => {
+                let at = self.pressed.get();
+                let at = iced::Point::new(at.x + 8.0, at.y);
+                crate::person_menu::open_roles(self, &user, at)
+            }
+            Event::TakeRole(user, role) => {
+                let core = &self.client.app;
+                let place = core
+                    .member_place(&user)
+                    .map(str::to_owned)
+                    .or_else(|| core.state.selected.clone());
+                if let Some(place) = place {
+                    self.client
+                        .dispatch(yapfast_core::application::Action::ChangeMember {
+                            place,
+                            user,
+                            change: yapfast_core::chat::MemberChange::Role { role, add: false },
+                        });
+                }
+                self.sync()
+            }
             // Its card over the profile, which goes there.
             Event::Server(server) => self.info_event(crate::info_cards::Event::Server(server)),
             Event::Editor(event) => self.editor_event(event),

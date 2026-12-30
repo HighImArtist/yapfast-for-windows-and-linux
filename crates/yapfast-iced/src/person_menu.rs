@@ -198,6 +198,25 @@ pub fn open_person_menu(
     Task::batch([operation::focus(NOBODY), app.sync()])
 }
 
+/// Opens the roles this account may give `user` or take away at `at`, by
+/// themselves: a profile's Add role.
+pub fn open_roles(app: &mut App, user: &str, at: Point) -> Task<Message> {
+    let choice = MenuChoice::Roles;
+    let mut row = MenuRow::plain(MenuAct::Person(choice), tr("Roles"));
+    submenu(&app.client.app, &mut row, choice, Some(user), None, None);
+    if row.submenu.iter().all(|role| role.disabled) {
+        return Task::none();
+    }
+    app.win.menu = Some(Menu {
+        place: Some(user.to_owned()),
+        location: PROFILE_OVERFLOW,
+        alone: true,
+        sub: Some(0),
+        ..Menu::new(at, vec![row])
+    });
+    Task::batch([app.sync(), operation::focus(crate::menus::ROLE_SEARCH)])
+}
+
 /// The voice checkboxes in someone's menu, including this account's local
 /// preferences and the server's mute and deafen state.
 fn voice_ticks<'a>(app: &App, user: &'a str) -> impl Fn(MenuChoice) -> Option<bool> + use<'a> {

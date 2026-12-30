@@ -121,6 +121,9 @@ repository, so `pacman -Syu` doesn't update it.
 ## Stable releases
 
 A stable release is built on the maintainer's own machines, not on GitHub.
+Write what it brought at the top of `assets/whats-new.md` first
+([What's new](#whats-new)): the program shows that text, so it has to be in
+before the build.
 After `scripts/set-version VERSION` and the release's commit, from that commit:
 
 - On x86_64 Linux with Nix: `scripts/build-appimage` and
@@ -230,14 +233,23 @@ stable.
 
 ### What's new
 
-The text comes from the release's own description on GitHub, which the release
-workflow writes: for a stable release a summary and a "What's new" list, for a
-nightly the commits since the previous nightly. `update::notes_of` makes plain
-lines of it: it leaves out the Install section, the folded "Other changes", the
-link to the full comparison and the footer, and it takes the `feat(scope):`
-before a commit line and the `by @name in <sha>` after it off. Only the newest
-stable release and the newest nightly keep their text in memory. The release's
-page has the rest.
+What the running version brought is in the program: `assets/whats-new.md` has a
+part for each version, the newest first, as `## VERSION`, `###` groups and `- `
+points. `whats_new.rs` shows them as plain words, without a connection, from the
+line that follows an update and from About. After an update that skipped
+versions their parts follow, down to the version that ran before
+(`updated_from` in `layout.json`). `scripts/package-release` and a test refuse
+a version whose part isn't the first. The release's page on GitHub starts with
+the same text, under `## What's new`.
+
+What a release that isn't installed yet brings comes from its description on
+GitHub: for a stable release that text, for a nightly the commits since the
+previous nightly. `update::notes_of` makes plain lines of it: it leaves out the
+Install section, the folded "Other changes", the link to the full comparison
+and the footer, and it takes the `feat(scope):` before a commit line and the
+`by @name in <sha>` after it off; a sentence that ends in "by itself" stays
+whole. Only the newest stable release and the newest nightly keep their text in
+memory. The release's page has the rest.
 
 ### Updating itself
 
@@ -251,7 +263,8 @@ line across the top then offers the restart; quitting puts it in place too.
 The swap renames every listed file aside and the new one in, the program last,
 and notes it first, so that one cut off halfway is undone at the next start.
 The new version is kept once its window has run for a few seconds. One that
-ends badly before that is taken back out, and its tag is not tried again.
+ends badly before that is taken back out, and its tag is not tried again. When
+nobody saw why it stopped, as after a power cut, it gets one more try.
 Files the release didn't bring are never touched.
 
 `scripts/package-release` makes the Windows ZIP and the Linux archive, their

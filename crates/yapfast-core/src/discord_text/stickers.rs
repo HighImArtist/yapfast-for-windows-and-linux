@@ -64,13 +64,7 @@ pub(super) fn command(
         }
         DiscordCommand::StickerPicture { url, mut cancelled } => {
             tokio::spawn(async move {
-                // Both tabs share four slots, even across a tab switch.
-                let Some(_slot) =
-                    super::gifs::turn(&super::gifs::PICTURE_TURNS, &mut cancelled).await
-                else {
-                    return;
-                };
-                let picture = sticker_picture(&discord, &url, &cancelled).await;
+                let picture = sticker_picture(&discord, &url, &mut cancelled).await;
                 if *cancelled.borrow() {
                     return;
                 }
@@ -136,33 +130,17 @@ fn collection(collection: yapfast_discord::stickers::Collection) -> StickerColle
 async fn sticker_picture(
     discord: &Discord,
     url: &str,
-    cancelled: &tokio::sync::watch::Receiver<bool>,
+    cancelled: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Option<Picture> {
-    let data = match discord.download(url, MAX_STICKER_BYTES).await {
-        Ok(data) => data,
-        Err(error) => {
-            tracing::debug!(failure = ?yapfast_discord::api::request_failure(&error), "could not download a sticker");
-            return None;
-        }
-    };
-    if *cancelled.borrow() {
-        return None;
-    }
     let lottie = yapfast_discord::ready::lottie_sticker(url);
     let size = yapfast_discord::stickers::TILE_SIZE;
-    let cancelled = cancelled.clone();
-    tokio::task::spawn_blocking(move || {
-        if *cancelled.borrow() {
-            return None;
-        }
+    super::gifs::fetched(discord, url, MAX_STICKER_BYTES, cancelled, move |data| {
         // Only a Lottie sticker's address reaches ThorVG's parser.
         if lottie {
-            crate::chat::decode_lottie(&data, size, size)
+            crate::chat::decode_lottie(data, size, size)
         } else {
-            crate::chat::decode_picture(&data, size, size)
+            crate::chat::decode_picture(data, size, size)
         }
     })
     .await
-    .ok()
-    .flatten()
 }

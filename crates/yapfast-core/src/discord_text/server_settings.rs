@@ -378,7 +378,7 @@ pub(super) fn command(
                         Err(_) if call.optional => answers.push(serde_json::Value::Null),
                         Err(error) => {
                             tracing::warn!(
-                                error = format!("{error:#}"),
+                                failure = ?yapfast_discord::api::request_failure(&error),
                                 method = call.method,
                                 "a settings request failed"
                             );

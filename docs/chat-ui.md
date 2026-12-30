@@ -255,8 +255,9 @@ errors make it taller than the minimum window. SSO and OAuth are still pending.
   pointer on a section of the emoji or sticker rail names it at the foot. A
   favourite's small thumbnail is kept on disk for as long as the GIF is
   favourited, up to 200 MiB. A start fetches ahead the ones that cost little,
-  videos and small files; a larger GIF's is made when its tile first shows. Each of the home's trending terms shows one GIF, and those are fetched
-  ahead into a cache of their own, so the home paints at once. Its left
+  videos and small files; another GIF's is made once its tile has shown it. Each
+  of the home's trending terms shows one GIF, and those are fetched ahead into a
+  cache of their own, so the home paints at once. Its left
   edge drags it wider, as Discord's does: the right edge and the height stay,
   and the edge stops 8px past the server list. The GIFs and the Emoji share
   that window and its width: the GIFs' grid fits another column for every
@@ -745,7 +746,7 @@ The window follows Discord's arrangement:
   or Cancel friend request, then Copy ID. In a Discord server's channel it's
   their menu as a member, as Discord's: Mention, Call, a note ("Only visible
   to you" under Add note) and nickname,
-  their roles in a submenu of checkboxes, and Time out, Kick and Ban last, in
+  their roles in a searched submenu of checkboxes, and Time out, Kick and Ban last, in
   red, as this account's permissions and its rank against theirs allow, then
   Copy ID; see [Discord](discord/servers.md#a-server-members-menu). One's own
   has Edit server profile, which opens Settings' Profiles on one's profile
@@ -767,7 +768,11 @@ The window follows Discord's arrangement:
   Developer Mode on, as in Discord, where the setting shows the same "Copy …
   ID" items. It's off unless turned on, and kept in `layout.json` on this
   device: Discord syncs it with its appearance settings, which Yapfast
-  doesn't read.
+  doesn't read. A right click on a role's chip has Copy Role ID, above what
+  plugins add; so has a role's More menu in Server Settings, which a right
+  click on its row opens too. A right click on a mention in a message adds
+  Copy User ID, Copy Role ID or Copy Channel ID above Copy Message ID, and an
+  event in a server's Events menu opens Copy Event ID.
 - A voice stage with participant tiles, a green border while someone speaks,
   and round mute, deafen and leave controls.
 

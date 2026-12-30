@@ -217,8 +217,8 @@ fn is_name_char(c: char) -> bool {
 }
 
 /// Names longer than this, in characters, aren't looked up while typing: the
-/// most Discord allows one.
-const MAX_QUERY: usize = 32;
+/// most Discord allows a role's.
+const MAX_QUERY: usize = 100;
 
 /// The `@` or `#` word ending at `cursor`, a byte offset into `text`: where its
 /// sigil is, which one, and what follows it. Past a space it is still one
@@ -229,19 +229,18 @@ pub fn query(
     goes_on: impl Fn(&str) -> bool,
 ) -> Option<(usize, char, &str)> {
     let before = text.get(..cursor)?;
-    let at = before.rfind(['@', '#'])?;
-    let sigil = if before[at..].starts_with('#') {
-        '#'
-    } else {
-        '@'
-    };
+    // One inside a word is part of a name, as in `@C#`.
+    let (at, sigil) = before
+        .rmatch_indices(['@', '#'])
+        .find(|(at, _)| {
+            before[..*at]
+                .chars()
+                .next_back()
+                .is_none_or(|previous| previous.is_whitespace() || "([{\"'".contains(previous))
+        })
+        .map(|(at, sigil)| (at, if sigil == "#" { '#' } else { '@' }))?;
     let query = &before[at + 1..];
-    let starts_word = before[..at]
-        .chars()
-        .next_back()
-        .is_none_or(|previous| previous.is_whitespace() || "([{\"'".contains(previous));
-    (starts_word
-        && query.chars().count() <= MAX_QUERY
+    (query.chars().count() <= MAX_QUERY
         && (!query.contains(char::is_whitespace)
             || (sigil == '@' && !query.contains('\n') && goes_on(query))))
     .then_some((at, sigil, query))
@@ -256,9 +255,13 @@ enum Rank {
     WithinUsername,
 }
 
+/// How well `query`, in lower case, fits a candidate. Role and channel names
+/// often open with an emoji or a symbol, or have one between their words,
+/// which nobody types.
 fn rank(candidate: &Candidate, query: &str) -> Option<Rank> {
     let name = candidate.name.to_lowercase();
-    if name.starts_with(query) {
+    let symbol = |c: char| candidate.group && !c.is_alphanumeric();
+    if name.starts_with(query) || name.trim_start_matches(symbol).starts_with(query) {
         return Some(Rank::Name);
     }
     let username_at = candidate
@@ -270,7 +273,7 @@ fn rank(candidate: &Candidate, query: &str) -> Option<Rank> {
     }
     if name.contains(query) {
         if name
-            .split_whitespace()
+            .split(|c: char| c.is_whitespace() || symbol(c))
             .skip(1)
             .any(|word| word.starts_with(query))
         {
@@ -279,6 +282,11 @@ fn rank(candidate: &Candidate, query: &str) -> Option<Rank> {
         return Some(Rank::WithinName);
     }
     username_at.map(|_| Rank::WithinUsername)
+}
+
+/// Whether a candidate's name starts with `query`.
+pub(crate) fn opens(candidate: &Candidate, query: &str) -> bool {
+    rank(candidate, &query.to_lowercase()) == Some(Rank::Name)
 }
 
 /// Whether somebody's name or username has `words` in it.
@@ -682,6 +690,8 @@ mod tests {
         assert_eq!(query("see #gen", 8, |_| false), Some((4, '#', "gen")));
         assert_eq!(query("#", 1, |_| false), Some((0, '#', "")));
         assert_eq!(query("C#", 2, |_| false), None, "not after a letter");
+        assert_eq!(query("hi @c#", 6, |_| false), Some((3, '@', "c#")));
+        assert_eq!(query("hi @a@b", 7, |_| false), Some((3, '@', "a@b")));
         assert_eq!(query("# Title", 7, |_| false), None, "a heading's space ends it");
     }
 

@@ -1025,7 +1025,7 @@ pub fn parse(value: &Value) -> Option<Message> {
                     })
                     .flatten(),
                 preview_url: (image || video)
-                    .then(|| scaled_url(attachment, PREVIEW_WIDTH, PREVIEW_HEIGHT, image))
+                    .then(|| preview_url(attachment, PREVIEW_WIDTH, PREVIEW_HEIGHT, image))
                     .flatten(),
                 view_url: image
                     .then(|| scaled_url(attachment, VIEW_WIDTH, VIEW_HEIGHT, true))
@@ -1326,12 +1326,6 @@ pub const PREVIEW_HEIGHT: u64 = 400;
 pub const VIEW_WIDTH: u64 = 1920;
 pub const VIEW_HEIGHT: u64 = 1200;
 
-/// Asks Discord's media proxy for the image fitted into `max_width` by
-/// `max_height` and never enlarged, as the official client does, so a phone
-/// photo doesn't download in full. It comes as WebP, but a GIF stays a GIF,
-/// so it moves. With `animated`, as Discord's client asks, an animated
-/// picture, such as an AVIF, comes as an animated WebP rather than its first
-/// frame; a video's poster asks without, for its first frame alone.
 /// Alt text Discord gave a picture or file, when it has any.
 pub(crate) fn alt_text(description: &Value) -> Option<String> {
     description
@@ -1341,12 +1335,66 @@ pub(crate) fn alt_text(description: &Value) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// Asks Discord's media proxy for the image fitted into `max_width` by
+/// `max_height` and never enlarged, as the official client does, so a phone
+/// photo doesn't download in full. It comes as WebP, but a GIF stays a GIF,
+/// so it moves. With `animated`, as Discord's client asks, an animated
+/// picture, such as an AVIF, comes as an animated WebP rather than its first
+/// frame; a video's poster asks without, for its first frame alone.
 pub(crate) fn scaled_url(
     attachment: &Value,
     max_width: u64,
     max_height: u64,
     animated: bool,
 ) -> Option<String> {
+    let gif = is_gif(attachment);
+    fitted_url(
+        attachment,
+        max_width,
+        max_height,
+        format(!gif, animated && !gif),
+    )
+}
+
+/// [`scaled_url`] for the timeline, where a GIF that moves comes as WebP too:
+/// under half the bytes, so it shows sooner. The viewer shows the GIF itself.
+pub(crate) fn preview_url(
+    attachment: &Value,
+    max_width: u64,
+    max_height: u64,
+    animated: bool,
+) -> Option<String> {
+    let webp = animated || !is_gif(attachment);
+    fitted_url(attachment, max_width, max_height, format(webp, animated))
+}
+
+/// The timeline's address of a picture without the WebP [`preview_url`] asks
+/// for, when it asked for one that moves: the file in its own format.
+pub fn unconverted(preview_url: &str) -> Option<String> {
+    preview_url
+        .contains(MOVING_WEBP)
+        .then(|| preview_url.replacen(MOVING_WEBP, "", 1))
+}
+
+const MOVING_WEBP: &str = "animated=true&format=webp&";
+
+fn format(webp: bool, animated: bool) -> &'static str {
+    match (webp, animated) {
+        (false, _) => "",
+        (true, true) => MOVING_WEBP,
+        (true, false) => "format=webp&",
+    }
+}
+
+fn is_gif(attachment: &Value) -> bool {
+    attachment["content_type"].as_str() == Some("image/gif")
+        || attachment["proxy_url"]
+            .as_str()
+            .and_then(|url| url.split('?').next())
+            .is_some_and(|path| path.ends_with(".gif"))
+}
+
+fn fitted_url(attachment: &Value, max_width: u64, max_height: u64, format: &str) -> Option<String> {
     let url = attachment["proxy_url"].as_str()?;
     let (width, height) = (
         attachment["width"].as_u64()?,
@@ -1364,16 +1412,6 @@ pub(crate) fn scaled_url(
     );
     let fit = |side: u64| ((side as f64 * scale).round() as u64).max(1);
     let separator = if url.contains('?') { '&' } else { '?' };
-    let gif = attachment["content_type"].as_str() == Some("image/gif")
-        || url
-            .split('?')
-            .next()
-            .is_some_and(|path| path.ends_with(".gif"));
-    let format = match (gif, animated) {
-        (true, _) => "",
-        (false, true) => "animated=true&format=webp&",
-        (false, false) => "format=webp&",
-    };
     Some(format!(
         "{url}{separator}{format}width={}&height={}",
         fit(width),
@@ -3144,6 +3182,25 @@ mod tests {
         .unwrap();
         let audio: Vec<_> = message.attachments.iter().map(|a| a.audio).collect();
         assert_eq!(audio, [true, true, true, false, false]);
+    }
+
+    #[test]
+    fn a_gif_comes_smaller_in_the_timeline_and_as_it_is_in_the_viewer() {
+        let gif = json!({"content_type": "image/gif", "width": 1100, "height": 500,
+            "proxy_url": "https://media/wave.gif?ex=1"});
+        let preview = preview_url(&gif, PREVIEW_WIDTH, PREVIEW_HEIGHT, true).unwrap();
+        assert_eq!(
+            preview,
+            "https://media/wave.gif?ex=1&animated=true&format=webp&width=550&height=250"
+        );
+        // Asked for when the proxy won't make the WebP.
+        let itself = "https://media/wave.gif?ex=1&width=550&height=250";
+        assert_eq!(unconverted(&preview).as_deref(), Some(itself));
+        assert_eq!(unconverted(itself), None, "asked for once");
+        assert_eq!(
+            scaled_url(&gif, VIEW_WIDTH, VIEW_HEIGHT, true).as_deref(),
+            Some("https://media/wave.gif?ex=1&width=1100&height=500")
+        );
     }
 
     #[test]

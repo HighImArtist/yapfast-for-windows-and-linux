@@ -21,7 +21,6 @@ Discord's app offers for free, which adds to that risk.
 | Screen share frame rate | Up to 120 fps | Up to 60 fps, the higher settings with Nitro |
 | Screen share size | Up to 1440p or the screen's own | The higher sizes with Nitro |
 | Voice panel | Drag it anywhere, lock it | Fixed |
-| Connection readout | Always in the title bar | Behind a click in a call |
 | Memory | Far less (no browser engine) | Several hundred MB |
 
 Discord's app has what this one doesn't: official support and no risk to your

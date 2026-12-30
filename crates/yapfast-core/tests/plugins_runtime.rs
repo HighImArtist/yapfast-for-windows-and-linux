@@ -108,11 +108,11 @@ fn a_message_reaches_an_installed_plugin_and_disabling_it_ends_the_helper() {
     state.shutdown();
 }
 
-/// A plugin that traps in `yf_activate` is **faulted**, not suspended: it stays
-/// on and the runtime tries it again on its next trigger, and both halves of the
-/// page say why — the row carries the runtime's own sentence and the line it
-/// logged is the same sentence. Calling this "suspended" was wrong and told a
-/// person their plugin was off when it was still on.
+/// A plugin that traps in `yf_activate` is started again up to three times. It
+/// comes to rest **faulted**, still on for its next trigger, or **suspended**,
+/// when the helper had counted three before the last start reached it. Either
+/// way both halves of the page say why: the row carries the runtime's own
+/// sentence and the line it logged is the same sentence.
 #[test]
 fn a_plugin_that_traps_says_why_in_its_status_and_its_log() {
     let _environment = helper();
@@ -130,33 +130,31 @@ fn a_plugin_that_traps_says_why_in_its_status_and_its_log() {
     state.observe(envelope("hello"));
 
     let started = Instant::now();
-    let faulted = || {
-        state
-            .page()
-            .installed
-            .first()
-            .is_some_and(|plugin| matches!(plugin.status, page::Status::Faulted(_)))
+    let explained = |plugin: &page::Installed| {
+        let status = plugin.status.text();
+        let why = match &plugin.status {
+            page::Status::Faulted(_) => status.strip_prefix("Faulted: "),
+            page::Status::Suspended(_) => status.strip_prefix("Suspended: "),
+            _ => None,
+        };
+        why.is_some_and(|why| {
+            !why.is_empty()
+                && plugin.log.last().is_some_and(|line| {
+                    line.error
+                        && line.text.trim_start_matches("yapfast: ").trim_end() == why.trim_end()
+                })
+        })
     };
-    while started.elapsed() < END && !faulted() {
+    while started.elapsed() < END && !state.page().installed.first().is_some_and(explained) {
         std::thread::sleep(Duration::from_millis(50));
     }
     let view = state.page();
     let plugin = view.installed.first().expect("it is listed");
-    let status = plugin.status.text();
     assert!(
-        matches!(plugin.status, page::Status::Faulted(_)),
-        "it faults, and stays on to try again: {status}"
-    );
-    assert!(
-        status.starts_with("Faulted: ") && status.len() > "Faulted: ".len(),
-        "the status says what happened: {status}"
-    );
-    let logged = plugin.log.last().expect("the reason is in its log");
-    assert!(logged.error, "as an error: {logged:?}");
-    assert!(
-        status.contains(logged.text.trim_start_matches("yapfast: ")),
-        "the row and the log agree: {status} / {:?}",
-        logged.text
+        explained(plugin),
+        "the row and the log say the same: {} / {:?}",
+        plugin.status.text(),
+        plugin.log.last()
     );
     state.shutdown();
 }

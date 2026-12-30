@@ -241,7 +241,7 @@ pub fn target_for(
 /// [`target_for`] for the running program.
 pub fn target(release: &Release) -> Result<Target, String> {
     let program = std::env::current_exe().map_err(|error| error.to_string())?;
-    let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
+    let appimage = super::appimage(&program);
     let mut source = super::source();
     // An install the person put in a folder of their choosing is still the
     // installer's, which its uninstaller beside the program shows.
@@ -380,6 +380,10 @@ async fn fetch_small(client: &reqwest::Client, url: &str, limit: u64) -> Result<
     String::from_utf8(bytes).map_err(|_| tr("The release's sums aren't text.").to_owned())
 }
 
+/// The most a download may take: several times a release, and far less than a
+/// disk. What's in it is only known once its hash matched.
+const LARGEST: u64 = 1 << 30;
+
 /// Downloads `url` to `to` a chunk at a time, hashing as it goes; returns the
 /// SHA-256 as lower-case hex.
 async fn download(
@@ -405,11 +409,15 @@ async fn download(
     }
     let mut file = std::fs::File::create(to).map_err(|error| error.to_string())?;
     let mut hasher = Sha256::new();
+    let mut room = LARGEST;
     while let Some(chunk) = response
         .chunk()
         .await
         .map_err(|error| error.without_url().to_string())?
     {
+        room = room
+            .checked_sub(chunk.len() as u64)
+            .ok_or_else(|| tr("The download is too large.").to_owned())?;
         hasher.update(&chunk);
         file.write_all(&chunk).map_err(|error| error.to_string())?;
         progress

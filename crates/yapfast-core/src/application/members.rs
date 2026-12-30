@@ -38,6 +38,16 @@ pub struct RoleChoice {
     pub grantable: bool,
 }
 
+/// A role this account asked Discord to give someone, or with `add` false to
+/// take away.
+#[cfg(feature = "discord")]
+pub(super) struct RoleChange {
+    server: String,
+    user: String,
+    role: String,
+    add: bool,
+}
+
 /// The change a member's dialog makes, with its choice and what was written.
 pub(super) fn change(ask: PersonAsk, choice: usize, text: String) -> MemberChange {
     let pick = |times: &[u32]| times[choice.min(times.len() - 1)];
@@ -459,16 +469,29 @@ impl Application {
     }
 
     /// The server's roles for a member's roles submenu, highest first: each
-    /// ticked when they hold it, greyed when this account may not give or
-    /// take it. Built when the menu opens.
+    /// ticked when they hold it, or are to once Discord answers, and greyed
+    /// when this account may not give or take it.
     pub fn role_choices(&self, place: &str, user: &str) -> Vec<RoleChoice> {
         #[cfg(feature = "discord")]
         {
             let held = self.member_roles(place, user);
+            let server = self
+                .discord_place(place)
+                .map(|(server, _, _)| discord::server_id(&server.id));
+            let asked = |role: &str| {
+                self.role_changes
+                    .iter()
+                    .find(|change| {
+                        Some(&change.server) == server.as_ref()
+                            && change.user == user
+                            && change.role == role
+                    })
+                    .map(|change| change.add)
+            };
             self.server_roles(place)
                 .into_iter()
                 .map(|role| RoleChoice {
-                    held: held.contains(&role.id),
+                    held: asked(&role.id).unwrap_or_else(|| held.contains(&role.id)),
                     grantable: self.may_grant(place, &role.id),
                     role,
                 })
@@ -599,7 +622,7 @@ impl Application {
     /// deafens, moves or disconnects them in voice, when this account may;
     /// Discord's GUILD_MEMBER_UPDATE or VOICE_STATE_UPDATE shows it.
     pub(super) fn change_member(
-        &self,
+        &mut self,
         place: String,
         user: String,
         change: MemberChange,
@@ -640,6 +663,21 @@ impl Application {
                 .filter(|_| allowed && self.state.discord_online)
                 .map(|(server, _, _)| discord::server_id(&server.id));
             if let Some(server) = server {
+                if let MemberChange::Role { role, add } = &change {
+                    // One change at a time, as the answers may cross.
+                    let asked = |asked: &RoleChange| {
+                        asked.server == server && asked.user == user && asked.role == *role
+                    };
+                    if self.role_changes.iter().any(asked) {
+                        return vec![];
+                    }
+                    self.role_changes.push(RoleChange {
+                        server: server.clone(),
+                        user: user.clone(),
+                        role: role.clone(),
+                        add: *add,
+                    });
+                }
                 return vec![Effect::Backend(Command::Discord(DiscordCommand::Member {
                     server,
                     user,
@@ -650,11 +688,54 @@ impl Application {
         let _ = (place, user, change);
         vec![]
     }
+
+    /// Discord answered a role's change: the profiles on screen of `user`
+    /// show the roles they have now, or a notice says why it refused.
+    pub(super) fn role_changed(
+        &mut self,
+        server: &str,
+        user: &str,
+        role: &str,
+        result: Result<(), String>,
+    ) {
+        #[cfg(feature = "discord")]
+        {
+            self.role_changes.retain(|change| {
+                change.server != server || change.user != user || change.role != role
+            });
+            if let Err(why) = result {
+                self.state.notice = Some(why);
+                return;
+            }
+            // A profile's roles are those of the server open under it.
+            let open = self.state.selected.as_deref();
+            let Some((known, _, _)) = open
+                .and_then(|room| self.discord_place(room))
+                .filter(|(open, _, _)| discord::server_id(&open.id) == server)
+            else {
+                return;
+            };
+            let roles: Vec<ProfileRole> = known
+                .named_roles_with_ids(&self.member_roles(server, user))
+                .into_iter()
+                .map(|(id, name, color)| ProfileRole { id, name, color })
+                .collect();
+            for view in [&mut self.state.profile, &mut self.state.panel_profile]
+                .into_iter()
+                .filter_map(Option::as_mut)
+                .filter(|view| view.profile.id == user && view.profile.roles != roles)
+            {
+                Arc::make_mut(view).profile.roles.clone_from(&roles);
+            }
+        }
+        #[cfg(not(feature = "discord"))]
+        let _ = (server, user, role, result);
+    }
 }
 
 #[cfg(all(feature = "discord", any(test, feature = "test-fixtures")))]
 mod fixture;
 #[cfg(all(feature = "discord", any(test, feature = "test-fixtures")))]
-pub use fixture::{member_server, with_clubs, with_vanity};
+pub use fixture::{member_server, member_server_owned, with_clubs, with_vanity};
 #[cfg(all(test, feature = "discord"))]
 mod tests;

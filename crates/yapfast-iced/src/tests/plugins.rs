@@ -1529,6 +1529,7 @@ fn the_replaced_parts_rows_and_the_last_two_sizes_apply() {
         submenu: Vec::new(),
         side: Vec::new(),
         shortcut: None,
+        hidden: false,
         click: None,
     };
     let mut rows = vec![

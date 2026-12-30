@@ -306,7 +306,7 @@ fn closed_channels_keep_metadata_without_pinning_previews() {
     }
     for id in total - 50..total {
         let url = format!("preview/{id}");
-        open.requested.insert(url.clone());
+        open.requested.insert(url.clone(), Default::default());
         open.picture(url, None);
     }
     open.shelve();
@@ -381,7 +381,8 @@ fn changes_render_again_only_the_messages_they_change() {
     open.live(&Live::Created(message("11", None)));
     assert_eq!(kept(&open), [3, 5, 9], "an edit, and a new message");
     show(&mut open);
-    open.requested.insert("preview/9".into());
+    open.requested
+        .insert("preview/9".into(), Default::default());
     open.picture("preview/9".into(), None);
     assert_eq!(kept(&open), [3, 5, 7], "its preview arrived");
     open.live(&Live::Names);
@@ -1934,7 +1935,7 @@ fn changing_the_view_drops_old_previews_and_ignores_late_downloads() {
     );
     assert!(open.visible(vec!["d:1".into()]));
     assert!(!open.visible(vec!["d:1".into()]));
-    open.requested.insert("preview".into());
+    open.requested.insert("preview".into(), Default::default());
     let picture = Arc::new(Picture {
         width: 1,
         height: 1,

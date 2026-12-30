@@ -236,7 +236,8 @@ fn discords_sounds_download_for_every_sound_and_go_again() {
     let plays = |app: &App, sound| {
         let file = app.layout.voice.custom_file(sound)?;
         let folder = folder.path().join("custom-sounds");
-        Some(file.strip_prefix(folder).unwrap().to_str()?.to_owned())
+        let file = file.strip_prefix(folder).unwrap().to_str()?;
+        Some(file.replace(std::path::MAIN_SEPARATOR, "/"))
     };
     for sound in Sound::ALL {
         let file = format!("discord/{}.pcm", SoundSlot::of_sound(sound).name());

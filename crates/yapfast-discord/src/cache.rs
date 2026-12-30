@@ -432,14 +432,20 @@ pub fn skip_gif_ahead(url: &str) {
     if let Some(file) = gif_file(url) {
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create(true).truncate(true);
-        let _ = open_in_folder(&options, &file.with_extension("skip"));
+        let _ = open_in_folder(&options, &file.with_extension(LEFT));
     }
 }
 
 /// Whether [`skip_gif_ahead`] remembers the favourite GIF at `url`.
 pub fn gif_ahead_skipped(url: &str) -> bool {
-    gif_file(url).is_some_and(|file| file.with_extension("skip").is_file())
+    gif_file(url).is_some_and(|file| file.with_extension(LEFT).is_file())
 }
+
+/// What [`skip_gif_ahead`]'s marks end in.
+const LEFT: &str = "left";
+/// What they ended in before Discord's proxy was asked for a smaller file: a
+/// start asks for those again.
+const LEFT_BEFORE: &str = "skip";
 
 /// How many more bytes a start may fetch ahead into `discord-gifs/`.
 pub fn gif_room() -> u64 {
@@ -510,7 +516,8 @@ fn retain_gifs_in(directory: &Path, urls: &[String]) {
     let keep: std::collections::HashSet<PathBuf> =
         urls.iter().map(|url| directory.join(hash(url))).collect();
     for_each_file(directory, |file| {
-        if !keep.contains(&file.with_extension("")) && !is_gif_download(file) {
+        let let_go = !keep.contains(&file.with_extension("")) && !is_gif_download(file);
+        if let_go || file.extension().is_some_and(|mark| mark == LEFT_BEFORE) {
             let _ = std::fs::remove_file(file);
         }
     });
@@ -1612,19 +1619,22 @@ mod tests {
         std::fs::write(kept(two), [4, 5, 6]).unwrap();
         let downloading = kept(one).with_extension("7.download");
         std::fs::write(&downloading, [7]).unwrap();
-        std::fs::write(kept(one).with_extension("skip"), []).unwrap();
-        std::fs::write(kept(two).with_extension("skip"), []).unwrap();
+        std::fs::write(kept(one).with_extension(LEFT), []).unwrap();
+        std::fs::write(kept(two).with_extension(LEFT), []).unwrap();
+        let before = kept(one).with_extension(LEFT_BEFORE);
+        std::fs::write(&before, []).unwrap();
         // One nobody favourites any more goes; a download in progress doesn't.
         retain_gifs_in(&directory, &[one.to_owned()]);
         assert!(kept(one).is_file(), "a favourite's thumbnail stays");
         assert!(!kept(two).exists(), "an unfavourited one goes");
         assert!(downloading.is_file(), "a download stays");
+        assert!(!before.exists(), "an earlier version's note goes");
         assert!(
-            kept(one).with_extension("skip").is_file(),
+            kept(one).with_extension(LEFT).is_file(),
             "a favourite's note stays"
         );
         assert!(
-            !kept(two).with_extension("skip").exists(),
+            !kept(two).with_extension(LEFT).exists(),
             "an unfavourited one's goes"
         );
         std::fs::remove_dir_all(&directory).ok();

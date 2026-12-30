@@ -107,8 +107,8 @@ fn schedule(
 /// would otherwise get half the bytes. Discord's estimate still caps it.
 pub fn max_bitrate(height: u32, fps: u32) -> u32 {
     let at_60 = match height {
-        ..=720 => 3_500_000,
-        ..=1080 => 9_000_000,
+        0..=720 => 3_500_000,
+        721..=1080 => 9_000_000,
         // 1440p and up has near twice the picture of 1080p to carry.
         _ => 14_000_000,
     };

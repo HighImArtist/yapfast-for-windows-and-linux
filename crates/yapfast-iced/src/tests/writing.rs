@@ -9,10 +9,10 @@ use iced::{
 use iced_test::Simulator;
 use yapfast_core::application::Compose;
 
-use super::{interact, preview, right_click, shows};
+use super::{interact, present, preview, right_click, shows};
 use crate::{
     app::Message,
-    composer::{COMPOSER, EDIT},
+    composer::{COMPOSER, EDIT, Event, Writing},
     picker::{Tab, Target, kit::FIELD},
 };
 
@@ -719,12 +719,12 @@ fn the_command_list_scrolls_past_its_eight_rows() {
     let scrolled: Vec<f32> = ui
         .into_messages()
         .filter_map(|message| match message {
-            Message::Write(crate::composer::Event::CommandsScrolled(down)) => Some(down),
+            Message::Write(crate::composer::Event::SuggestionsScrolled(down)) => Some(down),
             _ => None,
         })
         .collect();
     assert_eq!(scrolled.last(), Some(&440.0), "{scrolled:?}");
-    let _ = app.update(Message::Write(crate::composer::Event::CommandsScrolled(
+    let _ = app.update(Message::Write(crate::composer::Event::SuggestionsScrolled(
         440.0,
     )));
     // The rows down there are built, and a click on one picks it.
@@ -1023,4 +1023,40 @@ fn the_typing_line_has_its_own_strip_over_the_composer_and_never_covers_a_messag
         (note.center_y() - words.center_y()).abs() < 1.0 && note.y + note.height <= field.y,
         "on the line's strip: {note:?} {words:?}"
     );
+}
+
+#[test]
+fn the_arrows_scroll_through_every_role_suggested() {
+    let (mut app, _folder) = preview();
+    let roles = 60;
+    super::change(&mut app, |state| {
+        state.mention_groups = (0..roles)
+            .map(|n| yapfast_core::chat::MentionGroup {
+                name: format!("Squad {n:02}"),
+                mention: format!("<@&{n}>"),
+                color: None,
+                channel: false,
+                voice: false,
+            })
+            .collect();
+    });
+    interact(&mut app, |ui| {
+        ui.click(Id::new(COMPOSER)).expect("the composer");
+        ui.typewrite("@squad");
+    });
+    assert!(shows(&app, "Squad 00") && !shows(&app, "Squad 59"));
+    interact(&mut app, |ui| {
+        ui.click(Id::new(COMPOSER)).expect("the composer");
+        for _ in 1..roles {
+            let _ = ui.tap_key(keyboard::Key::Named(key::Named::ArrowDown));
+        }
+    });
+    let last = crate::suggest::suggestion_count(&app) - 1;
+    assert_eq!(app.composer.suggest.lit(last + 1), last);
+    assert!(app.composer.suggest.offset > 0.0, "the list follows");
+    // The rows built are those there, which the list scrolls to.
+    assert!(present(&app, "Squad 59") && !present(&app, "Squad 00"));
+    let choose = Event::Field(Writing::Draft, crate::field::Event::Choose);
+    let _ = app.update(Message::Write(choose));
+    assert!(app.client.state().draft().starts_with("@Squad 59"));
 }

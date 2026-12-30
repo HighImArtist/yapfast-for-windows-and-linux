@@ -11,7 +11,7 @@
 
 use iced::{
     Alignment, Element, Length, Padding, Task,
-    widget::{button, column, container, operation, row, scrollable::AbsoluteOffset, text},
+    widget::{button, column, container, row, text},
 };
 use yapfast_core::application::{Action, CommandRow};
 
@@ -28,9 +28,6 @@ use yapfast_core::i18n::{self, tr};
 /// A row of the list, and how many show at once.
 const ROW: f32 = 44.0;
 const SHOWN: usize = 8;
-/// The list's scrollable, which the arrows move to keep the lit row in
-/// view.
-const LIST: &str = "command-list";
 /// A pill's height.
 const PILL: f32 = 26.0;
 
@@ -137,7 +134,7 @@ pub fn command_list_view<'a>(
     let total = rows.len() as f32 * ROW;
     let view = view_height(rows.len());
     let scroll = crate::sync::Scroll {
-        offset: ctx.composer.suggest.command_offset.min(total - view),
+        offset: ctx.composer.suggest.offset.min(total - view),
         height: view,
     };
     let (first, last) = scroll.range(rows.len(), ROW, 0.0);
@@ -152,10 +149,10 @@ pub fn command_list_view<'a>(
     }
     list.push(
         crate::widgets::scroll_view(built)
-            .id(LIST)
+            .id(crate::suggest::LIST)
             .height(view)
             .on_scroll(|viewport| {
-                Message::Write(Event::CommandsScrolled(viewport.absolute_offset().y))
+                Message::Write(Event::SuggestionsScrolled(viewport.absolute_offset().y))
             })
             .style(crate::style::scrollbar(theme)),
     )
@@ -166,46 +163,14 @@ fn view_height(count: usize) -> f32 {
     count.min(SHOWN) as f32 * ROW
 }
 
-/// The arrows moved the light to `lit` of `count`: the list scrolls as
-/// little as keeps it in view.
+/// The arrows moved the light to `lit` of `count`: its row is kept in view.
 pub fn keep_lit_in_view(app: &mut App, lit: usize, count: usize) -> Task<Message> {
-    let view = view_height(count);
-    let total = count as f32 * ROW;
-    let offset = app
-        .composer
-        .suggest
-        .command_offset
-        .min(total - view)
-        .max(0.0);
     let top = lit as f32 * ROW;
-    let next = if top < offset {
-        top
-    } else if top + ROW > offset + view {
-        top + ROW - view
-    } else {
-        return Task::none();
-    };
-    app.composer.suggest.command_offset = next;
-    operation::scroll_to(
-        LIST,
-        AbsoluteOffset {
-            x: None,
-            y: Some(next),
-        },
-    )
-}
-
-/// The list back at its top, as a command picked gives it over to the
-/// values of its options: its rows are built from the top again, and
-/// the list itself, still scrolled, is put there with them.
-pub fn list_to_top(app: &mut App) -> Task<Message> {
-    app.composer.suggest.command_offset = 0.0;
-    operation::scroll_to(
-        LIST,
-        AbsoluteOffset {
-            x: None,
-            y: Some(0.0),
-        },
+    crate::suggest::keep_in_view(
+        app,
+        (top, top + ROW),
+        view_height(count),
+        count as f32 * ROW,
     )
 }
 

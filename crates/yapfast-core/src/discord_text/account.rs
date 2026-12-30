@@ -2307,6 +2307,16 @@ fn change_person(
                 DiscordCommand::Member { change, .. } if from_dialog(&change) => {
                     Event::PersonSaved(Err(why.into()))
                 }
+                DiscordCommand::Member {
+                    server,
+                    user,
+                    change: MemberChange::Role { role, .. },
+                } => Event::RoleChanged {
+                    server,
+                    user,
+                    role,
+                    result: Err(why.into()),
+                },
                 _ => Event::Error(why.into()),
             });
             return;
@@ -2353,16 +2363,27 @@ fn change_person(
                             .await,
                         "change the nickname",
                     ),
-                    MemberChange::Role { role, add } => (
-                        discord
-                            .stepping_up(|| discord.member_role(guild, &user, &role, add))
-                            .await,
-                        if add {
+                    MemberChange::Role { role, add } => {
+                        let what = if add {
                             "give the role"
                         } else {
                             "take the role away"
-                        },
-                    ),
+                        };
+                        let result = discord
+                            .stepping_up(|| discord.member_role(guild, &user, &role, add))
+                            .await
+                            .map_err(|error| {
+                                tracing::warn!(failure = ?yapfast_discord::api::request_failure(&error), "could not {what}");
+                                format!("Could not {what}: {error}")
+                            });
+                        let _ = events.send(Event::RoleChanged {
+                            server,
+                            user,
+                            role,
+                            result,
+                        });
+                        return;
+                    }
                     MemberChange::Timeout { until_ms, reason } => (
                         discord
                             .stepping_up(|| discord.time_out(guild, &user, until_ms, &reason))
