@@ -112,6 +112,10 @@ const LOW_DELAY_FROM: i32 = 48_000;
 /// While a speaker's audio is dropped for one reason, it's logged again
 /// after this many more packets: 10 s.
 const STILL_DROPPING: u32 = 500;
+/// How long audio waits for the gateway to say whose it is, and how many
+/// packets at most, whoever they are from: a second of one person's.
+const EARLY_FOR: Duration = Duration::from_millis(400);
+const MOST_EARLY: usize = 50;
 /// The most SSRCs whose audio is dropped that a call keeps count of.
 const MAX_DROPPED: usize = 64;
 /// Recovery attempts before a call ends.
@@ -577,6 +581,8 @@ struct Media {
     /// gone, and whether the microphone was last sent end-to-end encrypted,
     /// as logged.
     dropped: HashMap<u32, (&'static str, u32)>,
+    /// Audio whose SSRC nobody was named for yet, oldest first.
+    early: VecDeque<Early>,
     encrypting: Option<bool>,
     /// This account's camera, while it films, and everyone else's.
     filming: Option<call_video::Sending>,
@@ -591,6 +597,15 @@ struct Media {
     diagnostics: Diagnostics,
     /// Who the voice server says is connected, for Yapfast to list.
     connected: Arc<Connected>,
+}
+
+/// An audio packet that came before the gateway said whose it is.
+struct Early {
+    ssrc: u32,
+    sequence: u16,
+    timestamp: u32,
+    payload: Vec<u8>,
+    arrived: std::time::Instant,
 }
 
 /// What a call's audio did over [`DIAGNOSE_EVERY`], for one line in the
@@ -780,6 +795,7 @@ impl Media {
             users: HashMap::new(),
             priority: HashSet::new(),
             dropped: HashMap::new(),
+            early: VecDeque::new(),
             encrypting: None,
             filming: None,
             camera_stopped: false,
@@ -798,6 +814,7 @@ impl Media {
         self.users.clear();
         self.priority.clear();
         self.dropped.clear();
+        self.early.clear();
         self.encrypting = None;
         self.camera_stopped = false;
         self.speaking = 0;
@@ -930,6 +947,7 @@ impl Media {
                                 self.stats.ping(round_trip);
                             }
                             self.learn(op, &data);
+                            self.hear_early(&mut connection.dave);
                             if self.watching.learn(op, &data) {
                                 self.watching.ask(connection).await?;
                             }
@@ -1272,6 +1290,7 @@ impl Media {
         // DAVE keys each sender's frames by who they are, which only the
         // voice gateway tells.
         let Some(&user) = self.users.get(&packet.ssrc) else {
+            self.keep_early(&packet);
             self.report_drop(
                 packet.ssrc,
                 "whose SSRC it is is unknown",
@@ -1280,19 +1299,68 @@ impl Media {
             );
             return Ok(());
         };
+        self.speaks(&mut connection.dave, user, &packet);
+        Ok(())
+    }
+
+    /// Keeps audio whose SSRC is unknown for a moment: the gateway mostly
+    /// names who it is just after they start to speak, and dropping it would
+    /// cost their first words.
+    fn keep_early(&mut self, packet: &rtp::Packet<'_>) {
+        if self.early.len() >= MOST_EARLY {
+            self.early.pop_front();
+        }
+        self.early.push_back(Early {
+            ssrc: packet.ssrc,
+            sequence: packet.sequence,
+            timestamp: packet.timestamp,
+            payload: packet.payload.to_vec(),
+            arrived: std::time::Instant::now(),
+        });
+    }
+
+    /// Hears the audio that came before the gateway said whose it is, now
+    /// that it did.
+    fn hear_early(&mut self, dave: &mut Dave) {
+        if self.early.is_empty() {
+            return;
+        }
+        for early in std::mem::take(&mut self.early) {
+            if early.arrived.elapsed() >= EARLY_FOR {
+                continue;
+            }
+            let Some(&user) = self.users.get(&early.ssrc) else {
+                self.early.push_back(early);
+                continue;
+            };
+            let packet = rtp::Packet {
+                payload_type: rtp::OPUS,
+                marker: false,
+                sequence: early.sequence,
+                timestamp: early.timestamp,
+                ssrc: early.ssrc,
+                payload: &early.payload,
+                orientation: None,
+            };
+            self.speaks(dave, user, &packet);
+        }
+    }
+
+    /// Takes a packet of `user`'s audio to what plays.
+    fn speaks(&mut self, dave: &mut Dave, user: u64, packet: &rtp::Packet<'_>) {
         // Silence passes in the clear even while sealed audio fails.
         let sealed = packet.payload.ends_with(&[0xfa, 0xfa]);
-        let Some(opus) = connection.dave.decrypt_opus(user, packet.payload) else {
+        let Some(opus) = dave.decrypt_opus(user, packet.payload) else {
             self.diagnostics.dave_dropped += 1;
-            let reason = connection.dave.unreadable.take().unwrap_or_default();
-            self.report_drop(packet.ssrc, reason, &connection.dave, packet.payload);
+            let reason = dave.unreadable.take().unwrap_or_default();
+            self.report_drop(packet.ssrc, reason, dave, packet.payload);
             // Its sequence number carried nothing to play, as Discord's
             // client, which plays by timestamp, takes a frame its decryptor
             // drops, rather than a frame lost to conceal.
             if let Some(speaker) = self.speakers.get_mut(&packet.ssrc) {
                 speaker.skip(packet.sequence, packet.timestamp);
             }
-            return Ok(());
+            return;
         };
         if sealed && let Some((reason, dropped)) = self.dropped.remove(&packet.ssrc) {
             tracing::info!(
@@ -1309,13 +1377,12 @@ impl Media {
                 Ok(speaker) => entry.insert(speaker),
                 Err(error) => {
                     tracing::warn!(%error, "couldn't decode a speaker");
-                    return Ok(());
+                    return;
                 }
             },
         };
         speaker.user = user;
         speaker.push(packet.sequence, packet.timestamp, opus.into_owned());
-        Ok(())
     }
 
     /// Plays everyone's next `length` samples, and forgets those long gone.
@@ -2198,6 +2265,55 @@ mod tests {
             );
             assert_eq!(speaker.waiting.len(), START - 1 - tick / 3);
         }
+    }
+
+    #[test]
+    fn hears_the_first_words_of_someone_named_a_moment_later() {
+        let (frames, _) = channel::sync_channel(1);
+        let mut media = Media::new(frames, Arc::default(), Arc::default()).unwrap();
+        let mut dave = Dave::new(1, 2);
+        let mut encoder = opus::Encoder::new(1, opus::Application::Voice, BITRATE).unwrap();
+        for sequence in 0..13u16 {
+            for ssrc in [100, 200] {
+                let payload = tone(&mut encoder, usize::from(sequence));
+                media.keep_early(&rtp::Packet {
+                    payload_type: rtp::OPUS,
+                    marker: false,
+                    sequence,
+                    timestamp: at(sequence),
+                    ssrc,
+                    payload: &payload,
+                    orientation: None,
+                });
+            }
+        }
+        media.hear_early(&mut dave);
+        assert!(media.speakers.is_empty(), "nobody knows who it is");
+        media.learn(5, &json!({"user_id": "7", "ssrc": 100, "speaking": 1}));
+        media.hear_early(&mut dave);
+        assert_eq!(media.speakers[&100].waiting.len(), 13);
+        assert_eq!(media.speakers[&100].user, 7);
+        assert!(!media.speakers.contains_key(&200), "still unknown");
+        // Too long ago to still be worth hearing, and never more than a second.
+        for early in &mut media.early {
+            early.arrived -= EARLY_FOR;
+        }
+        media.learn(5, &json!({"user_id": "8", "ssrc": 200, "speaking": 1}));
+        media.hear_early(&mut dave);
+        assert!(!media.speakers.contains_key(&200) && media.early.is_empty());
+        for sequence in 0..200 {
+            let payload = [0xf8, 0xff, 0xfe];
+            media.keep_early(&rtp::Packet {
+                payload_type: rtp::OPUS,
+                marker: false,
+                sequence,
+                timestamp: 0,
+                ssrc: 300,
+                payload: &payload,
+                orientation: None,
+            });
+        }
+        assert_eq!(media.early.len(), MOST_EARLY);
     }
 
     #[test]

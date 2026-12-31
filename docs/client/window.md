@@ -50,6 +50,13 @@ evicted, it can release a large empty tail of this texture while keeping the
 indices of the remaining images. It leaves a spare layer and limits how often
 the texture is resized to avoid churn during scrolling and video playback.
 
+For GPU playback of upright, even-sized streams up to 4096 pixels per side,
+the worker packs the picture as it came: luma above side-by-side chroma, in
+one R8 texture, with a last byte that says its colours. The image shader makes
+it RGB, BT.601 or BT.709, limited or full range. Each shared slot carries its
+own format, so the first RGBA frame, resized frames and turned ones can
+alternate safely.
+
 The GPU renderer gives back large staging and geometry buffers after two
 seconds of sustained smaller draws. A single deferred redraw lets a
 settled window trim them. The image upload worker also releases excess
@@ -313,9 +320,12 @@ clipboard worker.
   version, and as a banner under Settings' sections. A look nobody asked
   for tells of a newer release once in a notification that opens About.
 - What's new (`whats_new.rs`): a dialog with what the running version
-  brought, from the line across the top after an update and from About. Its
-  text is in the program ([packaging](../packaging.md#whats-new)); the list
-  between its title and its buttons scrolls in a low window.
+  brought, from the line across the top after an update. Its text is in the
+  program ([packaging](../packaging.md#whats-new)); the list between its
+  title and its buttons scrolls in a low window. See all versions opens
+  Settings, What's new (`settings/pages/whats_new.rs`): a card for each stable
+  release and the one being worked on, with its summary and the versions that
+  led to it, closed until clicked. Tab, Shift+Tab and Enter work there.
 
 ## Theme
 

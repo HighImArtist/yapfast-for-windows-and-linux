@@ -75,15 +75,17 @@ fn endpoint(device: Option<&str>, output: bool) -> String {
 
 #[cfg(feature = "discord")]
 mod lasting;
+#[cfg(all(target_os = "linux", feature = "discord"))]
+mod realtime;
 #[cfg(feature = "discord")]
 pub use lasting::{LastingInput, LastingOutput};
 
 /// Raises the calling thread to the priority audio threads run at, so a
 /// busy machine, such as one running a game, doesn't hold up what plays:
 /// MMCSS's "Pro Audio" task on Windows, which Discord's and browsers' audio
-/// threads take, and on Linux real-time scheduling, or else a higher nice
-/// level, where the user's limits allow it. Otherwise the thread carries on
-/// as it was. It lasts until the thread ends.
+/// threads take, and on Linux real-time scheduling, from the user's limits or
+/// from RealtimeKit, or else a higher nice level. Otherwise the thread carries
+/// on as it was. It lasts until the thread ends.
 ///
 /// `thread` names it for the log, which says at info level whether it was
 /// raised, and for [`NO_PRIORITY`], which leaves it at normal priority.
@@ -117,7 +119,7 @@ fn raise(thread: &str, priority: Priority) {
         );
         return;
     }
-    match platform::raise_priority(priority) {
+    match platform::raise_priority(thread, priority) {
         Ok(how) => tracing::info!(thread, how, "an audio thread raised its priority"),
         Err(error) => tracing::info!(thread, %error, "an audio thread stays at normal priority"),
     }

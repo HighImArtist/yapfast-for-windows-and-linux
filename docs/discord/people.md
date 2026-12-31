@@ -1183,8 +1183,7 @@ profile does, and a cover without a picture shows the game's name. Under a
 widget's title with games, the client's line says how many it holds:
 "Choose 1 game" for Favorite Game, "Add up to 5 games" for Games in
 Rotation and "Add up to 20 games" for the others (`u` in the client's
-widget limits). Where Discord has its Add buttons, a line
-says adding more from Yapfast is coming soon. Activity shows what the
+widget limits). Discord's Add buttons aren't there. Activity shows what the
 account's own profile lists it doing.
 
 ## Changing one's username

@@ -67,9 +67,19 @@ pub const PANEL_NARROWEST: f32 = 280.0;
 /// where it lines up.
 const SNAP: f32 = 64.0;
 
+/// The call's part of the panel over the account, folded and whole, without
+/// the people it can list.
+const CALL_HEIGHT: (f32, f32) = (52.0, 95.0);
+
 /// Whether a panel floating at `(x, y)`, `width` wide, is at the list's foot.
 pub fn at_foot(app: &crate::app::App, (x, y, width): (f32, f32, f32)) -> bool {
-    x + width / 2.0 < docked_width(app) && y + crate::account::HEIGHT + SNAP >= app.window.height
+    let call = match (app.client.state().voice.active(), app.layout.dock_folded) {
+        (false, _) => 0.0,
+        (true, true) => CALL_HEIGHT.0,
+        (true, false) => CALL_HEIGHT.1,
+    };
+    let height = call + crate::account::HEIGHT;
+    x + width / 2.0 < docked_width(app) && y + height + SNAP >= app.window.height
 }
 
 /// A panel locked while it floated over the list sits at the list's foot,
@@ -444,27 +454,20 @@ fn detail_line<'a>(ctx: crate::ctx::Ctx<'a>) -> Element<'a, Message> {
     } else {
         i18n::fill(tr("{} · Secure connection"), &[&voice.name])
     };
-    let (muted, lit) = (theme.muted, theme.text);
+    let lit = ctx.call.detail_lit;
     let line = button(
         ctx.cover(
             crate::privacy::Detail::DisplayNames,
             crate::elide::elide(detail)
                 .size(13.0)
-                .color(if ctx.call.detail_lit { lit } else { muted }),
+                .color(if lit { theme.text } else { theme.muted })
+                .underlined(lit),
         ),
     )
     .padding(0)
     .height(18)
     .on_press(Message::Call(Event::OpenCall))
     .style(|_, _| iced::widget::button::Style::default());
-    let underline = ctx.call.detail_lit;
-    let line: Element<'a, Message> = if underline {
-        column![line, controls::bar(lit, Length::Fill, 1)]
-            .width(Length::Shrink)
-            .into()
-    } else {
-        line.into()
-    };
     mouse_area(line)
         .on_enter(Message::Call(Event::DetailLit(true)))
         .on_exit(Message::Call(Event::DetailLit(false)))

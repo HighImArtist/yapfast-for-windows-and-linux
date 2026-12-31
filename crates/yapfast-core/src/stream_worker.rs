@@ -129,6 +129,9 @@ pub enum Job {
         /// How loud its sound plays; see [`crate::volume`].
         #[serde(default = "as_it_comes")]
         volume: f32,
+        /// Decoding on the graphics card, where it can.
+        #[serde(default)]
+        hardware: bool,
     },
     /// Plays the video file at `file`, which may still be downloading,
     /// writing pictures that fit `width` by `height` to the frames file at
@@ -587,6 +590,7 @@ fn serve(mut input: Box<dyn BufRead + Send>, report: &mut dyn FnMut(Report)) {
             speakers,
             deafened,
             volume,
+            hardware,
         } => {
             let writer = Writer::open(&frames)?;
             report(Report::Ready);
@@ -597,7 +601,15 @@ fn serve(mut input: Box<dyn BufRead + Send>, report: &mut dyn FnMut(Report)) {
                 volume: Arc::new(stream_audio::Volume::new(volume)),
                 controls: received,
             };
-            watch(server, writer, (width, height), sound, &stop, report)
+            watch(
+                server,
+                writer,
+                (width, height),
+                sound,
+                hardware,
+                &stop,
+                report,
+            )
         }
         Job::Play {
             file,
@@ -688,9 +700,42 @@ struct Video {
     /// When the stream last reported how it goes out, and the bytes it had
     /// sent then.
     measured: (Instant, u64),
+    /// The frames encoded since, what they took in all and the longest one.
+    encoded: (u32, Duration, Duration),
+    /// When the log last said that encoding is slow.
+    told: Option<Instant>,
 }
 
 impl Video {
+    /// Says of a second in which encoding didn't keep up with the stream what
+    /// there is to know, at most once a minute. No names or ids.
+    fn log_slow(&mut self, fps: u32) {
+        let (frames, took, longest) = std::mem::take(&mut self.encoded);
+        let period = Duration::from_secs(1) / fps.max(1);
+        let slow = frames > 0 && (took / frames > period || longest > period * 6);
+        let tell_again = (self.told).is_none_or(|told| told.elapsed() >= Duration::from_secs(60));
+        if !slow || !tell_again {
+            return;
+        }
+        let Some(encoder) = &self.encoder else {
+            return;
+        };
+        self.told = Some(Instant::now());
+        let (width, height) = encoder.size();
+        tracing::info!(
+            engine = encoder.engine(),
+            codec = ?encoder.codec(),
+            width,
+            height,
+            fps,
+            frames,
+            encode_ms = f64::from(tenths(took, frames)) / 10.0,
+            longest_ms = longest.as_millis() as u64,
+            target_kbps = encoder.bitrate(),
+            "encoding the shared stream was slow"
+        );
+    }
+
     /// How the stream goes out, with the kbit/s sent since it last said, or
     /// None while it has no encoder.
     fn sending(
@@ -698,6 +743,7 @@ impl Video {
         fps: u32,
         captured: Option<(&'static str, u32, u32)>,
     ) -> Option<StreamStats> {
+        self.log_slow(fps);
         let encoder = self.encoder.as_ref()?;
         let sent = self.sender.sent();
         let (since, before) = self.measured;
@@ -841,6 +887,8 @@ impl Sink {
                 cpu_fallback: self.video.as_ref().is_some_and(|video| video.cpu_fallback),
                 sound,
                 measured: (Instant::now(), 0),
+                encoded: Default::default(),
+                told: None,
             });
         }
         let Some(video) = self.video.as_ref() else {
@@ -900,7 +948,14 @@ impl Sink {
         let pts = self.started.elapsed().as_micros() as u64 * encode::CLOCK / 1_000_000;
         let keyframe = video.sender.take_keyframe_request();
         let codec = encoder.codec();
-        match encoder.encode_i420(picture, pts, keyframe) {
+        let began = Instant::now();
+        let encoded = encoder.encode_i420(picture, pts, keyframe);
+        let took = began.elapsed();
+        let (frames, all, longest) = &mut video.encoded;
+        *frames += 1;
+        *all += took;
+        *longest = took.max(*longest);
+        match encoded {
             Ok(Some(frame)) => video.sender.send_at(
                 stream_connection::Frame {
                     data: frame.data,
@@ -1108,9 +1163,21 @@ fn show_stream_picture(
     } else {
         fit(width, height, maximum)
     };
-    writer.write(size.0, size.1, |pixels| {
-        picture.to_rgba_turned(scratch, turned, pixels, size, turn);
-    });
+    if turn == Turn::default()
+        && size.0.is_multiple_of(2)
+        && size.1.is_multiple_of(2)
+        && size.0 <= 4096
+        && size.1 <= 4096
+        && writer.accepts_yuv()
+    {
+        writer.write_yuv(size.0, size.1, |pixels| {
+            picture.pack_yuv(scratch, pixels, size.0, size.1);
+        });
+    } else {
+        writer.write(size.0, size.1, |pixels| {
+            picture.to_rgba_turned(scratch, turned, pixels, size, turn);
+        });
+    }
     size
 }
 
@@ -1132,6 +1199,67 @@ fn retry_first_picture(waiting: &mut Option<Instant>, now: Instant) -> bool {
     true
 }
 
+/// What watching a stream took over the last second.
+#[derive(Default)]
+struct Timing {
+    decoding: Duration,
+    showing: Duration,
+    shown: u32,
+    /// How old the oldest picture shown was, from its arrival.
+    oldest: Duration,
+    /// Seconds that were behind since the log last said so, and when that was.
+    behind: u32,
+    told: Option<Instant>,
+}
+
+/// `took` for each of `count`, in tenths of a millisecond.
+fn tenths(took: Duration, count: u32) -> u32 {
+    (took.as_micros() as u64 / 100 / u64::from(count.max(1))) as u32
+}
+
+impl Timing {
+    /// Starts another second, and says of one whose pictures were old what
+    /// there is to know, at most once a minute. No names or ids.
+    fn log(
+        &mut self,
+        received: &ReceivedSoFar,
+        before: &ReceivedSoFar,
+        decoded: u32,
+        (width, height): (u32, u32),
+    ) {
+        const OLD: Duration = Duration::from_millis(400);
+        const TELL_EVERY: Duration = Duration::from_secs(60);
+        let old = self.oldest >= OLD;
+        self.behind += u32::from(old);
+        let tell = old && self.told.is_none_or(|told| told.elapsed() >= TELL_EVERY);
+        if tell {
+            tracing::info!(
+                seconds = self.behind,
+                oldest_ms = self.oldest.as_millis() as u64,
+                decoded,
+                shown = self.shown,
+                decode_ms = f64::from(tenths(self.decoding, decoded)) / 10.0,
+                picture_ms = f64::from(tenths(self.showing, self.shown)) / 10.0,
+                width,
+                height,
+                passed = received.passed.saturating_sub(before.passed),
+                lost = received.lost.saturating_sub(before.lost),
+                repaired = received.repaired.saturating_sub(before.repaired),
+                "the watched stream was behind"
+            );
+        }
+        *self = Self {
+            behind: if tell { 0 } else { self.behind },
+            told: if tell {
+                Some(Instant::now())
+            } else {
+                self.told
+            },
+            ..Self::default()
+        };
+    }
+}
+
 /// Shows someone's stream: whole frames from the connection, decoded, then
 /// scaled down if they don't fit, and plays its sound.
 fn watch(
@@ -1139,6 +1267,7 @@ fn watch(
     mut writer: Writer,
     (max_width, max_height): (u32, u32),
     sound: Sound,
+    hardware: bool,
     stop: &AtomicBool,
     report: &mut dyn FnMut(Report),
 ) -> Result<()> {
@@ -1166,6 +1295,7 @@ fn watch(
     // pictures decoded and their size since.
     let mut measured = (Instant::now(), ReceivedSoFar::default());
     let (mut decoded, mut size) = (0u32, (0, 0));
+    let mut timing = Timing::default();
     while !stop.load(Ordering::Relaxed) {
         while let Ok(control) = sound.controls.try_recv() {
             match control {
@@ -1194,9 +1324,13 @@ fn watch(
                 lost: received.lost,
                 repaired: received.repaired,
                 keyframe_requests: received.keyframe_requests,
-                dropped: failures + received.unreadable + received.behind,
+                dropped: failures + received.unreadable + received.behind + received.passed,
+                delay_ms: timing.oldest.as_millis() as u32,
+                decode_tenths: tenths(timing.decoding, decoded),
+                picture_tenths: tenths(timing.showing, timing.shown),
                 privacy_code: receiver.privacy_code(),
             }));
+            timing.log(&received, &before, decoded, size);
             measured = (now, received);
             decoded = 0;
         }
@@ -1236,12 +1370,19 @@ fn watch(
             .as_ref()
             .is_none_or(|decoder| decoder.codec() != frame.codec)
         {
-            decoder = Some(Decoder::new(frame.codec)?);
+            decoder = Some(if hardware {
+                Decoder::on_gpu(frame.codec)?
+            } else {
+                Decoder::new(frame.codec)?
+            });
         }
         let Some(decoder) = decoder.as_mut() else {
             continue;
         };
-        let picture = match decoder.decode(&frame.data) {
+        let began = Instant::now();
+        let decoding = decoder.decode(&frame.data);
+        timing.decoding += began.elapsed();
+        let picture = match decoding {
             Ok(Some(picture)) => {
                 decoded += 1;
                 size = (picture.width, picture.height);
@@ -1266,9 +1407,11 @@ fn watch(
         };
         // Decoded all the same until the decoder rests, since the frames
         // after it build on it, but not made into a picture nothing shows.
-        if waiting.is_none() && writer.unseen() {
+        // Nor one with a newer frame waiting: that one is worth the time.
+        if waiting.is_none() && (writer.unseen() || !frame.show) {
             continue;
         }
+        let began = Instant::now();
         // At the size the window draws it, which is mostly smaller than the
         // stream's: scaling the picture before it's made RGBA costs less than
         // the window scaling the RGBA.
@@ -1287,6 +1430,9 @@ fn watch(
             &mut scratch,
             &mut turned,
         );
+        timing.showing += began.elapsed();
+        timing.shown += 1;
+        timing.oldest = timing.oldest.max(frame.arrived.elapsed());
         if waiting.take().is_some() {
             tracing::info!(width, height, codec = ?frame.codec, "showing the stream");
             report(Report::Streaming);
@@ -1905,6 +2051,9 @@ mod base64_pixels {
 /// Whether streams encode on the GPU where it has an encoder: Settings'
 /// choice, on until the UI says.
 static HARDWARE: AtomicBool = AtomicBool::new(true);
+/// Whether watched streams decode on the graphics card where it can: Settings'
+/// choice, on until the UI says.
+static HARDWARE_DECODING: AtomicBool = AtomicBool::new(true);
 static ENHANCED_PREVIEW: AtomicBool = AtomicBool::new(false);
 static HIDE_CURSOR: AtomicBool = AtomicBool::new(false);
 
@@ -1920,6 +2069,11 @@ pub fn set_enhanced_preview(on: bool) {
 /// Encodes streams started from now on with the GPU's encoder, or not.
 pub fn set_hardware_encoding(on: bool) {
     HARDWARE.store(on, Ordering::Relaxed);
+}
+
+/// Decodes streams watched from now on on the graphics card, or not.
+pub fn set_hardware_decoding(on: bool) {
+    HARDWARE_DECODING.store(on, Ordering::Relaxed);
 }
 
 /// Yapfast's handle on a running worker. Dropping it stops the worker.
@@ -2035,6 +2189,7 @@ impl Worker {
             speakers,
             deafened,
             volume,
+            hardware: HARDWARE_DECODING.load(Ordering::Relaxed),
         };
         let (worker, reports) = Self::start(&job)?;
         Ok((worker, frames, reports))
@@ -2235,6 +2390,10 @@ fn start_process(
     if crate::picture::wakes_for_frames() {
         command.env(FRAME_LINES, "1");
     }
+    // NVIDIA's driver holds a card that decodes at the clocks it computes at,
+    // about 115 W on an RTX 3090 for one stream. This leaves the clocks to the
+    // work; a driver that doesn't know it ignores it.
+    command.env("CUDA_DISABLE_PERF_BOOST", "1");
     let mut child = command
         .spawn()
         .context("could not start the stream worker")?;
@@ -2451,6 +2610,52 @@ mod tests {
         }
         assert_eq!(share_fps(0), 1);
         assert_eq!(share_fps(144), MOST_FPS);
+    }
+
+    #[test]
+    fn gpu_frames_pack_chroma_side_by_side_and_keep_rotation_in_rgba() {
+        let frames = Frames::create(8, 8).unwrap();
+        let mut writer = Writer::open(&frames.path().unwrap()).unwrap();
+        let picture = I420 {
+            width: 8,
+            height: 4,
+            y: &[82; 32],
+            u: &[90; 8],
+            v: &[240; 8],
+            strides: [8, 4, 4],
+            colour: crate::picture::BT709,
+        };
+        let mut draw = |turns, size| {
+            show_stream_picture(
+                &mut writer,
+                picture,
+                Turn { turns, flip: false },
+                size,
+                &mut vec![],
+                &mut vec![],
+            )
+        };
+        draw(0, (8, 4));
+        frames.accept_yuv();
+        assert_eq!(frames.take(|_, _, bytes| bytes.len()), Some(128));
+        for size in [(8, 4), (4, 2)] {
+            draw(0, size);
+            frames
+                .take(|w, h, p| {
+                    let (colour, p) = p.split_last().unwrap();
+                    assert_eq!(*colour, crate::picture::BT709);
+                    let (y, uv) = p.split_at((w * h) as usize);
+                    assert!(y.iter().all(|&v| v == 82));
+                    assert_eq!(uv.len(), y.len() / 2);
+                    for row in uv.chunks_exact(w as usize) {
+                        let (u, v) = row.split_at(w as usize / 2);
+                        assert!(u.iter().all(|&n| n == 90) && v.iter().all(|&n| n == 240));
+                    }
+                })
+                .unwrap();
+        }
+        draw(1, (8, 8));
+        assert_eq!(frames.take(|_, _, bytes| bytes.len()), Some(128));
     }
 
     #[test]

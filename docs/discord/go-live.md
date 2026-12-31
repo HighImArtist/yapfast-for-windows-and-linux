@@ -251,7 +251,11 @@ much as the delay it adds.
 A stream starts at 2.5 Mbit/s, or its cap when that's lower. Each report
 whose round trip is within 25 ms of the lowest of the last minute, with at
 most 2% of packets lost, raises the target by 8%, up to the cap: about 17 s
-from the start to 1080p's 9 Mbit/s, with a report a second. It doesn't rise
+from the start to 1080p's 9 Mbit/s, with a report a second. A shared
+screen's first rises are 50% each, to the cap in about two seconds, until a
+first queue or loss says what the uplink carries: started higher, a slow
+uplink queued up to a second, and the call's voice waited behind it for four.
+The target doesn't rise
 past 1.5 times what went out over the last half second, video and resends,
 counted in slices of 50 ms, nor before the stream has sent for that long: a
 calm picture sends less than the target, and a target raised over it would
@@ -259,7 +263,10 @@ be tried on the uplink only once the picture gets busy, all at once. A
 round trip more than 60 ms over the lowest in two reports in a row, not one
 alone as after a keyframe, or more than 10% of packets lost in one, lowers
 it to 85% of what Discord's server received, or of the target when that's
-lower, and it doesn't rise again for 3 s. What the server received comes
+lower, and it doesn't rise again for 3 s. For a queue it goes lower still, by what
+empties it in about a second, and to that 85% once the round trip is short
+again; during the first rises one report 150 ms over is enough. What the
+server received comes
 from its receiver reports at least 0.4 s apart: how far the highest
 sequence number it got went, less the packets it counted lost meanwhile, at
 the size of the packets sent lately. The server passes on viewers' reports
@@ -515,6 +522,31 @@ quantization is off: it was the one setting that helped both screens and games
 against x264's defaults. The bitrate peaks at the target over half a second's
 buffer; a second's buffer let a second reach twice the cap, and a two-frame
 buffer starved keyframes. Capped CRF ran past Discord's cap.
+
+## Decoding on the GPU
+
+With "Decode streams with the GPU" in Settings, Voice & Video, on unless
+turned off, a watched H264, H265 or AV1 stream decodes on an NVIDIA card on
+Linux (`native/nvdec.c`), straight through the driver's `libcuda` and
+`libnvcuvid`, which load as it opens. Other cards and Windows decode in
+software. The worker runs with `CUDA_DISABLE_PERF_BOOST=1`: without it the
+driver holds the card at its compute clocks (P2) for as long as a stream is
+watched.
+
+The picture is copied back as NV12, then scaled and drawn as any other. The
+setting lives in `layout.json` and reaches the worker with each `Job::Watch`,
+so it applies to the next stream watched.
+
+Software takes over (`Decoder::decode`) at once when the card can't take the
+stream, such as a 10-bit one or a profile it lacks, after 15 failed frames in
+a row, or after 180 when it never showed a picture, which leaves time for the
+first keyframe. Taking over between keyframes, the software decoder fails
+each frame until one comes, so the worker asks for it. The call's Stream tab
+says which decodes.
+
+Call cameras always decode in software (`Decoder::with_threads`): a tile's
+picture is small enough to cost little, and they decode in Yapfast's own
+process, which a crash in the driver would end.
 
 ## Encoding on the GPU
 

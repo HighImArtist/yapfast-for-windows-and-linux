@@ -495,7 +495,7 @@ scripts/check --fast
 ```
 
 The Windows commands use the Rust version pinned in `rust-toolchain.toml`.
-See [Contributing](CONTRIBUTING.md#build-and-test) for the complete checks
+See [Contributing](../CONTRIBUTING.md#build-and-test) for the complete checks
 on each system and for running against the fake Discord server.
 
 ### Without Nix
@@ -507,7 +507,7 @@ the same libwebrtc archive the Nix shell pins.
 
 | Read this | For |
 | --- | --- |
-| [Contributing](CONTRIBUTING.md) | Planning a change, preparing a pull request, and reporting checks |
+| [Contributing](../CONTRIBUTING.md) | Planning a change, preparing a pull request, and reporting checks |
 | [Code style](code-style.md) | Rust design principles and formatting tools |
 | [Development](development.md) | Day-to-day work: the preview, local Matrix and LiveKit servers, voice tests |
 | [Architecture](architecture.md) | How `yapfast-core` and the window fit together |
@@ -534,7 +534,7 @@ document the user side of Discord's API. Thanks to everyone who writes it <3
 It stands on [iced](https://iced.rs), [LiveKit](https://livekit.io) and WebRTC,
 [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk) and
 [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet). My patches to
-iced live in [`vendor/`](vendor), with the rest of the code.
+iced live in [`vendor/`](../vendor), with the rest of the code.
 
 <sub>Yapfast isn't affiliated with or endorsed by Discord Inc. Discord is a
 trademark of Discord Inc.</sub>

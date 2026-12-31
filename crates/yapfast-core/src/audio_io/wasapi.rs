@@ -76,7 +76,7 @@ thread_local! {
     not(feature = "discord"),
     allow(dead_code, reason = "Discord voice uses MMCSS thread priorities")
 )]
-pub fn raise_priority(priority: super::Priority) -> Result<&'static str, String> {
+pub fn raise_priority(_: &str, priority: super::Priority) -> Result<&'static str, String> {
     let (name, how) = match priority {
         super::Priority::Playback => (w!("Pro Audio"), "MMCSS Pro Audio"),
         super::Priority::Capture => (w!("Audio"), "MMCSS Audio"),

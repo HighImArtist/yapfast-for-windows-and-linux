@@ -613,6 +613,11 @@ mod tests {
 
         /// What op 27 carries to add the owner of a key package to `group`.
         fn propose_add(&self, key_package: &[u8], group: u64) -> Vec<u8> {
+            self.propose_add_at(key_package, group, 0)
+        }
+
+        /// The same once the group has changed `epoch` times.
+        fn propose_add_at(&self, key_package: &[u8], group: u64, epoch: u64) -> Vec<u8> {
             use openmls::prelude::{
                 ExternalProposal, GroupEpoch, GroupId, KeyPackageIn, ProtocolVersion,
                 SenderExtensionIndex,
@@ -630,7 +635,7 @@ mod tests {
             let message = ExternalProposal::new_add::<OpenMlsRustCrypto>(
                 key_package,
                 GroupId::from_slice(&group.to_be_bytes()),
-                GroupEpoch::from(0),
+                GroupEpoch::from(epoch),
                 &self.key,
                 SenderExtensionIndex::new(0),
             )
@@ -759,6 +764,75 @@ mod tests {
             .expect("the frame, reassembled");
         let opened = dave.decrypt(streamer, whole.data).expect("decrypted");
         assert_eq!(rtp::obu_elements(&opened), rtp::obu_elements(&frame));
+    }
+
+    /// How long the call's thread, which plays everyone, is busy with each
+    /// person who joins an encrypted call.
+    #[test]
+    #[ignore = "measures"]
+    fn measures_people_joining() {
+        use davey::DaveSession;
+        let channel = 77;
+        let server = Server::new();
+        let sender = server.external_sender();
+        let session = |user| {
+            let mut session = DaveSession::new(1.try_into().unwrap(), user, channel, None).unwrap();
+            session.set_external_sender(&sender).unwrap();
+            let package = session.create_key_package().unwrap();
+            (session, package)
+        };
+        let (mut host, _) = session(10);
+        let mut dave = Dave::new(20, channel);
+        (1..200).for_each(|user| dave.recognise(user));
+        let mut package = key_package(&dave.start(1));
+        dave.handle(Event::from(
+            serenity_voice_model::payload::DaveMlsExternalSender {
+                external_sender: sender.clone(),
+            },
+        ));
+        for epoch in 0..49u16 {
+            let proposals = server.propose_add_at(&package, channel, u64::from(epoch));
+            let commit = host
+                .process_proposals(ProposalsOperationType::APPEND, &proposals, None)
+                .unwrap()
+                .expect("a commit");
+            let proposed = std::time::Instant::now();
+            dave.handle(Event::from(
+                serenity_voice_model::payload::DaveMlsProposals {
+                    operation_type: DaveMlsProposalsOperationType::Append,
+                    proposals,
+                },
+            ));
+            let proposed = proposed.elapsed();
+            let joined = std::time::Instant::now();
+            let transition_id = epoch + 1;
+            dave.handle(if epoch == 0 {
+                Event::from(serenity_voice_model::payload::DaveMlsWelcome {
+                    transition_id,
+                    welcome: commit.welcome.unwrap(),
+                })
+            } else {
+                Event::from(
+                    serenity_voice_model::payload::DaveMlsAnnounceCommitTransition {
+                        transition_id,
+                        commit_message: commit.commit.clone(),
+                    },
+                )
+            });
+            let joined = joined.elapsed();
+            let changed = std::time::Instant::now();
+            dave.handle(Event::from(DaveExecuteTransition { transition_id }));
+            let changed = changed.elapsed();
+            host.process_commit(&commit.commit).unwrap();
+            assert!(dave.session.as_ref().unwrap().is_ready());
+            if [1, 3, 8, 23, 48].contains(&epoch) {
+                println!(
+                    "T {} in the call: proposals {proposed:?}, commit {joined:?}, change {changed:?}",
+                    epoch + 2
+                );
+            }
+            package = session(100 + u64::from(epoch)).1;
+        }
     }
 
     /// Someone already in a call commits Yapfast's addition, and the voice

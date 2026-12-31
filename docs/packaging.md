@@ -121,9 +121,9 @@ repository, so `pacman -Syu` doesn't update it.
 ## Stable releases
 
 A stable release is built on the maintainer's own machines, not on GitHub.
-Write what it brought at the top of `assets/whats-new.md` first
-([What's new](#whats-new)): the program shows that text, so it has to be in
-before the build.
+Write what it brought in `assets/whats-new.md` first, and name the summary at
+the top after it ([What's new](#whats-new)): the program shows that text, so it
+has to be in before the build.
 After `scripts/set-version VERSION` and the release's commit, from that commit:
 
 - On x86_64 Linux with Nix: `scripts/build-appimage` and
@@ -204,8 +204,9 @@ stable release's version between releases too, so the version alone would call
 every build from source a stable release. `scripts/build-windows`, the
 `release` package in the flake (which the AppImage holds) and the Arch
 PKGBUILD set `YAPFAST_RELEASE`; a plain `cargo run` doesn't, and is a
-development build. A nightly says what it is in its version, which only the
-Nightly workflow sets.
+development build. A nightly of upstream's says what it is in its version,
+which only the Nightly workflow sets; one of this project's has a number after
+the dash, `0.5.3-1`, and `YAPFAST_RELEASE` like a stable release.
 
 The commit comes from Git where the build runs in a checkout of this
 repository. Nix's sandbox has no Git, so the flake gives it `self.rev` as
@@ -220,27 +221,53 @@ files on top of the commit, so a development build can't say it has them.
 
 Yapfast looks for a new version when it starts and every hour, with one
 request for this project's list of releases
-(`api.github.com/repos/HighImArtist/yapfast-for-windows-and-linux/releases`)
-that carries only `Yapfast/VERSION` as its user agent and no account or
+(`api.github.com/repos/HighImArtist/yapfast-for-windows-and-linux/releases`),
+and one for the newest stable release if nightlies fill that list,
+that carry only `Yapfast/VERSION` as its user agent and no account or
 identifier. Check for updates under Settings, About turns it off. A build from
 source is never offered an update. A copy a package manager keeps says to
 update through it.
 
 `src/update.rs` compares versions as SemVer does and decides from the list what
-to offer, in functions the tests call without a network. A release of this
-project is its upstream version and a number, such as `0.5.1-2`, and counts as
-stable.
+to offer, in functions the tests call without a network.
+
+| Version | Tag | Who gets it | Key |
+|---|---|---|---|
+| `0.5.2` | `v0.5.2` | everyone | stable |
+| `0.5.3-1` | `nightly-0.5.3-1` | who has Include nightly builds on | nightly |
+| `0.5.1-8` | `v0.5.1-8` | everyone | stable |
+
+A version with a number after the dash is a nightly, and leads to the stable
+release of its version. The 0.5.1 line is older than that choice, so everyone
+gets it, up to 0.5.2. Copies up to 0.5.1-7 would take `v0.5.3-1` for a stable
+release, which is why a nightly's tag starts with `nightly-`: they can't read it
+and go to 0.5.2. With the switch turned off again, a nightly stays until a newer
+stable release is out. On GitHub a nightly after 0.5.2 is a prerelease, and
+`latest` stays on the stable one.
 
 ### What's new
 
-What the running version brought is in the program: `assets/whats-new.md` has a
-part for each version, the newest first, as `## VERSION`, `###` groups and `- `
-points. `whats_new.rs` shows them as plain words, without a connection, from the
-line that follows an update and from About. After an update that skipped
-versions their parts follow, down to the version that ran before
-(`updated_from` in `layout.json`). `scripts/package-release` and a test refuse
-a version whose part isn't the first. The release's page on GitHub starts with
-the same text, under `## What's new`.
+What each version brought is in the program: `assets/whats-new.md` has a part
+for each, the newest first, as `## VERSION DATE`, `###` groups and `- ` points.
+Over the versions that led to a stable release stands `# VERSION` with what
+they brought together, in at most 15 points written by hand: what someone who
+comes from the stable release before can do now, and where. Until that release
+is out its name says what it is, such as `# 0.5.1 nightlies`. A fix for
+something that was new in the same line stays out of it.
+
+`whats_new.rs` shows the text as plain words, without a connection: in Settings,
+What's new, with every version, and in the window that opens from the line that
+follows an update. After an update that skipped versions their parts follow
+there, down to the version that ran before (`updated_from` in `layout.json`);
+a stable release has its summary instead.
+
+For every version, before the build:
+
+1. Add its part with its date, and bring the summary up to date. For a stable
+   release, name the summary after it.
+2. `scripts/release-notes VERSION` writes the start of its page on GitHub from
+   the same text. It refuses a version without a part or a summary, as
+   `scripts/package-release` and a test do.
 
 What a release that isn't installed yet brings comes from its description on
 GitHub: for a stable release that text, for a nightly the commits since the
@@ -296,9 +323,10 @@ setting has no tag. Remove an entry once its release is old.
 
 Every release publishes `SHA256SUMS.txt.minisig`, a
 [minisign](https://jedisct1.github.io/minisign/) signature of its sums, and
-Yapfast installs nothing without it. The app carries the public key,
-`packaging/keys/stable.pub`. The secret key stays on the maintainer's machine
-and is never on GitHub. The signature's trusted comment is
+Yapfast installs nothing without it. The app carries two public keys,
+`packaging/keys/stable.pub` and `packaging/keys/nightly.pub`, and takes a
+release only under the key of its kind ([Newer releases](#newer-releases)). The
+secret keys stay on the maintainer's machine and are never on GitHub. The signature's trusted comment is
 `yapfast TAG SHA256SUMS.txt`, and the app requires the tag of the release it
 is installing, so one release's signed sums can't stand in for another's.
 

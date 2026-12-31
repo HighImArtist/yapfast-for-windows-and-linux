@@ -321,6 +321,9 @@ pub enum MenuAct {
     CopyText,
     CopySelection,
     EndPoll,
+    /// Sends a message that didn't go again, or takes it out.
+    Resend,
+    Unsend,
     /// Pin, or unpin.
     Pin,
     /// Publish to the channels following an announcement channel.
@@ -938,6 +941,10 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
     let apps = takes_apps.then(|| apps_row(app)).flatten();
     let apps_due = takes_apps && apps.is_none();
     about.extend(apps);
+    let failed = message.delivery == yapfast_core::chat::Delivery::Failed;
+    if failed {
+        about.push(row(MenuAct::Resend, tr("Resend Message"), Icon::Refresh));
+    }
     if app.client.app.marks_unread(&message.item) {
         about.push(
             row(MenuAct::MarkUnread, tr("Mark Unread"), Icon::MessageCircle)
@@ -998,7 +1005,13 @@ pub fn open_menu(app: &mut App, index: usize, at: Point) -> Task<Message> {
             Icon::X,
         )));
     }
-    if message.can_delete && writes {
+    if failed {
+        removing.push(danger(row(
+            MenuAct::Unsend,
+            tr("Delete Message"),
+            Icon::Trash,
+        )));
+    } else if message.can_delete && writes {
         removing.push(danger(
             row(MenuAct::Delete, tr("Delete Message"), Icon::Trash).shortcut(Shortcut::Delete),
         ));
@@ -1190,7 +1203,7 @@ pub fn menu_apps_sync(app: &mut App) -> Task<Message> {
     let after = menu.rows.iter().position(|row| {
         matches!(
             row.act,
-            MenuAct::MarkUnread | MenuAct::CopyLink | MenuAct::EndPoll
+            MenuAct::Resend | MenuAct::MarkUnread | MenuAct::CopyLink | MenuAct::EndPoll
         )
     });
     let at = after.unwrap_or(menu.rows.len());
@@ -2265,6 +2278,14 @@ pub fn act(
         MenuAct::Speak => {
             crate::speak::toggle(app, &item);
             focus
+        }
+        MenuAct::Resend => {
+            app.client.dispatch(Action::Retry(item));
+            Task::batch([app.sync(), focus])
+        }
+        MenuAct::Unsend => {
+            app.client.dispatch(Action::CancelSend(item));
+            Task::batch([app.sync(), focus])
         }
         MenuAct::EndPoll => {
             app.client.dispatch(Action::AskEndPoll(item));

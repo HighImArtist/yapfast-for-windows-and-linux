@@ -1307,8 +1307,29 @@ pub fn stream_viewers<'a>(
 }
 
 /// The call's controls under the stage: mute, deafen, the soundboard, the
-/// camera, share the screen, and leave.
+/// camera, share the screen, and leave. In a narrow window they stand closer
+/// together, and Leave is as round as the others.
 fn call_controls(app: &App) -> Element<'_, Message> {
+    iced::widget::responsive(move |size| {
+        // Six round controls and Leave, with their gaps and room beside them.
+        let roomy = 6.0 * (ROUND + 12.0) + 76.0 + 2.0 * 16.0;
+        if size.width < roomy {
+            controls_in(app, 6.0, ROUND, 8.0)
+        } else {
+            controls_in(app, 12.0, 76.0, 16.0)
+        }
+    })
+    .height(CONTROLS_HEIGHT)
+    .into()
+}
+
+#[cfg(test)]
+pub fn controls_for_test(app: &App) -> Element<'_, Message> {
+    call_controls(app)
+}
+
+/// The controls `gap` apart, Leave `leave_width` wide, and `side` beside them.
+fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, Message> {
     let theme = &app.theme;
     let voice = &app.client.state().voice;
     let ready = voice_ready(voice);
@@ -1333,7 +1354,7 @@ fn call_controls(app: &App) -> Element<'_, Message> {
         let gel = |icon, label: &'static str, tone, message| {
             gel_call_button(ctx, icon, ROUND_GLYPH, label, tone, round, message)
         };
-        let mut row_of = row![].spacing(12).align_y(Alignment::Center);
+        let mut row_of = row![].spacing(gap).align_y(Alignment::Center);
         row_of = row_of.extend(gel(
             if mic_off { Icon::MicOff } else { Icon::Mic },
             mic_label,
@@ -1430,15 +1451,15 @@ fn call_controls(app: &App) -> Element<'_, Message> {
             ROUND_GLYPH,
             tr("Leave voice"),
             GelTone::Danger,
-            (76.0, ROUND),
+            (leave_width, ROUND),
             (!leaving).then_some(Message::Call(Event::Leave)),
         ));
         return container(row_of)
             .padding(Padding {
                 top: 8.0,
                 bottom: 16.0,
-                left: 16.0,
-                right: 16.0,
+                left: side,
+                right: side,
             })
             .center_x(Length::Fill)
             .height(CONTROLS_HEIGHT)
@@ -1483,7 +1504,7 @@ fn call_controls(app: &App) -> Element<'_, Message> {
             Popup::Output,
         ),
     ]
-    .spacing(12)
+    .spacing(gap)
     .align_y(Alignment::Center);
     if voice.soundboard.is_some() {
         controls = controls.push(app.ctx().popup_on_right_click(
@@ -1559,7 +1580,7 @@ fn call_controls(app: &App) -> Element<'_, Message> {
             .glyph(Icon::PhoneOff, ROUND_GLYPH, theme.on_danger)
             .boxed(Length::Fill),
     )
-    .width(76)
+    .width(leave_width)
     .height(ROUND)
     .padding(0)
     .on_press_maybe((!leaving).then_some(Message::Call(Event::Leave)))
@@ -1597,8 +1618,8 @@ fn call_controls(app: &App) -> Element<'_, Message> {
         .padding(Padding {
             top: 8.0,
             bottom: 16.0,
-            left: 16.0,
-            right: 16.0,
+            left: side,
+            right: side,
         })
         .center_x(Length::Fill)
         .height(CONTROLS_HEIGHT)

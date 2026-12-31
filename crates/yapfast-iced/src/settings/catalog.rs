@@ -252,6 +252,10 @@ catalog! {
         later("Screen sharing uses the graphics card's video encoder."),
         later("It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."),
         "hardware acceleration nvenc vaapi amf go live screen share";
+    GpuDecoding in Video: later("Decode streams with the GPU"),
+        later("Watching a stream uses the graphics card's video decoder."),
+        later("It takes much less processor time, on NVIDIA cards so far. Off, or where the card can't decode a stream, Yapfast decodes on the processor. Applies to the next stream you watch."),
+        "hardware acceleration nvdec go live watch";
     LivePreview in Video: later("Enhanced live preview quality"),
         later("Shows your own stream's preview at its resolution and frame rate."),
         later("Uses more resources and applies to the next stream."),
@@ -516,7 +520,7 @@ catalog! {
         later("A call's sound and video don't go through it. Use only a proxy you trust. socks5h:// lets the proxy look up Discord's addresses, where your network's lookups are blocked."),
         "socks5 http blocked";
     DeveloperMode in Developer: later("Developer Mode"),
-        later("Menus offer Copy ID for servers, channels and people."),
+        later("Menus offer to copy the ID of servers, channels, people, messages and more."),
         later("Which helps when you write apps that use the Discord API."), "copy id";
     DiscordLinks in Developer: later("Open Discord links in Yapfast"),
         later("discord:// links from other apps and shortcuts open here instead of Discord."),
@@ -546,7 +550,7 @@ catalog! {
 
     // About.
     CheckUpdates in Updates: later("Check for updates"), later("Checks for new versions every 6 hours."), "", "upgrade";
-    Nightlies in Updates: later("Include nightly builds"), later("Get the newest features before release. Expect some bugs."), "", "beta prerelease";
+    Nightlies in Updates: later("Include nightly builds"), later("Get the newest features before release. Expect some bugs."), later("Turned off again, Yapfast keeps its version until a newer stable one is out."), "beta prerelease";
 }
 
 impl Key {
@@ -762,6 +766,12 @@ pub const PLACES: &[Place] = &[
         ),
         Tab::Create,
     ),
+    place(
+        Section::WhatsNew,
+        later("All versions"),
+        later("What each version of Yapfast added."),
+        "whats new changelog release notes history features nightly stable",
+    ),
 ];
 
 /// The places a search for `query` finds, each with its place in
@@ -881,6 +891,7 @@ pub fn restore(key: Key, layout: &Layout, state: &AppState) -> Vec<Event> {
             call(Voice::Tune(Tune::Balance(100), true))
         }
         Key::GpuEncoding => back_on(voice.gpu_encoding, Pref::GpuEncoding),
+        Key::GpuDecoding => back_on(voice.gpu_decoding, Pref::GpuDecoding),
         Key::LivePreview => back_off(voice.enhanced_live_preview, Pref::EnhancedLivePreview),
         Key::HideShareCursor => back_off(voice.hide_share_cursor, Pref::HideShareCursor),
         Key::StreamAttenuation => back_on(voice.stream_attenuation, Pref::StreamAttenuation),

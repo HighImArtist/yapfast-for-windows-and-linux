@@ -46,6 +46,14 @@ impl App {
         &mut self,
         event: crate::channel_settings::Event,
     ) -> Task<Message> {
+        if let crate::channel_settings::Event::PickEmoji(tag) = event {
+            let at = self.pressed.get();
+            return crate::picker::open_picker(
+                self,
+                crate::picker::Target::Forum(tag, at),
+                crate::picker::Tab::Emoji,
+            );
+        }
         let mut cx = cx!(self);
         let Some(screen) = self.channel_screen.get_mut() else {
             return Task::none();

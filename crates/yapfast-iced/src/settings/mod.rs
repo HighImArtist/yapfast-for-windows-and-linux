@@ -180,6 +180,8 @@ pub enum Section {
     /// What streamer mode covers, how, and when it comes on.
     StreamerMode,
     About,
+    /// What every version brought.
+    WhatsNew,
 }
 
 impl Section {
@@ -201,6 +203,7 @@ impl Section {
             "keybinds" => Section::Keybinds,
             "plugins" => Section::Plugins,
             "about" => Section::About,
+            "whats-new" => Section::WhatsNew,
             _ => return None,
         })
     }
@@ -235,6 +238,7 @@ impl Section {
             Section::Plugins => tr("Plugins"),
             Section::StreamerMode => tr("Streamer Mode"),
             Section::About => tr("About"),
+            Section::WhatsNew => tr("What's new"),
         }
     }
 
@@ -256,6 +260,7 @@ impl Section {
             Section::Themes => 0xbf5af2,
             Section::Plugins => 0xff9f0a,
             Section::StreamerMode => 0x7d3cbd,
+            Section::WhatsNew => 0xff9f0a,
             Section::Keybinds | Section::Window | Section::Advanced | Section::About => 0x8e8e93,
         }
     }
@@ -281,6 +286,7 @@ impl Section {
             Section::Plugins => Icon::Plugins,
             Section::StreamerMode => Icon::EyeOff,
             Section::About => Icon::Help,
+            Section::WhatsNew => Icon::Sparkles,
         }
     }
 }
@@ -321,7 +327,10 @@ const GROUPS: [(&str, &[Section]); 4] = [
             Section::Plugins,
         ],
     ),
-    (later("System"), &[Section::Advanced, Section::About]),
+    (
+        later("System"),
+        &[Section::Advanced, Section::About, Section::WhatsNew],
+    ),
 ];
 
 /// Which dropdown is open, at most one.
@@ -368,6 +377,10 @@ pub struct Settings {
     pub more: Option<Key>,
     pub found: Option<Found>,
     pub folds: Vec<Card>,
+    /// What's new: the versions opened, by their place in the list, and the
+    /// one the keyboard is on.
+    pub versions: Vec<usize>,
+    pub version: Option<usize>,
     theme_filter: appearance::ThemeFilter,
     /// The version was copied a moment ago, which the stamp and About say.
     pub copied: bool,
@@ -508,6 +521,10 @@ pub enum Event {
     Restart,
     /// Tab, Shift+Tab, Enter or Space on Settings → Themes.
     ThemeKey(ThemeKey),
+    /// A version on What's new: it opens or closes.
+    Version(usize),
+    /// The same keys there.
+    VersionKey(ThemeKey),
 }
 
 impl Settings {
@@ -552,6 +569,9 @@ impl Settings {
         self.query.clear();
         self.found = None;
         self.record = None;
+        if before != Some(section) {
+            (self.versions, self.version) = Default::default();
+        }
         self.logs = (section == Section::Advanced).then(|| read_logs(cx.client.root()));
         if let Some(before) = before.filter(|before| *before != section) {
             leave_new(cx, before);
@@ -624,13 +644,7 @@ impl Settings {
             shown = shown.chain(self.update(Event::Theme(installed), cx));
         }
         self.found = Some(found);
-        shown.chain(
-            iced::advanced::widget::operate(Find {
-                content: None,
-                row: None,
-            })
-            .map(|offset| crate::app::settings(Event::Reveal(offset))),
-        )
+        shown.chain(to_found())
     }
 
     /// Opens the page a [`catalog::Place`] is on, on its tab.
@@ -858,6 +872,8 @@ impl Settings {
             }
             Event::DesktopIcon(event) => return self.desktop_icon_event(event, cx),
             Event::ThemeKey(key) => return self.theme_key(key, cx),
+            Event::Version(at) => self.turn_version(at),
+            Event::VersionKey(key) => return self.version_key(key),
             Event::Theme(event) => {
                 // A click puts the keys back where they were before Tab.
                 self.marketplace.focus = None;
@@ -1058,6 +1074,15 @@ impl Closes for Settings {
             cx.request(Request::Focus(Focus::Default));
         }
     }
+}
+
+/// Scrolls to the row with [`FOUND`], once it's drawn.
+fn to_found() -> Task<Message> {
+    iced::advanced::widget::operate(Find {
+        content: None,
+        row: None,
+    })
+    .map(|offset| crate::app::settings(Event::Reveal(offset)))
 }
 
 /// Finds how far down the page the row a search led to is: the row's top
@@ -1353,6 +1378,7 @@ impl<'a> Page<'a> {
             Key::WindowsEffects => linked && cfg!(windows),
             Key::MicTest => yapfast_core::discord_audio::AVAILABLE,
             Key::FlashTaskbar => cfg!(windows),
+            Key::GpuDecoding => cfg!(target_os = "linux"),
             Key::AppIcon if self.cx.layout.prefs.application_icon_follows_theme() => false,
             Key::AppIcon | Key::AppIconFollowsTheme | Key::TrayIcon => {
                 crate::desktop::desktop().supports_desktop_icons()
@@ -1511,6 +1537,7 @@ impl<'a> Page<'a> {
             Section::Plugins => self.plugins_page(),
             Section::StreamerMode => self.streamer_page(),
             Section::About => self.about_page(),
+            Section::WhatsNew => self.whats_new_page(),
         };
         let line = bar(theme.line, Length::Fill, 1);
         let bar_over = (section == Section::Profiles && !searching)

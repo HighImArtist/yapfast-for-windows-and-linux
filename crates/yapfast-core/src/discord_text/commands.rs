@@ -854,6 +854,25 @@ pub fn live(
         )));
         return;
     }
+    if let Ok(Live::EventAnswer {
+        guild,
+        answer,
+        me,
+        added,
+    }) = &event
+    {
+        let _ = events.send(Event::ServerEvents {
+            guild: guild.clone(),
+            told: Box::new(crate::chat::EventTold::Heard {
+                event: answer.event.clone(),
+                date: answer.date.clone(),
+                interested: answer.interested,
+                me: *me,
+                added: *added,
+            }),
+        });
+        return;
+    }
     if let Ok(Live::Typing {
         guild,
         channel,

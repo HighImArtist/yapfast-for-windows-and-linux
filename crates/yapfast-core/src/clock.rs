@@ -232,6 +232,17 @@ pub fn day(seconds: u64) -> String {
     day_in(&Local, seconds, format_for(false))
 }
 
+/// A date written as `2026-12-30`, as [`day`] writes it; empty when it isn't
+/// one.
+pub fn calendar_day(date: &str) -> String {
+    chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+        .ok()
+        .and_then(|date| date.and_hms_opt(12, 0, 0))
+        .and_then(|noon| u64::try_from(noon.and_utc().timestamp()).ok())
+        .map(|seconds| day_in(&chrono::Utc, seconds, format_for(false)))
+        .unwrap_or_default()
+}
+
 /// A profile's date as Discord's client writes it, such as `Nov 5, 2026`,
 /// whatever the date format chosen; empty when unknown.
 pub fn profile_day(seconds: u64) -> String {

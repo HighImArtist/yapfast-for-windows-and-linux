@@ -102,6 +102,10 @@ events! {
     GuildScheduledEventExceptionCreate = "GUILD_SCHEDULED_EVENT_EXCEPTION_CREATE",
     GuildScheduledEventExceptionUpdate = "GUILD_SCHEDULED_EVENT_EXCEPTION_UPDATE",
     GuildScheduledEventExceptionDelete = "GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE",
+    /// Someone answered a scheduled event or one of its dates, or took that
+    /// back.
+    GuildScheduledEventUserAdd = "GUILD_SCHEDULED_EVENT_USER_ADD",
+    GuildScheduledEventUserRemove = "GUILD_SCHEDULED_EVENT_USER_REMOVE",
     GuildStickersUpdate = "GUILD_STICKERS_UPDATE",
     ChannelCreate = "CHANNEL_CREATE",
     ChannelUpdate = "CHANNEL_UPDATE",
@@ -245,6 +249,14 @@ mod tests {
             (
                 "GUILD_SCHEDULED_EVENT_EXCEPTION_DELETE",
                 Event::GuildScheduledEventExceptionDelete,
+            ),
+            (
+                "GUILD_SCHEDULED_EVENT_USER_ADD",
+                Event::GuildScheduledEventUserAdd,
+            ),
+            (
+                "GUILD_SCHEDULED_EVENT_USER_REMOVE",
+                Event::GuildScheduledEventUserRemove,
             ),
             ("GUILD_STICKERS_UPDATE", Event::GuildStickersUpdate),
             ("CHANNEL_CREATE", Event::ChannelCreate),

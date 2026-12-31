@@ -490,14 +490,25 @@ pub fn answers(subscriptions: &Value) -> Vec<Answer> {
         .flatten()
         .filter_map(|answer| {
             Some(Answer {
-                event: answer["guild_scheduled_event_id"].as_str()?.to_owned(),
-                date: answer["guild_scheduled_event_exception_id"]
-                    .as_str()
-                    .map(str::to_owned),
                 interested: answer["response"].as_u64() == Some(INTERESTED),
+                ..Answer::heard(answer)?
             })
         })
         .collect()
+}
+
+impl Answer {
+    /// Someone's, as a GUILD_SCHEDULED_EVENT_USER_* dispatch tells it: a yes
+    /// where it doesn't say.
+    pub fn heard(answer: &Value) -> Option<Self> {
+        Some(Self {
+            event: answer["guild_scheduled_event_id"].as_str()?.to_owned(),
+            date: answer["guild_scheduled_event_exception_id"]
+                .as_str()
+                .map(str::to_owned),
+            interested: answer["response"].as_u64().unwrap_or(INTERESTED) == INTERESTED,
+        })
+    }
 }
 
 /// How many people are interested in an event and in each of the dates asked

@@ -553,6 +553,51 @@ fn an_apps_answer_says_who_used_it_and_who_installed_it() {
     }
 }
 
+/// A message that didn't go is sent again or taken out from its menu too, and
+/// has no row that needs it to be on Discord.
+#[test]
+fn a_message_that_failed_offers_to_go_again() {
+    use yapfast_core::chat::Delivery;
+    let (mut app, _folder) = everything();
+    change(&mut app, |state| {
+        state.selected = Some(GENERAL.into());
+        state.room_ready = true;
+        state.messages = Arc::new(vec![Arc::new(ChatMessage {
+            item: "t:1".into(),
+            id: "t:1".into(),
+            author: "Hal".into(),
+            body: "Hello".into(),
+            own: true,
+            can_edit: false,
+            delivery: Delivery::Failed,
+            ..Default::default()
+        })]);
+    });
+    let _ = crate::menus::open_menu(&mut app, 0, Point::new(300.0, 300.0));
+    let labels: Vec<String> = groups(&app).concat();
+    for row in ["Copy Text", "Resend Message", "Delete Message"] {
+        assert!(
+            labels.iter().any(|label| label == row),
+            "{row} in {labels:?}"
+        );
+    }
+    for row in ["Pin Message", "Copy Message Link", "Create Thread", "Reply"] {
+        assert!(
+            !labels.iter().any(|label| label == row),
+            "{row} in {labels:?}"
+        );
+    }
+    app.client.sent.clear();
+    interact(&mut app, |ui| {
+        ui.click("Resend Message").expect("the row");
+    });
+    assert!(
+        matches!(app.client.sent.as_slice(), [Command::Retry { item, .. }] if item == "t:1"),
+        "{} commands",
+        app.client.sent.len()
+    );
+}
+
 /// A message of #general as a search or the list of pins holds it.
 fn found_message(own: bool, pinned: bool) -> ChatMessage {
     ChatMessage {
@@ -570,6 +615,16 @@ fn found_message(own: bool, pinned: bool) -> ChatMessage {
 
 /// Searches the server and shows `message` as the one result.
 fn search_finds(app: &mut App, message: ChatMessage) {
+    search_finds_in(app, GENERAL, None, message);
+}
+
+/// The same, in `room`: with `thread`, one that isn't listed.
+fn search_finds_in(
+    app: &mut App,
+    room: &str,
+    thread: Option<(String, Option<String>)>,
+    message: ChatMessage,
+) {
     use yapfast_core::chat::{Event as Core, SearchHit, SearchSort, Searched};
     change(app, |state| state.selected = Some(GENERAL.into()));
     app.searching.text = "plan".into();
@@ -582,9 +637,9 @@ fn search_finds(app: &mut App, message: ChatMessage) {
         result: Ok(Searched::Page {
             total: 1,
             hits: vec![SearchHit {
-                room: GENERAL.into(),
+                room: room.into(),
                 message,
-                thread: None,
+                thread,
             }],
             words: "plan".into(),
             indexing_older: false,
@@ -1556,6 +1611,67 @@ fn a_channel_with_spoilers_asks_before_it_shows_and_can_be_hidden_again() {
     let _ = choose(&mut app, &["Re-hide Spoiler Channel"]);
     assert!(shows(&app, asks));
     assert!(app.layout.gates_passed.is_empty());
+}
+
+#[test]
+fn a_spoiler_channels_messages_say_nothing_in_a_search_or_the_inbox() {
+    use yapfast_core::application::{Action, Navigation};
+    let (mut app, _folder) = discord_server(0, |server, _| {
+        server
+            .text_channels
+            .iter_mut()
+            .find(|channel| GENERAL.ends_with(&format!(":{}", channel.id)))
+            .expect("#general")
+            .spoiler = true;
+    });
+    app.client
+        .dispatch(Action::Navigate(Navigation::Server(SERVER.into())));
+    let _ = app.sync();
+    let hidden = "Sent a message in a spoiler channel";
+    search_finds(&mut app, found_message(false, false));
+    let said = |app: &App| app.searching.results[0].found.message.body.clone();
+    assert_eq!(said(&app), hidden);
+    assert_eq!(app.searching.results[0].found.message.author, "Bob");
+    // The inbox lists the channel, and asks for nothing of it.
+    change(&mut app, |state| {
+        let room = state.rooms.iter_mut().find(|room| room.id == GENERAL);
+        Arc::make_mut(room.expect("#general")).unread = 3;
+    });
+    let fetches = |app: &App| {
+        let blocks = crate::unreads::blocks(app);
+        let block = blocks.iter().find(|block| block.room == GENERAL);
+        block.expect("listed").fetches
+    };
+    assert!(!fetches(&app));
+
+    // Agreed to, both show.
+    app.client.dispatch(Action::SelectRoom(GENERAL.into()));
+    app.client.dispatch(Action::PassGate);
+    let _ = app.sync();
+    assert_eq!(said(&app), "The plan for tonight");
+    assert!(fetches(&app));
+
+    // Hidden again, what the inbox already had goes too.
+    let page = yapfast_core::chat::UnreadPage {
+        messages: vec![found_message(false, false)],
+        more: false,
+    };
+    let _ = app.update(Message::Bar(crate::window_bar::Event::Inbox));
+    change(&mut app, |state| {
+        state.unreads.insert(GENERAL.into(), Some(Ok(page.clone())));
+    });
+    let laid = |app: &App| app.inbox.as_ref().expect("open").shown.contains_key(GENERAL);
+    let _ = app.sync();
+    assert!(laid(&app));
+    app.client.dispatch(Action::RehideSpoilers(GENERAL.into()));
+    let _ = app.sync();
+    assert!(!laid(&app));
+
+    // A thread in it that isn't listed is behind the same gate.
+    let thread = Some(("Plans".into(), Some(GENERAL.into())));
+    let room = format!("{SERVER}:999");
+    search_finds_in(&mut app, &room, thread, found_message(false, false));
+    assert_eq!(said(&app), hidden);
 }
 
 #[test]

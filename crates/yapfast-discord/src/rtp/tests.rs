@@ -1511,3 +1511,55 @@ fn holds_resends_to_the_target_over_half_a_second() {
     assert!(!limit.allows(1_200, 1_000_000, start + Duration::from_millis(499)));
     assert!(limit.allows(1_200, 1_000_000, start + Duration::from_millis(500)));
 }
+
+/// Once resends show the round trip, a missing packet is asked for again
+/// that soon, as many times, and given up on sooner.
+#[test]
+fn asks_again_after_the_round_trip() {
+    let start = std::time::Instant::now();
+    let at = |ms| start + std::time::Duration::from_millis(ms);
+    let held = |sequence: u16| Held {
+        payload_type: 101,
+        marker: true,
+        sequence,
+        timestamp: 0,
+        ssrc: 5,
+        payload: vec![1],
+        orientation: None,
+    };
+    let mut reorder = Reorder::default();
+    reorder.insert(held(0), at(0));
+    let mut now = 0;
+    // Twenty packets lost one at a time, each back 30 ms after the ask.
+    for gap in 0..20u16 {
+        let missing = gap * 2 + 1;
+        reorder.insert(held(missing + 1), at(now));
+        assert_eq!(reorder.to_ask(at(now)), [missing]);
+        let answer = reorder.insert_resent(held(missing), at(now + 30));
+        assert_eq!(answer, Arrival::Recovered);
+        now += 50;
+        assert_eq!(reorder.ready(at(now)).1, 0);
+    }
+    // One that never comes: each ask about a round trip after the last.
+    reorder.insert(held(42), at(now));
+    let mut asks = vec![];
+    let mut gave_up = None;
+    for ms in 0..1200 {
+        if !reorder.to_ask(at(now + ms)).is_empty() {
+            asks.push(ms);
+        }
+        if gave_up.is_none() && reorder.ready(at(now + ms)).1 > 0 {
+            gave_up = Some(ms);
+        }
+    }
+    assert_eq!(asks.len(), ASKS as usize);
+    assert!(asks[1] >= 30 && asks[1] <= 40, "{asks:?}");
+    assert_eq!(gave_up, Some(GIVE_UP_SOONEST.as_millis() as u64));
+
+    // Without any answer yet it goes by the default, as before.
+    let mut reorder = Reorder::default();
+    reorder.insert(held(0), at(0));
+    reorder.insert(held(2), at(0));
+    assert_eq!(reorder.ready(at(1099)).1, 0);
+    assert_eq!(reorder.ready(at(1100)).1, 1);
+}

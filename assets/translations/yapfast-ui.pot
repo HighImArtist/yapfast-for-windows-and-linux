@@ -656,10 +656,6 @@ msgstr ""
 msgid "Add:"
 msgstr ""
 
-#: crates/yapfast-iced/src/profile/full.rs
-msgid "Adding more from Yapfast is coming soon."
-msgstr ""
-
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Adding..."
 msgstr ""
@@ -762,6 +758,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "All Users"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "All versions"
 msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
@@ -2996,6 +2996,10 @@ msgstr ""
 msgid "Decline"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Decode streams with the GPU"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Deep"
 msgstr ""
@@ -3576,7 +3580,7 @@ msgstr ""
 msgid "Embed Links"
 msgstr ""
 
-#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr ""
 
@@ -4018,6 +4022,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "First in List"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/pages/whats_new.rs
+msgid "First version"
 msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/person.rs
@@ -4838,6 +4846,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It takes much less processor time, on NVIDIA cards so far. Off, or where the card can't decode a stream, Yapfast decodes on the processor. Applies to the next stream you watch."
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -5737,7 +5749,7 @@ msgid "Menus"
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Menus offer Copy ID for servers, channels and people."
+msgid "Menus offer to copy the ID of servers, channels, people, messages and more."
 msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced/src/switcher.rs
@@ -6144,7 +6156,7 @@ msgstr ""
 msgid "Nickname for {}"
 msgstr ""
 
-#: src/build_info.rs
+#: src/build_info.rs crates/yapfast-iced/src/settings/pages/whats_new.rs
 msgid "Nightly"
 msgstr ""
 
@@ -7035,6 +7047,10 @@ msgid "Pick a default emoji that your members will use to react to a post from t
 msgstr ""
 
 #: crates/yapfast-iced/src/picker/emoji.rs
+msgid "Pick an emoji for the tag."
+msgstr ""
+
+#: crates/yapfast-iced/src/picker/emoji.rs
 msgid "Pick an emoji for your message."
 msgstr ""
 
@@ -7294,12 +7310,8 @@ msgstr ""
 msgid "Privacy Policy"
 msgstr ""
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy Settings"
-msgstr ""
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Privacy settings"
 msgstr ""
 
 #: crates/yapfast-iced/src/channel_settings.rs
@@ -7810,6 +7822,10 @@ msgstr ""
 msgid "Resend Code"
 msgstr ""
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Resend Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Reset"
 msgstr ""
@@ -8162,6 +8178,10 @@ msgstr ""
 msgid "Security Actions"
 msgstr ""
 
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "See all versions"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "See Thread"
 msgstr ""
@@ -8334,12 +8354,16 @@ msgstr ""
 msgid "SENSITIVE CONTENT FILTERS"
 msgstr ""
 
-#: crates/yapfast-core/src/application.rs
+#: crates/yapfast-core/src/application/gates.rs
 msgid "Sent a message"
 msgstr ""
 
-#: crates/yapfast-core/src/application.rs
+#: crates/yapfast-core/src/application/gates.rs
 msgid "Sent a message in a spoiler channel"
+msgstr ""
+
+#: crates/yapfast-core/src/application/gates.rs
+msgid "Sent a message in an age-restricted channel"
 msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
@@ -8524,6 +8548,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/search.rs
 msgid "Settings"
+msgstr ""
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Share activity information from games and connected apps I use, including when and how I engage."
 msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
@@ -9002,7 +9030,7 @@ msgstr ""
 msgid "Spoiler Channel"
 msgstr ""
 
-#: src/build_info.rs
+#: src/build_info.rs crates/yapfast-iced/src/settings/pages/whats_new.rs
 msgid "Stable"
 msgstr ""
 
@@ -9630,6 +9658,10 @@ msgstr ""
 msgid "The recommended minimum size is 960x540 and recommended aspect ratio is 16:9."
 msgstr ""
 
+#: src/update.rs
+msgid "The release list is too large to be right."
+msgstr ""
+
 #: src/update/signature.rs
 msgid "The release's signature doesn't check out, so nothing was installed."
 msgstr ""
@@ -10204,6 +10236,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turned off again, Yapfast keeps its version until a newer stable one is out."
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -11066,6 +11102,10 @@ msgstr ""
 msgid "Watching"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Watching a stream uses the graphics card's video decoder."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Watching: {}"
 msgstr ""
@@ -11126,6 +11166,10 @@ msgstr ""
 msgid "What are we chatting about?"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "What each version of Yapfast added."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "what happened to all the beans"
 msgstr ""
@@ -11142,7 +11186,7 @@ msgstr ""
 msgid "What's happening?"
 msgstr ""
 
-#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/about.rs
 msgid "What's new"
 msgstr ""
 
@@ -11474,6 +11518,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/search_filters.rs
 msgid "You have reached the maximum length for a search query."
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/pages/whats_new.rs
+msgid "You have this version"
 msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs

@@ -811,11 +811,15 @@ impl App {
                     Place::new(shown, Point::new(right - size.width, bottom), 8.0)
                         .anchor(Anchor::Bottom)
                 }
-                Target::React(_, at) | Target::Status(at) | Target::Poll(_, at) => {
-                    Place::new(shown, *at, 8.0).anchor(Anchor::Pointer)
-                }
+                Target::React(_, at)
+                | Target::Status(at)
+                | Target::Poll(_, at)
+                | Target::Forum(_, at) => Place::new(shown, *at, 8.0).anchor(Anchor::Pointer),
             };
-            if matches!(picker.target, Target::Status(_) | Target::Poll(..)) {
+            if matches!(
+                picker.target,
+                Target::Status(_) | Target::Poll(..) | Target::Forum(..)
+            ) {
                 over_dialogs = Some(place);
             } else {
                 layers = layers

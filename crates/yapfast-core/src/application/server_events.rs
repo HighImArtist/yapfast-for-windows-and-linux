@@ -74,6 +74,10 @@ pub struct EventChannel {
     pub creates: bool,
 }
 
+/// The list of who is interested follows their answers up to this many people:
+/// a longer one, as a big server's, stays as it was opened.
+const GUESTS_FOLLOWED: usize = 100;
+
 /// How many people are interested in an event, and how many fewer in each of
 /// its dates, as Discord's client counts them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -315,13 +319,6 @@ impl Application {
 
     /// Keeps this account's answer, and counts it.
     fn set_event_answer(&mut self, event: &str, date: Option<String>, answer: Option<bool>) {
-        let counted = self
-            .state
-            .servers
-            .iter()
-            .flat_map(|server| &server.events)
-            .find(|known| known.id == event)
-            .map_or(0, |known| known.interested);
         let answers: &mut Answers = self
             .state
             .event_answers
@@ -331,6 +328,27 @@ impl Application {
             Some(answer) => answers.insert(date.clone(), answer),
             None => answers.remove(&date),
         };
+        if before != answer {
+            self.count_event_answer(event, date, before, answer);
+        }
+    }
+
+    /// Counts someone's answer to an event, or to one date of it, in place of
+    /// the one before.
+    fn count_event_answer(
+        &mut self,
+        event: &str,
+        date: Option<String>,
+        before: Option<bool>,
+        answer: Option<bool>,
+    ) {
+        let counted = self
+            .state
+            .servers
+            .iter()
+            .flat_map(|server| &server.events)
+            .find(|known| known.id == event)
+            .map_or(0, |known| known.interested);
         let interest = self
             .state
             .event_interests
@@ -354,6 +372,20 @@ impl Application {
                 *interest.away.entry(date).or_default() += one(answer) - one(before);
             }
         }
+    }
+
+    /// Whether the open window lists who is interested in `event`, and few
+    /// enough of them that one more or fewer shows.
+    fn lists_guests_of(&self, event: &str) -> bool {
+        self.state
+            .events
+            .as_ref()
+            .and_then(|window| window.shown.as_ref())
+            .is_some_and(|shown| {
+                shown.guests
+                    && shown.event == event
+                    && matches!(&shown.people, Some(Ok(people)) if people.len() < GUESTS_FOLLOWED)
+            })
     }
 
     /// Moves, cancels or restores one date of a repeating event.
@@ -550,6 +582,39 @@ impl Application {
                 if let Some(error) = error {
                     self.set_event_answer(&event, date, before);
                     self.state.notice = Some(error);
+                }
+            }
+            EventTold::Heard {
+                event,
+                date,
+                interested,
+                me,
+                added,
+            } => {
+                let (before, answer) = if added {
+                    (None, Some(interested))
+                } else {
+                    (Some(interested), None)
+                };
+                // This account's own are known by what it said before: they
+                // come back to the device that sent them, too.
+                if me {
+                    self.set_event_answer(&event, date, answer);
+                } else {
+                    self.count_event_answer(&event, date, before, answer);
+                }
+                if self.lists_guests_of(&event)
+                    && let Some(shown) = self
+                        .state
+                        .events
+                        .as_ref()
+                        .and_then(|window| window.shown.as_ref())
+                {
+                    let ask = EventAsk::Guests {
+                        event,
+                        date: shown.date.clone(),
+                    };
+                    return Self::ask_events(&discord::server_id(guild), ask);
                 }
             }
             EventTold::Cover(result) => {

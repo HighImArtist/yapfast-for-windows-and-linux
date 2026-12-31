@@ -80,14 +80,14 @@ pub struct Searching {
     asked: Option<String>,
     /// The Filters dialog, while it's open.
     pub(crate) filters: Option<crate::search_filters::Filters>,
-    results: Vec<Result>,
+    pub(crate) results: Vec<Result>,
     words: String,
 }
 
 /// A result's card, its room, and over the first of a run in one of a
 /// server's channels, the channel's heading.
-struct Result {
-    found: Found,
+pub(crate) struct Result {
+    pub(crate) found: Found,
     room: String,
     heading: Option<Heading>,
 }
@@ -608,6 +608,11 @@ pub fn forget_found(app: &mut App) {
     app.searching.results.clear();
 }
 
+/// The channel of a result's thread that isn't listed.
+fn channel_of(hit: &yapfast_core::chat::SearchHit) -> Option<&str> {
+    hit.thread.as_ref()?.1.as_deref()
+}
+
 /// Builds the cards of the page shown, keeping those that are the same.
 pub fn search_sync(app: &mut App) {
     remember_search(app);
@@ -623,6 +628,13 @@ pub fn search_sync(app: &mut App) {
         && app.searching.results.iter().zip(hits).all(|(shown, hit)| {
             shown.found.message.item == hit.message.item
                 && shown.found.message.pinned == hit.message.pinned
+                // Agreeing to see its channel shows what it says.
+                && shown.found.message.body
+                    == app
+                        .client
+                        .app
+                        .said_behind_gate(&hit.room, channel_of(hit))
+                        .unwrap_or(&hit.message.body)
         });
     if same && app.searching.words == search.words {
         return;
@@ -658,7 +670,14 @@ pub fn search_sync(app: &mut App) {
                 (None, None) => None,
             };
             Result {
-                found: crate::found::found_marked(app, Arc::new(hit.message.clone()), &words),
+                found: {
+                    let message = Arc::new(hit.message.clone());
+                    let shown = app
+                        .client
+                        .app
+                        .shown_outside(&hit.room, channel_of(hit), &message);
+                    crate::found::found_marked(app, shown, &words)
+                },
                 room: hit.room.clone(),
                 heading,
             }

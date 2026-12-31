@@ -731,6 +731,7 @@ fn play(
     let thread = std::thread::Builder::new()
         .name("yapfast-stream-player".into())
         .spawn(move || {
+            crate::audio_io::raise_thread_priority("stream");
             // About 100 ms queued: the device's own buffer, which the
             // playout's priming and holding are separate from.
             let output = LastingOutput::<i16>::open(

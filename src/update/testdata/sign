@@ -31,3 +31,7 @@ printf '%s' "$sums" > sums.txt
 sign stable stable v0.4.1 "$sums"
 sign nightly nightly v0.5.0-nightly.20261114.3 "$sums"
 sign nightly-as-stable nightly v0.4.1 "$sums"
+sign numbered-stable stable v0.5.1-9 "$sums"
+sign last-by-nightly nightly v0.5.1-9 "$sums"
+sign numbered-nightly nightly nightly-0.5.3-1 "$sums"
+sign chosen-by-stable stable nightly-0.5.3-1 "$sums"

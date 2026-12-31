@@ -1532,7 +1532,7 @@ impl<'a> View<'a> {
         };
         let mut body = vec![
             self.cx.look.dialog_head(
-                tr("Privacy settings").to_owned(),
+                tr("Privacy Settings").to_owned(),
                 message(Event::ClosePrivacy),
             ),
             form::note(theme, dialog.name.as_str()),
@@ -1558,8 +1558,9 @@ impl<'a> View<'a> {
             ),
             toggle(
                 tr("Share my activity"),
-                "Share activity information from games and connected apps I use, \
-                 including when and how I engage.",
+                tr(
+                    "Share activity information from games and connected apps I use, including when and how I engage.",
+                ),
                 privacy.activity_status,
                 true,
                 ServerPrivacy {

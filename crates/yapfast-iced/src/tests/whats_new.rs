@@ -1,7 +1,8 @@
-//! What's new (`whats_new`): where it opens from, and what closes it.
+//! What's new (`whats_new`): where it opens from, and what closes it, and
+//! Settings' page with every version.
 
 use iced::{
-    Point, Size,
+    Point,
     keyboard::{Key, key::Named},
 };
 
@@ -77,25 +78,86 @@ fn close_escape_and_a_click_beside_it_close_it() {
 }
 
 #[test]
-fn about_opens_it_over_settings() {
+fn it_leads_to_every_version() {
     let (mut app, _folder) = preview();
+    open(&mut app);
+    click(&mut app, "See all versions");
+    assert!(app.whats_new.is_none());
+    let settings = app.win.settings.get().expect("Settings");
+    assert_eq!(settings.section(), Section::WhatsNew);
+}
+
+/// Each line of releases with its summary, and its versions closed until one
+/// is clicked, or opened from the keyboard.
+#[test]
+fn the_page_has_every_version_and_opens_one() {
+    let (mut app, _folder) = preview();
+    app.shell.frame = iced::Size::new(1100.0, 3000.0);
+    crate::window_bar::fit_window(&mut app);
+    app.build.version = "0.5.1-6".into();
     let _ = app.update(crate::app::settings(Settings::Open(Section::About)));
     click(&mut app, "What's new");
-    let title = title(&app);
-    assert!(shows(&app, &title));
-    let _ = app.update(Message::Key(Key::Named(Named::Escape), Default::default()));
-    assert!(app.whats_new.is_none());
-    assert!(shows(&app, "What's new"), "back on About");
+    let lines = crate::whats_new::lines();
+    let count: usize = lines.iter().map(|line| line.versions.len()).sum();
+    let summed = lines[0].summary[0].points[0];
+    assert!(present(&app, lines[0].title) && present(&app, summed));
+    for version in lines.iter().flat_map(|line| &line.versions) {
+        let first = version.version == "0.5.1-linux.1";
+        let name = if first {
+            "First version"
+        } else {
+            version.version
+        };
+        assert!(present(&app, name), "{name}");
+        assert!(
+            !present(&app, version.groups[0].points[0]),
+            "{name} is closed"
+        );
+    }
+    let newest = &lines[0].versions[0];
+    let point = newest.groups[0].points[0];
+    click(&mut app, newest.version);
+    assert!(present(&app, point));
+    click(&mut app, newest.version);
+    assert!(!present(&app, point));
+
+    let key = |app: &mut App, key, modifiers| {
+        let _ = app.update(Message::Key(Key::Named(key), modifiers));
+    };
+    key(&mut app, Named::Enter, Default::default());
+    assert!(!present(&app, point), "none is chosen yet");
+    key(&mut app, Named::Tab, Default::default());
+    key(&mut app, Named::Enter, Default::default());
+    assert!(present(&app, point));
+    key(&mut app, Named::Space, Default::default());
+    assert!(!present(&app, point));
+    key(&mut app, Named::Tab, iced::keyboard::Modifiers::SHIFT);
+    let settings = app.win.settings.get().expect("Settings");
+    assert_eq!(settings.version, Some(count - 1), "round to the last");
 }
 
 #[test]
-fn a_small_window_keeps_its_buttons() {
+fn the_page_says_which_version_runs() {
     let (mut app, _folder) = preview();
-    app.shell.frame = Size::new(480.0, 320.0);
-    let _ = app.sync();
-    open(&mut app);
-    let title = title(&app);
-    for text in [title.as_str(), "View on GitHub", "Close"] {
-        assert!(shows(&app, text), "{text}");
-    }
+    app.build.version = "0.5.1-6".into();
+    let _ = app.update(crate::app::settings(Settings::Open(Section::WhatsNew)));
+    let mut said = 0;
+    interact(&mut app, |ui| {
+        let _ = ui.find(|candidate: iced_test::selector::Candidate<'_>| {
+            if let iced_test::selector::Candidate::Text { content, .. } = candidate {
+                said += usize::from(content.contains("You have this version"));
+            }
+            None::<()>
+        });
+    });
+    assert_eq!(said, 1);
+}
+
+#[test]
+fn about_leads_to_the_page() {
+    let (mut app, _folder) = preview();
+    let _ = app.update(crate::app::settings(Settings::Open(Section::About)));
+    click(&mut app, "What's new");
+    let settings = app.win.settings.get().expect("Settings");
+    assert_eq!(settings.section(), Section::WhatsNew);
 }

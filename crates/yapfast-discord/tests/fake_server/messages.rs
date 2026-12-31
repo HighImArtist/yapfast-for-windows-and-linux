@@ -1128,7 +1128,7 @@ async fn saves_a_picture_whole_and_openable() {
         guild,
         general,
         ..
-    } = Fixture::start("saves_a_picture_whole_and_openable").await;
+    } = Fixture::start_with("saves_a_picture_whole_and_openable", &["--images", "5"]).await;
     let messages = discord
         .history(&guild, &general, Span::Latest)
         .await

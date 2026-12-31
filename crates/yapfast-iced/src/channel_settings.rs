@@ -181,6 +181,9 @@ pub enum Event {
     Topic(field::Event),
     Typed(String),
     Copy(String),
+    /// Opens the picker for a forum's tag, by its place, or with none for
+    /// its default reaction.
+    PickEmoji(Option<usize>),
 }
 
 fn shake(step: form::ShakeStep) -> Message {
@@ -285,6 +288,8 @@ impl Screen {
                 Task::none()
             }
             Event::Copy(text) => iced::clipboard::write(text),
+            // The window opens the picker.
+            Event::PickEmoji(_) => Task::none(),
             Event::Input(input) => {
                 self.open = None;
                 let page = matches!(input, ChannelInput::Section(_));
@@ -930,16 +935,12 @@ impl<'a> View<'a> {
         for (at, tag) in forum.tags.iter().enumerate() {
             tags = tags.push(
                 row![
-                    form::entry(
-                        theme,
-                        iced::widget::Id::from(format!("forum-tag-emoji-{at}")),
-                        tr("Emoji"),
-                        &tag.emoji,
-                    )
-                    .on_input_maybe(
-                        ready.then_some(move |text| input(ChannelInput::TagEmoji(at, text))),
-                    )
-                    .width(96),
+                    crate::dialogs::emoji_slot(
+                        self.cx,
+                        Some(tag.emoji.as_str()).filter(|emoji| !emoji.is_empty()),
+                        Message::ChannelSettings(Event::PickEmoji(Some(at))),
+                        input(ChannelInput::TagEmoji(at, String::new())),
+                    ),
                     form::entry(
                         theme,
                         iced::widget::Id::from(format!("forum-tag-{at}")),
@@ -1002,9 +1003,12 @@ impl<'a> View<'a> {
             .view(look),
             form::group([
                 form::heading(theme, tr("DEFAULT REACTION")),
-                form::entry(theme, "forum-reaction", tr("Emoji"), &forum.reaction)
-                    .on_input_maybe(ready.then_some(|text| input(ChannelInput::Reaction(text))))
-                    .into(),
+                crate::dialogs::emoji_slot(
+                    self.cx,
+                    Some(forum.reaction.as_str()).filter(|emoji| !emoji.is_empty()),
+                    Message::ChannelSettings(Event::PickEmoji(None)),
+                    input(ChannelInput::Reaction(String::new())),
+                ),
                 form::note(
                     theme,
                     tr(

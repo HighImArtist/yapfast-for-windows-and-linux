@@ -428,17 +428,22 @@ Windows they join MMCSS's "Pro Audio" task, as Discord's and browsers' audio
 threads do, so a game using every core doesn't hold them up past the 40 ms
 the speakers have queued. On Linux they ask for `SCHED_FIFO` at priority 10,
 below PipeWire's, which works where the user's limits allow real-time
-priority, as PipeWire's set them for its group. Most desktops' don't, but let
-a program take a nice level of -10, which they take then: ahead of a game's or
-a build's threads. Otherwise they stay as they were. The microphone's thread, which runs the noise suppressor, raises its
+priority, as PipeWire's set them for its group. Most desktops' don't: they take
+a nice level of -10 then, and ask RealtimeKit (`audio_io/realtime.rs`), as
+PipeWire and browsers do, for real-time priority. The nice level alone isn't
+enough: on a computer whose cores are all busy with builds it woke a thread up
+to 18 ms late, and real-time priority 0.3 ms. RealtimeKit wants a limit on how
+long such a thread runs without a pause; one that reaches it goes back to its
+nice level, with the others. The microphone's thread, which runs the noise suppressor, raises its
 priority a step below theirs (`audio_io::raise_capture_priority`): MMCSS's
-"Audio" task on Windows, `SCHED_FIFO` at 9 or nice -10 on Linux. Above every ordinary
+"Audio" task on Windows, real-time priority 9 or nice -10 on Linux. Above every ordinary
 thread, a stream's x264 encoder or a game on a weak processor doesn't hold it
 up past the microphone's buffer, which others hear as a robotic voice; see
 [Microphone](#microphone) for how it catches up when it's held up all the
 same. Each thread logs at info level, once as it starts, whether it was
-raised ("an audio thread raised its priority", with `thread` `call`,
-`speakers` or `microphone`) or why not. `YAPFAST_VOICE_NO_PRIORITY` leaves
+raised ("an audio thread raised its priority" and "got real-time priority", with `thread` `call`,
+`speakers` or `microphone`, and `stream` for a watched stream's sound) or why
+not. `YAPFAST_VOICE_NO_PRIORITY` leaves
 them at normal priority (see [Troubleshooting](#troubleshooting)).
 
 While a call goes on, Yapfast holds `audio_io::FullSpeed`: on Windows the
@@ -1065,9 +1070,9 @@ held do; it's ignored, and runs by hand (see its comment).
 with, to tell without another build whether raising them is what makes a
 machine's calls worse: `1` or `all` for every one, or a comma-separated list
 of `call` (the call's thread, which sends the microphone and decodes and
-mixes everyone), `speakers` (the thread that plays the mix) and
-`microphone` (the thread that reads the microphone and suppresses its
-noise). It's read as
+mixes everyone), `speakers` (the thread that plays the mix), `microphone`
+(the thread that reads the microphone and suppresses its noise) and `stream`
+(the thread that plays a watched stream's sound). It's read as
 each thread starts, so it applies from the next call. On Windows, for a run
 from a command prompt:
 

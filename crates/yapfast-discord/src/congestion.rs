@@ -32,15 +32,18 @@ pub const FLOOR: u64 = 500_000;
 /// The most a stream starts at, below the cap for 1080p, about what
 /// Discord's client trials 1080p30 at for accounts without Nitro.
 const START: u64 = 2_500_000;
-/// The most a screen starts at. A still picture sends far less than the
-/// target, which can't rise far past what is sent, so a screen that starts to
-/// move has only the rate it started with. A slow uplink queues, and the
-/// target drops.
-const SCREEN_START: u64 = 8_000_000;
+/// The most a screen starts at: more would queue on a slow uplink, and hold up
+/// the call's voice, before the first report tells. It rises by [`FIRST_RAMP`]
+/// from there. A still picture sends far less than the target, which can't rise
+/// far past what is sent, so a screen that starts to move does it then.
+const SCREEN_START: u64 = 2_500_000;
 /// A round trip this far over the lowest is a queue building.
 const QUEUING: Duration = Duration::from_millis(60);
 /// For this many reports in a row.
 const QUEUING_REPORTS: u32 = 2;
+/// And this far over it is one that holds up the call's voice, on the same
+/// uplink: during a screen's first rises one report is enough.
+const DEEP: Duration = Duration::from_millis(150);
 /// A round trip within this of the lowest leaves room to send more.
 const NEAR: Duration = Duration::from_millis(25);
 /// Packets lost since the last report, out of 256, past which the target
@@ -54,6 +57,9 @@ const BACK_OFF: u64 = 85;
 /// Each rise adds this share, in hundredths: about 17 s from the start to
 /// 1080p's cap, with a report a second.
 const RAMP: u64 = 8;
+/// A screen's rises add this share instead until a first queue or loss, or the
+/// limit, says what the uplink carries: from its start to the cap in two seconds.
+const FIRST_RAMP: u64 = 50;
 /// Near the rate it last backed off from, from this share of it in
 /// hundredths, each rise adds a hundredth of that rate instead.
 const NEAR_CAPACITY: u64 = 80;
@@ -169,6 +175,11 @@ pub struct Controller {
     estimate: Option<(u64, Instant)>,
     /// Until when the target doesn't rise.
     held: Option<Instant>,
+    /// The target once the queue it backed off from is gone: until then it's
+    /// lower by what empties that in about a second.
+    after_queue: Option<u64>,
+    /// How the first rises go, by [`FIRST_RAMP`] or [`RAMP`].
+    first_ramp: u64,
     /// The bit/s the server received when it last backed off, which is what
     /// the uplink carried then, until the target rises well past it.
     capacity: Option<u64>,
@@ -192,6 +203,7 @@ impl Controller {
     pub fn screen(cap: u64) -> Self {
         Self {
             target: screen_start(cap),
+            first_ramp: FIRST_RAMP,
             ..Self::new(cap)
         }
     }
@@ -202,6 +214,8 @@ impl Controller {
             cap,
             estimate: None,
             held: None,
+            after_queue: None,
+            first_ramp: RAMP,
             capacity: None,
             slices: VecDeque::new(),
             first: None,
@@ -430,7 +444,9 @@ impl Controller {
         let fraction_lost = reception.fraction_lost;
         let drop = if fraction_lost > LOSSY {
             Some(Reason::Loss)
-        } else if queuing >= QUEUING_REPORTS {
+        } else if queuing >= QUEUING_REPORTS
+            || (queuing > 0 && self.first_ramp != RAMP && over.is_some_and(|over| over > DEEP))
+        {
             Some(Reason::Queuing)
         } else {
             None
@@ -438,24 +454,49 @@ impl Controller {
         if let Some(reason) = drop {
             self.reporters[index].queuing = 0;
             self.held = Some(now + HOLD);
+            self.first_ramp = RAMP;
             // Below what the uplink carried, which is what the server got
             // while the queue built, however much more went out: a picture
             // that turned busy at once sends far past it.
-            let carried = self
-                .received()
-                .or_else(|| self.sending(now))
-                .map_or(self.target, |carried| carried.min(self.target));
+            // While a queue empties the target is lower than that by choice.
+            let carried = match (self.after_queue, self.capacity) {
+                (Some(_), Some(capacity)) => self
+                    .received()
+                    .map_or(capacity, |carried| carried.min(capacity)),
+                _ => self
+                    .received()
+                    .or_else(|| self.sending(now))
+                    .map_or(self.target, |carried| carried.min(self.target)),
+            };
             self.capacity = Some(carried);
             let lower = (carried * BACK_OFF / 100).max(FLOOR);
+            let queued = carried * over.unwrap_or_default().as_millis() as u64 / 1000;
+            self.after_queue = (reason == Reason::Queuing).then_some(lower);
+            let lower = match reason {
+                Reason::Queuing => lower.saturating_sub(queued).max(FLOOR),
+                _ => lower,
+            };
             return (lower < self.target).then(|| {
                 self.target = lower;
                 reason
             });
         }
+        if over.is_some_and(|over| over <= NEAR)
+            && let Some(rate) = self.after_queue.take()
+            && rate > self.target
+        {
+            self.target = rate.min(self.limit(now));
+            return Some(Reason::Ramp);
+        }
         // Rising only on a round trip measured: without one, sending more
         // could fill the queue unseen.
         let held = self.held.is_some_and(|until| now < until);
-        if held || fraction_lost > SOME_LOSS || !over.is_some_and(|over| over <= NEAR) {
+        let some_loss = if self.first_ramp == RAMP {
+            SOME_LOSS
+        } else {
+            LOSSY
+        };
+        if held || fraction_lost > some_loss || !over.is_some_and(|over| over <= NEAR) {
             return None;
         }
         // Only a rate the encoder came near was tried on the uplink.
@@ -468,7 +509,7 @@ impl Controller {
         }
         let step = match self.capacity {
             Some(capacity) if self.target >= capacity * NEAR_CAPACITY / 100 => capacity / 100,
-            _ => self.target * RAMP / 100,
+            _ => self.target * self.first_ramp / 100,
         };
         let higher = (self.target + step)
             .min(self.limit(now))
@@ -632,14 +673,18 @@ mod tests {
             uplink.busy(2, Some(ms(300)), 0),
             [None, Some(Reason::Queuing)]
         );
-        assert!(
-            near(uplink.target(), before * 85 / 100),
-            "{}",
-            uplink.target()
-        );
-        // Held a while, even with the round trip short again.
-        assert_eq!(uplink.busy(2, Some(ms(50)), 0), [None, None]);
+        // Lower than it goes on with, to empty the quarter second queued.
+        let target = uplink.target();
+        assert!(near(target, before * 60 / 100), "{target}");
         assert_eq!(uplink.busy(1, Some(ms(50)), 0), [Some(Reason::Ramp)]);
+        let target = uplink.target();
+        assert!(near(target, before * 85 / 100), "{target}");
+        // Held a while, even with the round trip short again.
+        let said = uplink.busy(4, Some(ms(50)), 0);
+        assert!(
+            said[0].is_none() && said[1..].contains(&Some(Reason::Ramp)),
+            "{said:?}"
+        );
     }
 
     #[test]
@@ -796,10 +841,11 @@ mod tests {
             said.push(uplink.report(Some(ms(trip)), 0));
         }
         assert_eq!(said, [None, Some(Reason::Queuing)]);
+        uplink.busy(1, Some(ms(40)), 0);
         let target = uplink.target();
         assert!(near(target, 5_000_000 * 85 / 100), "{target}");
         // It remembers what the uplink carried, and comes back to it slowly.
-        uplink.busy(3, Some(ms(40)), 0);
+        uplink.busy(2, Some(ms(40)), 0);
         let after = uplink.target();
         uplink.busy(1, Some(ms(40)), 0);
         let step = uplink.target() - after;
@@ -952,5 +998,72 @@ mod tests {
             "the viewer's longer path cut the target: {}",
             controller.target()
         );
+    }
+
+    /// How long a call's voice waits behind a shared screen on an uplink of
+    /// `rate` bit/s with up to a second of queue: the most in ms, how many ms
+    /// it's over 100, both from the start, and the video's bit/s.
+    fn voice_waits(rate: u64) -> (u64, usize, u64) {
+        let mut controller = Controller::screen(CAP);
+        let start = Instant::now();
+        let room = rate / 8;
+        let (mut queue, mut owed, mut out, mut lost) = (0, 0, 0, 0);
+        let mut counted = (0, 0);
+        let mut waits: Vec<u64> = vec![];
+        for at in (0..30_000).step_by(10) {
+            let now = start + ms(at);
+            owed += controller.target() / 800;
+            while owed >= PACKET {
+                owed -= PACKET;
+                controller.sent(now, PACKET as usize);
+                if queue + PACKET > room {
+                    lost += 1;
+                } else {
+                    queue += PACKET;
+                }
+            }
+            let gone = queue.min(rate / 800);
+            queue -= gone;
+            out += gone;
+            waits.push(queue * 1000 / room);
+            if at % 500 == 490 {
+                let arrived = out / PACKET;
+                let (came, missed) = (arrived - counted.0, lost - counted.1);
+                counted = (arrived, lost);
+                // The report tells of the queue as it was a round trip ago.
+                let ago = (30 + waits[waits.len() - 1]) as usize / 10;
+                let seen = waits.len().checked_sub(ago + 1).map_or(0, |at| waits[at]);
+                let reception = Reception {
+                    fraction_lost: (missed * 256 / (came + missed).max(1)) as u8,
+                    highest: (arrived + lost) as u32,
+                    lost: lost as u32,
+                    ..Reception::default()
+                };
+                controller.report(now, Some(ms(30 + seen)), &reception);
+            }
+        }
+        let most = waits.iter().copied().max().unwrap_or(0);
+        let long = waits.iter().filter(|&&wait| wait > 100).count() * 10;
+        (most, long, out * 8 / 30)
+    }
+
+    #[test]
+    fn a_screen_that_starts_leaves_the_voice_room() {
+        for (rate, most, long) in [
+            (2_000_000, 500, 2500),
+            (3_000_000, 350, 1500),
+            (5_000_000, 250, 1200),
+            (20_000_000, 0, 0),
+        ] {
+            let (waited, over, video) = voice_waits(rate);
+            assert!(
+                waited <= most && over <= long,
+                "{rate}: {waited} ms, {over} ms over"
+            );
+            assert!(
+                video >= rate.min(CAP) * 8 / 10,
+                "{rate}: {video} bit/s of video"
+            );
+        }
     }
 }

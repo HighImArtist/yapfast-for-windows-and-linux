@@ -653,10 +653,6 @@ msgstr "Thêm đại từ nhân xưng của bạn"
 msgid "Add:"
 msgstr "Thêm:"
 
-#: crates/yapfast-iced/src/profile/full.rs
-msgid "Adding more from Yapfast is coming soon."
-msgstr "Tăng thêm từ Yapfast sẽ sớm tới."
-
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Adding..."
 msgstr "Đang thêm..."
@@ -760,6 +756,10 @@ msgstr ""
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "All Users"
 msgstr "Tất cả Người Dùng"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "All versions"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "All your friends are here already."
@@ -2993,6 +2993,10 @@ msgstr "Đang huỷ ủy quyền..."
 msgid "Decline"
 msgstr "Từ chối"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Decode streams with the GPU"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Deep"
 msgstr ""
@@ -3573,7 +3577,7 @@ msgstr "Dù sao đi nữa, điện thoại bạn sẽ nhận được thông bá
 msgid "Embed Links"
 msgstr "Nhúng liên kết"
 
-#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "Emoji"
 
@@ -4013,6 +4017,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "First in List"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/pages/whats_new.rs
+msgid "First version"
 msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/person.rs
@@ -4834,6 +4842,10 @@ msgstr "Giữ giá trị tương ứng với cài đặt Hiệu suất."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
 msgstr "Tiêu tốn gần như không thời gian xử lý và có vẻ đẹp hơn ở tốc độ bit thấp. Khi tắt hoặc không có, Yapfast mã hóa trên bộ xử lý."
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It takes much less processor time, on NVIDIA cards so far. Off, or where the card can't decode a stream, Yapfast decodes on the processor. Applies to the next stream you watch."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It works on the raw and stereo microphone too."
@@ -5732,8 +5744,8 @@ msgid "Menus"
 msgstr "Menu"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Menus offer Copy ID for servers, channels and people."
-msgstr "Menu cung cấp sao chép ID cho các server, kênh và người dùng"
+msgid "Menus offer to copy the ID of servers, channels, people, messages and more."
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced/src/switcher.rs
 msgid "Message"
@@ -6139,7 +6151,7 @@ msgstr "Biệt danh"
 msgid "Nickname for {}"
 msgstr "Tên gọi cho {}"
 
-#: src/build_info.rs
+#: src/build_info.rs crates/yapfast-iced/src/settings/pages/whats_new.rs
 msgid "Nightly"
 msgstr "Đêm hôm đó"
 
@@ -7029,6 +7041,10 @@ msgid "Pick a default emoji that your members will use to react to a post from t
 msgstr ""
 
 #: crates/yapfast-iced/src/picker/emoji.rs
+msgid "Pick an emoji for the tag."
+msgstr ""
+
+#: crates/yapfast-iced/src/picker/emoji.rs
 msgid "Pick an emoji for your message."
 msgstr "Chọn biểu tượng cho tin nhắn của bạn."
 
@@ -7288,12 +7304,8 @@ msgstr ""
 msgid "Privacy Policy"
 msgstr "Chính Sách Bảo Mật"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy Settings"
-msgstr "Cài Đặt Bảo Mật"
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Privacy settings"
 msgstr "Cài Đặt Bảo Mật"
 
 #: crates/yapfast-iced/src/channel_settings.rs
@@ -7804,6 +7816,10 @@ msgstr "Bắt buộc. Chọn một."
 msgid "Resend Code"
 msgstr "Gửi Lại Mã"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Resend Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Reset"
 msgstr "Đặt lại"
@@ -8156,6 +8172,10 @@ msgstr "Kết Nối Bảo Mật"
 msgid "Security Actions"
 msgstr "Hành Động Bảo Mật"
 
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "See all versions"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "See Thread"
 msgstr "Xem Chủ đề"
@@ -8328,12 +8348,16 @@ msgstr "Gửi loa theo đúng như nó nhận được, nếu bạn đã xử l�
 msgid "SENSITIVE CONTENT FILTERS"
 msgstr "Bộ lọc nội dung nhạy cảm"
 
-#: crates/yapfast-core/src/application.rs
+#: crates/yapfast-core/src/application/gates.rs
 msgid "Sent a message"
 msgstr ""
 
-#: crates/yapfast-core/src/application.rs
+#: crates/yapfast-core/src/application/gates.rs
 msgid "Sent a message in a spoiler channel"
+msgstr ""
+
+#: crates/yapfast-core/src/application/gates.rs
+msgid "Sent a message in an age-restricted channel"
 msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
@@ -8519,6 +8543,10 @@ msgstr ""
 #: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/search.rs
 msgid "Settings"
 msgstr "Cài đặt"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Share activity information from games and connected apps I use, including when and how I engage."
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Share my activity"
@@ -8996,7 +9024,7 @@ msgstr ""
 msgid "Spoiler Channel"
 msgstr ""
 
-#: src/build_info.rs
+#: src/build_info.rs crates/yapfast-iced/src/settings/pages/whats_new.rs
 msgid "Stable"
 msgstr "Ổn định"
 
@@ -9624,6 +9652,10 @@ msgstr "Các hình ảnh nằm sau các dòng thành viên trong danh sách thà
 msgid "The recommended minimum size is 960x540 and recommended aspect ratio is 16:9."
 msgstr "Kích thước tối thiểu được khuyến nghị là 960x540 và tỷ lệ chiều cao được khuyến nghị là 16:9."
 
+#: src/update.rs
+msgid "The release list is too large to be right."
+msgstr ""
+
 #: src/update/signature.rs
 msgid "The release's signature doesn't check out, so nothing was installed."
 msgstr "Chữ ký của bản phát hành không hợp lệ, do đó không có gì được cài đặt."
@@ -10199,6 +10231,10 @@ msgstr ""
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
 msgstr "Bật loa khi tham gia cuộc gọi"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turned off again, Yapfast keeps its version until a newer stable one is out."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turning it off gives them back to the app that had them."
@@ -11060,6 +11096,10 @@ msgstr "Xem trực tiếp?"
 msgid "Watching"
 msgstr "Đang xem"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Watching a stream uses the graphics card's video decoder."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Watching: {}"
 msgstr "Đang theo dõi: {}"
@@ -11120,6 +11160,10 @@ msgstr "Chúng tôi đã tạm dừng bản xem trước này để tiết kiệ
 msgid "What are we chatting about?"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "What each version of Yapfast added."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "what happened to all the beans"
 msgstr "chuyện gì đã xảy ra với tất cả hạt đậu"
@@ -11136,7 +11180,7 @@ msgstr "Câu hỏi bạn muốn đặt ra là gì?"
 msgid "What's happening?"
 msgstr "Đang xảy ra điều gì?"
 
-#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/about.rs
 msgid "What's new"
 msgstr ""
 
@@ -11468,6 +11512,10 @@ msgstr "Các bạn không có máy chủ chung nào cả"
 #: crates/yapfast-iced/src/search_filters.rs
 msgid "You have reached the maximum length for a search query."
 msgstr "Bạn đã đạt độ dài tối đa cho truy vấn tìm kiếm."
+
+#: crates/yapfast-iced/src/settings/pages/whats_new.rs
+msgid "You have this version"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "You have unsaved changes. Are you sure you want to discard them?"

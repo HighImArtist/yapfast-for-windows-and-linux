@@ -260,6 +260,20 @@ pub(super) fn live_events(
             })
             .into_iter()
             .collect(),
+        Event::GuildScheduledEventUserAdd | Event::GuildScheduledEventUserRemove => {
+            let (Some(guild), Some(answer)) = (
+                data["guild_id"].as_str(),
+                crate::scheduled_event::Answer::heard(data),
+            ) else {
+                return vec![];
+            };
+            vec![Live::EventAnswer {
+                guild: guild.to_owned(),
+                answer,
+                me: data["user_id"] == me,
+                added: *event == Event::GuildScheduledEventUserAdd,
+            }]
+        }
         Event::TypingStart => {
             let Some(user) = data["user_id"].as_str().filter(|user| *user != me) else {
                 return vec![];
@@ -347,6 +361,50 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn someones_answer_to_an_event_says_whose_and_which_date() {
+        let names = RwLock::default();
+        let heard = |event: Event, data: Value| {
+            let mut live = live_events("3", None, &names, &event, &data, None);
+            match live.pop() {
+                Some(Live::EventAnswer {
+                    answer, me, added, ..
+                }) => Some((answer.date, answer.interested, me, added)),
+                None => None,
+                other => panic!("not an answer: {other:?}"),
+            }
+        };
+        let data = |more: Value| {
+            let mut data = json!({
+                "guild_id": "1", "guild_scheduled_event_id": "7", "user_id": "2",
+            });
+            for (name, value) in more.as_object().unwrap() {
+                data[name] = value.clone();
+            }
+            data
+        };
+        let (add, remove) = (
+            Event::GuildScheduledEventUserAdd,
+            Event::GuildScheduledEventUserRemove,
+        );
+        assert_eq!(
+            heard(add.clone(), data(json!({}))),
+            Some((None, true, false, true))
+        );
+        assert_eq!(
+            heard(
+                add,
+                data(json!({"response": 0, "guild_scheduled_event_exception_id": "8"}))
+            ),
+            Some((Some("8".into()), false, false, true))
+        );
+        assert_eq!(
+            heard(remove.clone(), data(json!({"response": 1, "user_id": "3"}))),
+            Some((None, true, true, false))
+        );
+        assert_eq!(heard(remove, json!({"user_id": "2"})), None);
+    }
 
     #[test]
     fn a_burst_of_reactions_adds_one_for_each_person() {

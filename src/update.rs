@@ -12,7 +12,7 @@
 
 use std::cmp::Ordering;
 
-use yapfast_core::i18n::later;
+use yapfast_core::i18n::{later, tr};
 
 use crate::build_info::Channel;
 
@@ -20,10 +20,18 @@ pub mod folder;
 pub mod install;
 pub mod signature;
 
-/// Where Yapfast's releases are listed. Thirty reach the newest stable release
-/// behind a run of nightlies.
+/// Where Yapfast's newest releases are listed.
 const RELEASES: &str =
     "https://api.github.com/repos/HighImArtist/yapfast-for-windows-and-linux/releases?per_page=30";
+
+/// The newest stable release, which a run of nightlies can push off the list.
+const LATEST: &str =
+    "https://api.github.com/repos/HighImArtist/yapfast-for-windows-and-linux/releases/latest";
+
+/// What the tag of a nightly starts with, where a stable release's has a `v`:
+/// `nightly-0.5.3-1`. Copies up to 0.5.1-7 take any `v0.5.3-1` for a stable
+/// release, and can't read this one, so it doesn't reach who never asked.
+const NIGHTLY_TAG: &str = "nightly-";
 
 /// Where a release's page is, for the browser to open: only this project's.
 const PAGES: &str = "https://github.com/HighImArtist/yapfast-for-windows-and-linux/releases/";
@@ -62,11 +70,17 @@ impl PartialOrd for Identifier {
 }
 
 impl Version {
-    /// Reads `0.4.0`, `v0.4.0` and `0.5.0-nightly.20261107.12`; anything else
-    /// is not a version of Yapfast's.
+    /// Reads `0.5.2`, and the tags `v0.5.2` and `nightly-0.5.3-1`; anything
+    /// else is not a version of Yapfast's.
     pub fn parse(text: &str) -> Option<Self> {
         let text = text.trim();
-        let text = text.strip_prefix('v').unwrap_or(text);
+        if let Some(text) = text.strip_prefix(NIGHTLY_TAG) {
+            return Self::parse_number(text).filter(Self::is_nightly);
+        }
+        Self::parse_number(text.strip_prefix('v').unwrap_or(text))
+    }
+
+    fn parse_number(text: &str) -> Option<Self> {
         let text = text.split('+').next()?;
         let (core, pre) = match text.split_once('-') {
             Some((core, pre)) => (core, Some(pre)),
@@ -94,8 +108,21 @@ impl Version {
         Some(Self { core, pre })
     }
 
+    /// Whether this is a nightly: this project's have a number after the dash,
+    /// `0.5.3-1`, and its upstream's say so, `0.5.0-nightly.20261107.12`.
     pub fn is_nightly(&self) -> bool {
-        matches!(self.pre.first(), Some(Identifier::Text(text)) if text == "nightly")
+        match &self.pre[..] {
+            [Identifier::Number(_)] => true,
+            [Identifier::Text(text), ..] => text == "nightly",
+            _ => false,
+        }
+    }
+
+    /// Whether this is only for who asked for nightlies, and signed with their
+    /// key. The numbered 0.5.1 releases came before there was a choice: they
+    /// lead everyone to 0.5.2, under the stable key.
+    pub fn is_by_choice(&self) -> bool {
+        self.is_nightly() && !(self.core == [0, 5, 1] && self.pre.len() == 1)
     }
 
     /// Whether this is numbered as releases for both systems are: `0.5.1`,
@@ -208,7 +235,7 @@ pub fn parse_releases(json: &[u8]) -> Result<Vec<Release>, serde_json::Error> {
         releases
             .iter()
             .enumerate()
-            .filter(|(_, release)| release.version.is_nightly() == nightly)
+            .filter(|(_, release)| release.version.is_by_choice() == nightly)
             .max_by(|(_, a), (_, b)| a.version.cmp(&b.version))
             .map(|(at, _)| at)
     };
@@ -360,7 +387,7 @@ pub enum Outcome {
 }
 
 /// Compares `current` with `releases`. Nightlies count only where
-/// `nightlies` is set. A build from source isn't compared: its version is the
+/// `nightlies` is set ([`Version::is_by_choice`]). A build from source isn't compared: its version is the
 /// release it grew from, so every later release would look like news.
 pub fn decide(
     releases: &[Release],
@@ -374,7 +401,7 @@ pub fn decide(
     }
     let newest = releases
         .iter()
-        .filter(|release| nightlies || !release.version.is_nightly())
+        .filter(|release| nightlies || !release.version.is_by_choice())
         .max_by(|a, b| a.version.cmp(&b.version))
         .filter(|release| release.version > *current);
     match newest {
@@ -509,19 +536,63 @@ pub(crate) fn client() -> Result<reqwest::Client, String> {
         .map_err(|error| error.to_string())
 }
 
-/// Asks GitHub for the releases: one request, with no account or identifier
-/// beyond the program's name and version.
-pub async fn check() -> Result<Vec<Release>, String> {
-    let response = client()?
-        .get(RELEASES)
-        .header("Accept", "application/vnd.github+json")
-        .timeout(std::time::Duration::from_secs(20))
-        .send()
+/// Maximum size accepted for GitHub's releases listing (30 entries).
+const RELEASES_LIMIT: u64 = 4 << 20;
+
+/// Reads a response body up to `limit` bytes, stripping the URL from errors.
+async fn read_limited(mut response: reqwest::Response, limit: u64) -> Result<Vec<u8>, String> {
+    const TOO_LARGE: &str = later("The release list is too large to be right.");
+    if response
+        .content_length()
+        .is_some_and(|length| length > limit)
+    {
+        return Err(tr(TOO_LARGE).into());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
         .await
-        .and_then(|response| response.error_for_status())
-        .map_err(|error| error.without_url().to_string())?;
-    let body = response.bytes().await.map_err(|error| error.to_string())?;
-    parse_releases(&body).map_err(|error| error.to_string())
+        .map_err(|error| error.without_url().to_string())?
+    {
+        if (bytes.len() as u64).saturating_add(chunk.len() as u64) > limit {
+            return Err(tr(TOO_LARGE).into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+/// Asks GitHub for the releases, with no account or identifier beyond the
+/// program's name and version: one request, and a second for the stable
+/// release if nightlies fill the list.
+pub async fn check() -> Result<Vec<Release>, String> {
+    let client = client()?;
+    let read = async |address: &str| {
+        let response = client
+            .get(address)
+            .header("Accept", "application/vnd.github+json")
+            .timeout(std::time::Duration::from_secs(20))
+            .send()
+            .await
+            .and_then(|response| response.error_for_status())
+            .map_err(|error| error.without_url().to_string())?;
+        read_limited(response, RELEASES_LIMIT).await
+    };
+    let mut releases = parse_releases(&read(RELEASES).await?).map_err(|error| error.to_string())?;
+    if lacks_stable(&releases) {
+        let latest = [b"[", &read(LATEST).await?[..], b"]"].concat();
+        releases.extend(parse_releases(&latest).map_err(|error| error.to_string())?);
+    }
+    Ok(releases)
+}
+
+/// Whether everything in a list is a nightly, so that who didn't ask for them
+/// would hear of nothing.
+fn lacks_stable(releases: &[Release]) -> bool {
+    !releases.is_empty()
+        && releases
+            .iter()
+            .all(|release| release.version.is_by_choice())
 }
 
 #[cfg(test)]
@@ -582,10 +653,22 @@ mod tests {
     #[test]
     fn this_version_says_what_it_brought() {
         let notes = include_str!("../assets/whats-new.md");
+        let version = env!("CARGO_PKG_VERSION");
+        let newest = notes.lines().find_map(|line| line.strip_prefix("## "));
         assert_eq!(
-            notes.lines().next(),
-            Some(concat!("## ", env!("CARGO_PKG_VERSION"))),
-            "assets/whats-new.md starts with this version"
+            newest.and_then(|line| line.split(' ').next()),
+            Some(version),
+            "the newest part of assets/whats-new.md is this version's"
+        );
+        let line = notes
+            .lines()
+            .next()
+            .and_then(|line| line.strip_prefix("# "));
+        let line = line.expect("what the versions since the last stable one brought together");
+        assert_eq!(
+            line == version,
+            !version.contains('-'),
+            "a stable release's name is over its summary, a nightly's isn't"
         );
     }
 
@@ -616,14 +699,80 @@ mod tests {
         }
     }
 
-    /// This repository numbers its releases of a version: 0.5.1-2, then
-    /// 0.5.1-3, and 0.5.2-1 once 0.5.2 is under them.
+    /// This repository's nightlies are numbered, and lead to the stable
+    /// release of their version.
     #[test]
     fn our_release_numbers_only_go_up() {
-        let versions = ["0.5.1-2", "0.5.1-3", "0.5.1-10", "0.5.2-1", "0.6.0-1"]
-            .map(|text| Version::parse(text).unwrap());
+        let versions = [
+            "0.5.1-2", "0.5.1-10", "0.5.2", "0.5.3-1", "0.5.3-2", "0.5.3",
+        ]
+        .map(|text| Version::parse(text).unwrap());
         assert!(versions.is_sorted_by(|a, b| a < b));
-        assert!(!Version::parse("0.5.1-2").unwrap().is_nightly());
+        let nightly = versions.each_ref().map(Version::is_nightly);
+        assert_eq!(nightly, [true, true, false, true, true, false]);
+        let chosen = versions.each_ref().map(Version::is_by_choice);
+        assert_eq!(chosen, [false, false, false, true, true, false]);
+    }
+
+    #[test]
+    fn a_nightlys_tag_is_one_older_copies_cant_read() {
+        assert_eq!(version("nightly-0.5.3-1"), version("0.5.3-1"));
+        for bad in [
+            "nightly-0.5.3",
+            "nightly-0.5.3-rc.1",
+            "nightly-v0.5.3-1",
+            "vnightly-0.5.3-1",
+        ] {
+            assert_eq!(Version::parse(bad), None, "{bad:?}");
+        }
+    }
+
+    /// The way from the numbered 0.5.1 releases to stable, and on.
+    #[test]
+    fn everyone_reaches_stable_and_only_who_asks_gets_a_nightly() {
+        let look = |tags: &[&str], current: &str, channel, nightlies| {
+            let releases: Vec<_> = tags.iter().map(|tag| release(tag)).collect();
+            match decide(&releases, &version(current), channel, nightlies, None) {
+                Outcome::Available(release) => release.tag,
+                other => format!("{other:?}"),
+            }
+        };
+        let (nightly, stable) = (Channel::Nightly, Channel::Stable);
+        for on in [false, true] {
+            assert_eq!(
+                look(&["v0.5.1-8", "v0.5.1-9"], "0.5.1-8", nightly, on),
+                "v0.5.1-9"
+            );
+            assert_eq!(
+                look(&["v0.5.1-9", "v0.5.2"], "0.5.1-8", nightly, on),
+                "v0.5.2"
+            );
+        }
+        let later = ["v0.5.1-9", "v0.5.2", "nightly-0.5.3-1", "nightly-0.5.3-2"];
+        assert_eq!(look(&later, "0.5.1-8", nightly, false), "v0.5.2");
+        assert_eq!(look(&later, "0.5.2", stable, false), "UpToDate");
+        assert_eq!(look(&later, "0.5.2", stable, true), "nightly-0.5.3-2");
+        assert_eq!(look(&later, "0.5.3-1", nightly, true), "nightly-0.5.3-2");
+        // Turned off again, a nightly stays until a newer stable release.
+        assert_eq!(look(&later, "0.5.3-1", nightly, false), "UpToDate");
+        let out = ["v0.5.2", "nightly-0.5.3-2", "v0.5.3"];
+        for on in [false, true] {
+            assert_eq!(look(&out, "0.5.3-1", nightly, on), "v0.5.3");
+        }
+    }
+
+    #[test]
+    fn a_list_full_of_nightlies_asks_for_the_stable_release() {
+        let nightlies: Vec<_> = (1..=30)
+            .map(|number| release(&format!("nightly-0.5.3-{number}")))
+            .collect();
+        assert!(lacks_stable(&nightlies));
+        assert!(!lacks_stable(&[
+            release("nightly-0.5.3-1"),
+            release("v0.5.2")
+        ]));
+        assert!(!lacks_stable(&[release("v0.5.1-8")]));
+        assert!(!lacks_stable(&[]));
     }
 
     #[test]

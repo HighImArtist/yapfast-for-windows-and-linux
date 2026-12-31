@@ -1253,7 +1253,10 @@ async fn run_instance<P>(
                             }
 
                             for (_id, window) in window_manager.iter_mut() {
-                                window.raw.request_redraw();
+                                // Yapfast: under its frame limit too.
+                                window.request_redraw(
+                                    window::RedrawRequest::NextFrame,
+                                );
                             }
                         }
 
@@ -1686,7 +1689,7 @@ fn run_action<'a, P, C>(
             }
             window::Action::RedrawAll => {
                 for (_id, window) in window_manager.iter_mut() {
-                    window.raw.request_redraw();
+                    window.request_redraw(core::window::RedrawRequest::NextFrame);
                 }
             }
             window::Action::RelayoutAll => {

@@ -105,6 +105,66 @@ fn video_frames_render_in_order_and_replace_the_texture_on_resize() {
     }
 }
 
+/// Six flat colours, each written the four ways a stream may name, come out
+/// as they went in.
+#[test]
+#[ignore = "requires a graphics adapter"]
+fn packed_video_shows_the_colours_it_names() {
+    let mut renderer = renderer();
+    let viewport = Viewport::with_physical_size(Size::new(8, 8), 1.0);
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(8.0, 8.0));
+    for colour in 0..4u8 {
+        let (kr, kb) = if colour & 1 == 1 {
+            (0.2126, 0.0722)
+        } else {
+            (0.299, 0.114)
+        };
+        for rgb in [
+            [255u8, 0, 0],
+            [0, 255, 0],
+            [0, 0, 255],
+            [64, 64, 64],
+            [224, 172, 105],
+            [200, 200, 200],
+        ] {
+            let [r, g, b] = rgb.map(f64::from);
+            let y = kr * r + (1.0 - kr - kb) * g + kb * b;
+            let (u, v) = (
+                (b - y) / (2.0 * (1.0 - kb)),
+                (r - y) / (2.0 * (1.0 - kr)),
+            );
+            let [y, u, v] = if colour & 2 == 2 {
+                [y, 128.0 + u, 128.0 + v]
+            } else {
+                [
+                    16.0 + y * 219.0 / 255.0,
+                    128.0 + u * 224.0 / 255.0,
+                    128.0 + v * 224.0 / 255.0,
+                ]
+            }
+            .map(|n| n.round().clamp(0.0, 255.0) as u8);
+            let mut pixels = vec![y; 64];
+            for _ in 0..4 {
+                pixels.extend([[u; 4], [v; 4]].concat());
+            }
+            pixels.push(colour);
+            renderer.reset(bounds);
+            renderer.draw_video(
+                1,
+                Image::new(image::Handle::from_rgba(8, 8, pixels)),
+                bounds,
+                bounds,
+            );
+            let shown = renderer.screenshot(&viewport, Color::BLACK);
+            let shown = &shown[(4 * 8 + 4) * 4..][..3];
+            assert!(
+                shown.iter().zip(rgb).all(|(a, b)| a.abs_diff(b) <= 3),
+                "colour {colour}: {rgb:?} shown as {shown:?}"
+            );
+        }
+    }
+}
+
 #[test]
 #[ignore = "requires a graphics adapter and measures performance"]
 fn compare_video_atlas_and_texture_uploads() {
@@ -209,6 +269,36 @@ fn compare_video_atlas_and_texture_uploads() {
                     );
                 }
             }
+        }
+    }
+}
+
+#[cfg(feature = "web-colors")]
+#[test]
+#[ignore = "requires a graphics adapter"]
+fn yuv_and_rgba_can_alternate_at_one_size() {
+    let mut renderer = renderer();
+    let viewport = Viewport::with_physical_size(Size::new(16, 16), 1.0);
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(16.0, 16.0));
+    let mut planes = vec![82u8; 16 * 16];
+    for _ in 0..8 {
+        planes.extend([90; 8]);
+        planes.extend([240; 8]);
+    }
+    let red = Image::new(image::Handle::from_rgba(16, 16, planes));
+    for (image, expected) in [
+        (red.clone(), [255u8, 0, 0]),
+        (frame(16, 16, [0, 255, 0, 255]), [0, 255, 0]),
+        (red, [255, 0, 0]),
+    ] {
+        renderer.reset(bounds);
+        renderer.draw_video(1, image, bounds, bounds);
+        let pixels = renderer.screenshot(&viewport, Color::BLACK);
+        for pixel in pixels.chunks_exact(4) {
+            assert!(
+                (0..3).all(|i| pixel[i].abs_diff(expected[i]) <= 3),
+                "{pixel:?}"
+            );
         }
     }
 }

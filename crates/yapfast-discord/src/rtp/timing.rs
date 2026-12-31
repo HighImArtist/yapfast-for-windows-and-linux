@@ -9,14 +9,21 @@ use super::*;
 /// (`kMaxNackRetries`). Ten asks over a second miss a packet only when all
 /// ten or their answers are lost, about one in 27,000 on a path that loses
 /// one packet in five each way.
+/// Once resends show how long the round trip is, the asks come that far
+/// apart where it's shorter, but never closer than [`ASK_SOONEST`].
 pub(super) const ASK_AGAIN: std::time::Duration = std::time::Duration::from_millis(100);
+pub(super) const ASK_SOONEST: std::time::Duration = std::time::Duration::from_millis(20);
 pub(super) const ASKS: u32 = 10;
 /// How long a missing packet holds the frames after it before they go to
 /// the assembler without it: its last ask, and a round trip for the
 /// answer. Giving up sooner drops every frame until the next keyframe,
-/// which on a lossy path is lost in its turn.
+/// which on a lossy path is lost in its turn. As long as this only while the
+/// round trip isn't known: [`Reorder::give_up`] waits for as many asks.
 pub const GIVE_UP: std::time::Duration =
     std::time::Duration::from_millis(ASK_AGAIN.as_millis() as u64 * (ASKS as u64 + 1));
+/// The shortest that wait gets, so a path cut off for a moment, whose
+/// packets come again, costs no keyframe.
+pub(super) const GIVE_UP_SOONEST: std::time::Duration = std::time::Duration::from_millis(400);
 /// Packets held at most while one is missing: libwebrtc's packet buffer at
 /// its largest, about two seconds at 9 Mbit/s, more than `GIVE_UP` holds.
 pub(super) const HELD: usize = 2048;
@@ -106,12 +113,22 @@ pub struct Reorder {
     /// The extended sequence number of the next packet to hand on.
     next: Option<u64>,
     highest: Option<u64>,
-    held: std::collections::BTreeMap<u64, Held>,
+    /// Each with when it arrived.
+    held: std::collections::BTreeMap<u64, (Held, std::time::Instant)>,
     pub(super) missing: std::collections::BTreeMap<u64, Missing>,
     /// For receiver reports: the first extended sequence number, and which of
     /// the packets since have come.
     first: Option<u64>,
     arrived: Arrived,
+    round_trip: Option<RoundTrip>,
+}
+
+/// How long packets asked for again take to come, in seconds: smoothed, and
+/// how much it varies, as TCP reckons its round trip (RFC 6298).
+#[derive(Clone, Copy)]
+struct RoundTrip {
+    smoothed: f32,
+    varies: f32,
 }
 
 pub(super) struct Missing {
@@ -154,6 +171,45 @@ impl Reorder {
                 highest.wrapping_add_signed(i64::from(step))
             }
         }
+    }
+
+    /// How long after an ask a packet that hasn't come is asked for again.
+    fn ask_again(&self) -> std::time::Duration {
+        self.round_trip.map_or(ASK_AGAIN, |trip| {
+            std::time::Duration::from_secs_f32(trip.smoothed + 4.0 * trip.varies)
+                .clamp(ASK_SOONEST, ASK_AGAIN)
+        })
+    }
+
+    /// How long a missing packet holds those after it: every ask, and a
+    /// round trip for the last answer.
+    fn give_up(&self) -> std::time::Duration {
+        (self.ask_again() * (ASKS + 1)).clamp(GIVE_UP_SOONEST, GIVE_UP)
+    }
+
+    /// As [`Self::insert`], for a packet that came because it was asked for
+    /// again, which tells how long that takes. Only after a single ask: past
+    /// that nobody knows which one it answers.
+    pub fn insert_resent(&mut self, packet: Held, now: std::time::Instant) -> Arrival {
+        let asked = self
+            .missing
+            .get(&self.extend(packet.sequence))
+            .filter(|missing| missing.asks == 1)
+            .and_then(|missing| missing.asked);
+        if let Some(asked) = asked {
+            let took = now.saturating_duration_since(asked).as_secs_f32();
+            self.round_trip = Some(self.round_trip.map_or(
+                RoundTrip {
+                    smoothed: took,
+                    varies: took / 2.0,
+                },
+                |trip| RoundTrip {
+                    smoothed: trip.smoothed * 0.875 + took * 0.125,
+                    varies: trip.varies * 0.75 + (trip.smoothed - took).abs() * 0.25,
+                },
+            ));
+        }
+        self.insert(packet, now)
     }
 
     pub fn insert(&mut self, packet: Held, now: std::time::Instant) -> Arrival {
@@ -203,7 +259,7 @@ impl Reorder {
         if self.highest.is_none_or(|highest| sequence > highest) {
             self.highest = Some(sequence);
         }
-        self.held.insert(sequence, packet);
+        self.held.insert(sequence, (packet, now));
         if recovered {
             Arrival::Recovered
         } else {
@@ -213,6 +269,16 @@ impl Reorder {
 
     /// The packets ready in sequence, and how many were given up on.
     pub fn ready(&mut self, now: std::time::Instant) -> (Vec<Held>, u64) {
+        let (ready, skipped) = self.ready_since(now);
+        (ready.into_iter().map(|(held, _)| held).collect(), skipped)
+    }
+
+    /// As [`Self::ready`], each packet with when it arrived.
+    pub fn ready_since(
+        &mut self,
+        now: std::time::Instant,
+    ) -> (Vec<(Held, std::time::Instant)>, u64) {
+        let give_up = self.give_up();
         let mut ready = vec![];
         let mut skipped = 0;
         while let Some(next) = self.next {
@@ -227,7 +293,7 @@ impl Reorder {
             let waited = self
                 .missing
                 .get(&next)
-                .is_none_or(|missing| now.duration_since(missing.since) >= GIVE_UP);
+                .is_none_or(|missing| now.duration_since(missing.since) >= give_up);
             if !waited && self.held.len() < HELD {
                 break;
             }
@@ -241,11 +307,12 @@ impl Reorder {
     /// The missing packets to ask for now: newly missed ones, and those
     /// still missing a while after the last ask.
     pub fn to_ask(&mut self, now: std::time::Instant) -> Vec<u16> {
+        let again = self.ask_again();
         let mut asking = vec![];
         for (&sequence, missing) in &mut self.missing {
             let due = missing
                 .asked
-                .is_none_or(|asked| now.duration_since(asked) >= ASK_AGAIN);
+                .is_none_or(|asked| now.duration_since(asked) >= again);
             if asking.len() >= MAX_ASKED {
                 break;
             }

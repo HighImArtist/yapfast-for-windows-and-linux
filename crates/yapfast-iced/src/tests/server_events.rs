@@ -395,6 +395,95 @@ fn a_repeating_event_asks_which_dates_an_answer_is_about() {
 }
 
 #[test]
+fn other_peoples_answers_count_as_they_come() {
+    let (mut app, _folder) = opened(0, json!([weekly()]));
+    let (first, second) = (date(&app, 0), date(&app, 7));
+    told(
+        &mut app,
+        EventTold::Counts {
+            event: "2".into(),
+            counts: EventCounts {
+                event: 5,
+                dates: vec![(first.clone(), 5), (second.clone(), 5)],
+            },
+        },
+    );
+    let count = |app: &App, date: Option<&str>| {
+        let state = app.client.state();
+        state.event_interest(&state.servers[0].events[0], date)
+    };
+    let heard = |date: Option<&String>, interested, me, added| EventTold::Heard {
+        event: "2".into(),
+        date: date.cloned(),
+        interested,
+        me,
+        added,
+    };
+    told(&mut app, heard(None, true, false, true));
+    assert_eq!(count(&app, None), 6);
+    // Someone can't make one of the dates.
+    told(&mut app, heard(Some(&second), false, false, true));
+    assert_eq!(
+        (count(&app, Some(&first)), count(&app, Some(&second))),
+        (6, 5)
+    );
+    told(&mut app, heard(Some(&second), false, false, false));
+    told(&mut app, heard(None, true, false, false));
+    assert_eq!((count(&app, None), count(&app, Some(&second))), (5, 5));
+
+    // This account's own answer comes back from Discord, and counts once.
+    press(&mut app, "Interested");
+    press(&mut app, "OK");
+    assert_eq!(count(&app, None), 6);
+    told(&mut app, heard(None, true, true, true));
+    assert_eq!(count(&app, None), 6);
+    // Taken back on another device.
+    told(&mut app, heard(None, true, true, false));
+    assert_eq!(count(&app, None), 5);
+    assert!(!app.client.state().interested("2", None));
+}
+
+#[test]
+fn a_link_to_one_date_opens_that_date() {
+    let (mut app, _folder) = server(0, json!([once(), weekly()]));
+    let events = app.client.state().servers[0].events.clone();
+    let weekly = events.iter().find(|event| event.id == "2").unwrap();
+    let date = weekly.dates(yapfast_core::clock::now_ms() / 1000, 8)[1]
+        .id
+        .clone();
+    let mut open = |event: &str, date: Option<&String>| {
+        app.client.dispatch(Action::OpenEventLink {
+            guild: "10".into(),
+            event: event.into(),
+            date: date.cloned(),
+        });
+        let state = app.client.state();
+        let window = state.events.as_ref().and_then(|window| {
+            let shown = window.shown.as_ref()?;
+            Some((shown.event.clone(), shown.date.clone()))
+        });
+        (window, state.scheduled_event.is_some())
+    };
+    assert_eq!(
+        open("2", Some(&date)),
+        (Some(("2".into(), Some(date.clone()))), false)
+    );
+    app.client.dispatch(Action::CloseEvents);
+    // The whole series, and an event this account doesn't know of, are looked
+    // up as before.
+    let mut open = |event: &str, date: Option<&String>| {
+        app.client.dispatch(Action::OpenEventLink {
+            guild: "10".into(),
+            event: event.into(),
+            date: date.cloned(),
+        });
+        app.client.state().events.is_none() && app.client.state().scheduled_event.is_some()
+    };
+    assert!(open("2", None));
+    assert!(open("99", Some(&date)));
+}
+
+#[test]
 fn an_events_menu_is_discords() {
     // To who may only look.
     let (mut app, _folder) = opened(0, json!([once()]));

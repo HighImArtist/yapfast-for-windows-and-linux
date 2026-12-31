@@ -823,7 +823,8 @@ fn unreads_sync(app: &mut App) {
     let state = app.client.state();
     let mut waiting = 0;
     let mut made = std::collections::HashMap::with_capacity(asked);
-    for block in &blocks[..asked] {
+    // A room that went behind a gate since shows no more than its header.
+    for block in blocks[..asked].iter().filter(|block| block.fetches) {
         match state.unreads.get(&block.room) {
             Some(Some(page)) => {
                 let kept = shown.remove(&block.room);
@@ -1234,12 +1235,14 @@ pub fn inbox_sync(app: &mut App) {
     // already laid out for the same message stays.
     let mut mentions: Vec<MentionRow> = Vec::with_capacity(pinged.len());
     for (room, message, name, place, direct) in pinged {
-        let card = match laid
-            .iter()
-            .position(|kept| kept.room == room && Arc::ptr_eq(&kept.message, &message))
-        {
+        let shown = app.client.app.shown_outside(&room, None, &message);
+        let card = match laid.iter().position(|kept| {
+            kept.room == room
+                && Arc::ptr_eq(&kept.message, &message)
+                && kept.card.message.body == shown.body
+        }) {
             Some(at) => laid.swap_remove(at).card,
-            None => crate::found::found(app, Arc::clone(&message)),
+            None => crate::found::found(app, shown),
         };
         mentions.push(MentionRow {
             direct,

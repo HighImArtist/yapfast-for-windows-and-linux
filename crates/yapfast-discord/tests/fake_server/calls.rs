@@ -572,7 +572,7 @@ async fn a_stream_comes_back_when_its_server_drops_it(
 }
 
 /// Reads frames of a watched stream until `count` came, or fails.
-fn frames_until(receiver: &StreamReceiver, count: usize) {
+fn frames_until(receiver: &mut StreamReceiver, count: usize) {
     let deadline = std::time::Instant::now() + WAIT;
     let mut frames = 0;
     while frames < count {
@@ -590,7 +590,7 @@ fn frames_until(receiver: &StreamReceiver, count: usize) {
 /// that came before.
 async fn watch_recovered(
     server: &str,
-    receiver: &StreamReceiver,
+    receiver: &mut StreamReceiver,
     resumes: u64,
     identifies: u64,
     wait: Duration,
@@ -640,21 +640,21 @@ async fn watching_comes_back_when_the_stream_server_drops_it() {
         .watch(&stream::key(&guild, &lounge, &bob))
         .await
         .unwrap();
-    let receiver = StreamReceiver::start(watched, vec![Codec::H264, Codec::Vp8]).unwrap();
-    frames_until(&receiver, 5);
+    let mut receiver = StreamReceiver::start(watched, vec![Codec::H264, Codec::Vp8]).unwrap();
+    frames_until(&mut receiver, 5);
 
     // Dropped without a word, it resumes, and the picture goes on.
     post_control(server, "/_control/stream-drop?viewer", "");
-    watch_recovered(server, &receiver, 1, 0, WAIT).await;
-    frames_until(&receiver, 5);
+    watch_recovered(server, &mut receiver, 1, 0, WAIT).await;
+    frames_until(&mut receiver, 5);
     // A resume refused, it connects again, and the picture starts over.
     post_control(server, "/_control/stream-drop?viewer&refuse", "");
-    watch_recovered(server, &receiver, 1, 1, WAIT).await;
-    frames_until(&receiver, 5);
+    watch_recovered(server, &mut receiver, 1, 1, WAIT).await;
+    frames_until(&mut receiver, 5);
     // A server gone silent is noticed, and resumed.
     post_control(server, "/_control/stream-drop?viewer&silent", "");
-    watch_recovered(server, &receiver, 1, 0, SILENCE).await;
-    frames_until(&receiver, 5);
+    watch_recovered(server, &mut receiver, 1, 0, SILENCE).await;
+    frames_until(&mut receiver, 5);
 }
 
 /// A voice server that stops answering, heartbeats included, is noticed

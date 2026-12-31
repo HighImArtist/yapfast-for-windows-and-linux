@@ -45,6 +45,9 @@ pub enum Target {
     Status(Point),
     /// A poll's answer's emoji, by its place, likewise.
     Poll(usize, Point),
+    /// A forum's tag's emoji in its settings, by the tag's place, or with
+    /// none its default reaction, likewise.
+    Forum(Option<usize>, Point),
 }
 
 /// The expression picker's tabs, as Discord orders them.
@@ -765,6 +768,15 @@ pub fn place_emoji(app: &mut App, target: Target, key: String) -> Task<Message> 
         Target::Status(_) => app.status.emoji(key),
         Target::Poll(index, _) => {
             crate::switcher::poll_draft_emoji(app, index, key);
+            app.dirty = true;
+        }
+        Target::Forum(tag, _) => {
+            use yapfast_core::application::ChannelInput;
+            let input = match tag {
+                Some(at) => ChannelInput::TagEmoji(at, key),
+                None => ChannelInput::Reaction(key),
+            };
+            app.client.dispatch(Action::ChannelSettings(input));
             app.dirty = true;
         }
     }

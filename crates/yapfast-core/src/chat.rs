@@ -850,6 +850,15 @@ pub enum EventTold {
         before: Option<bool>,
         error: Option<String>,
     },
+    /// Someone answered it, on this account's other devices too (`me`), or
+    /// took their answer (`added` false) back.
+    Heard {
+        event: String,
+        date: Option<String>,
+        interested: bool,
+        me: bool,
+        added: bool,
+    },
     Cover(Result<PickedPicture, String>),
     /// The event was made or changed: a new one's link, or why not.
     Saved {
@@ -1165,7 +1174,7 @@ pub struct ThreadOptions {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ForumOptions {
     pub tags: Vec<ForumTagDraft>,
-    /// The emoji a post shows to react with, a character; empty for none.
+    /// The emoji a post shows to react with, as a tag's; empty for none.
     pub reaction: String,
     /// 1 list, 2 gallery; 0 while not set.
     pub layout: u8,
@@ -1187,10 +1196,8 @@ pub struct ForumTagDraft {
     pub name: String,
     /// Only moderators may put it on a post.
     pub moderated: bool,
-    /// A character; empty for none.
+    /// A character, or a colon and a custom emoji's id; empty for none.
     pub emoji: String,
-    /// A custom emoji's id, kept as Discord sent it.
-    pub emoji_id: Option<String>,
 }
 
 /// One request to Discord from a settings page that reads the answer

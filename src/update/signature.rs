@@ -2,8 +2,8 @@
 //! published beside it, `SHA256SUMS.txt.minisig`, before any of its sums is
 //! trusted.
 //!
-//! Releases are signed with a key kept off GitHub, on the maintainer's machine.
-//! There are no nightlies, so no key takes one. The signature's trusted comment names the
+//! Releases are signed with keys kept off GitHub, on the maintainer's machine:
+//! one for stable releases, one for nightlies. The signature's trusted comment names the
 //! release's tag, so a signed file can't be passed off as another release's,
 //! an older one say. See docs/packaging.md.
 
@@ -20,16 +20,17 @@ pub const LIMIT: u64 = 4 << 10;
 
 /// The keys of the two kinds of release, as `minisign -G` writes them.
 pub struct Keys {
-    /// For stable releases and every prerelease but a nightly.
+    /// For what everyone gets, the numbered 0.5.1 releases among it.
     pub stable: &'static [&'static str],
+    /// For nightlies, which people choose ([`super::Version::is_by_choice`]).
     pub nightly: &'static [&'static str],
 }
 
-/// The key built in.
+/// The keys built in.
 #[cfg(not(test))]
 pub const KEYS: Keys = Keys {
     stable: &[include_str!("../../packaging/keys/stable.pub")],
-    nightly: &[],
+    nightly: &[include_str!("../../packaging/keys/nightly.pub")],
 };
 
 /// The tests' own keys, which `testdata/sign` signs with.
@@ -50,7 +51,7 @@ pub fn comment(tag: &str) -> String {
 pub fn verify(keys: &Keys, sums: &[u8], signature: &str, release: &Release) -> Result<(), String> {
     const BAD: &str = later("The release's signature doesn't check out, so nothing was installed.");
     let signature = Signature::decode(signature).map_err(|_| tr(BAD))?;
-    let keys = if release.version.is_nightly() {
+    let keys = if release.version.is_by_choice() {
         keys.nightly
     } else {
         keys.stable
@@ -129,10 +130,34 @@ mod tests {
         assert!(verify(&KEYS, SUMS, "", &release("v0.4.1")).is_err());
     }
 
-    /// The key a release build carries, which the tests above don't use.
+    /// A copy of 0.5.1-8 takes 0.5.1-9 under the stable key, and a nightly
+    /// after 0.5.2 only under the nightlies' own.
     #[test]
-    fn the_built_in_key_is_a_key() {
-        PublicKey::decode(include_str!("../../packaging/keys/stable.pub"))
-            .expect("a minisign public key");
+    fn numbered_releases_take_the_key_of_who_gets_them() {
+        let (last, chosen) = (release("v0.5.1-9"), release("nightly-0.5.3-1"));
+        let stable = include_str!("testdata/numbered-stable.minisig");
+        let nightly = include_str!("testdata/numbered-nightly.minisig");
+        assert_eq!(verify(&KEYS, SUMS, stable, &last), Ok(()));
+        assert_eq!(verify(&KEYS, SUMS, nightly, &chosen), Ok(()));
+        let wrong_key = |signed, release| {
+            let error = verify(&KEYS, SUMS, signed, release).unwrap_err();
+            assert!(error.contains("doesn't check out"), "{error}");
+        };
+        // The same tags, each signed with the other key.
+        wrong_key(include_str!("testdata/last-by-nightly.minisig"), &last);
+        wrong_key(include_str!("testdata/chosen-by-stable.minisig"), &chosen);
+    }
+
+    /// The keys a release build carries, which the tests above don't use.
+    #[test]
+    fn the_built_in_keys_are_two_keys() {
+        let keys = [
+            include_str!("../../packaging/keys/stable.pub"),
+            include_str!("../../packaging/keys/nightly.pub"),
+        ];
+        for key in keys {
+            PublicKey::decode(key).expect("a minisign public key");
+        }
+        assert_ne!(keys[0].lines().last(), keys[1].lines().last());
     }
 }

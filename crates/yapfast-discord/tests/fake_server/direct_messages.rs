@@ -213,7 +213,8 @@ async fn lists_dms_and_notifies() {
         .find(|dm| dm.id == dm_dave)
         .unwrap()
         .last_read;
-    let before = newest - (1 << 22);
+    // The end of the millisecond before, whichever of its own it was.
+    let before = ((newest >> 22) - 1) << 22;
     discord.mark_unread(
         &dm_dave,
         None,

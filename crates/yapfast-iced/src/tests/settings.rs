@@ -3290,6 +3290,30 @@ fn hiding_the_cursor_when_sharing_is_saved_and_resets_to_visible() {
     assert_eq!(stored(&folder)["hide_share_cursor"], false);
 }
 
+/// Watched streams decode on the GPU until turned off, on Linux, the only
+/// system with a choice.
+#[test]
+fn decoding_streams_with_the_gpu_is_on_until_turned_off() {
+    let (mut app, folder) = preview();
+    open(&mut app, Section::Voice);
+    let label = "Decode streams with the GPU";
+    if !cfg!(target_os = "linux") {
+        assert!(!shows(&app, label));
+        return;
+    }
+    assert_eq!(app.layout.voice.gpu_decoding, None);
+    interact(&mut app, |ui| {
+        ui.click(label).expect("the switch");
+    });
+    assert_eq!(app.layout.voice.gpu_decoding, Some(false));
+    assert_eq!(stored(&folder)["gpu_decoding"], false);
+    interact(&mut app, |ui| {
+        ui.click("Reset")
+            .expect("the Video and streams card's Reset");
+    });
+    assert_eq!(app.layout.voice.gpu_decoding, Some(true));
+}
+
 /// Voice's Advanced card is folded until its title is clicked, and what
 /// rests while the microphone goes out raw stays in place, saying why.
 #[test]
@@ -3459,4 +3483,40 @@ fn themes_settings_are_found_and_reset_like_the_others() {
     });
     assert!(!app.layout.theme_transitions);
     assert_eq!(stored(&folder)["theme_transitions"], false);
+}
+
+/// In the smallest window a device's name stays clear of its setting's.
+#[test]
+fn a_devices_list_leaves_its_settings_name_room() {
+    use iced_test::selector::Candidate;
+    let (mut app, _folder) = preview();
+    app.shell.frame = crate::shell::MIN_SIZE;
+    crate::window_bar::fit_window(&mut app);
+    change(&mut app, |state| {
+        state.voice.microphones = vec![voice::Device {
+            id: "mic-a".into(),
+            name: "A microphone with a long name".into(),
+        }];
+        state.voice.microphone = Some("mic-a".into());
+    });
+    let settings = crate::settings::Event::Open(Section::Voice);
+    let _ = app.update(crate::app::settings(settings));
+    let (mut name, mut device) = (None, None);
+    interact(&mut app, |ui| {
+        let _ = ui.find(|candidate: Candidate<'_>| {
+            if let Candidate::Text {
+                content, bounds, ..
+            } = candidate
+            {
+                if content == "Microphone" {
+                    name = Some(bounds);
+                } else if content.starts_with("A mic") {
+                    device = Some(bounds);
+                }
+            }
+            None::<()>
+        });
+    });
+    let (name, device) = (name.expect("the setting"), device.expect("the device"));
+    assert!(name.x + name.width < device.x, "{name:?} {device:?}");
 }

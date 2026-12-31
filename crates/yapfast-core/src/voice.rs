@@ -273,6 +273,15 @@ pub struct WatchStats {
     pub repaired: u64,
     pub keyframe_requests: u64,
     pub dropped: u64,
+    /// How old the pictures shown were at worst over the last second, from
+    /// their first packet's arrival, in ms, and what decoding one and making
+    /// it a picture took on average, in tenths of a ms.
+    #[serde(default)]
+    pub delay_ms: u32,
+    #[serde(default)]
+    pub decode_tenths: u32,
+    #[serde(default)]
+    pub picture_tenths: u32,
     /// The code those in the stream can compare, while it's end-to-end
     /// encrypted.
     pub privacy_code: Option<String>,

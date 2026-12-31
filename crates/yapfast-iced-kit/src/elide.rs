@@ -59,6 +59,7 @@ pub struct Elide<'a> {
     line_height: Option<f32>,
     width: Length,
     centred: bool,
+    underlined: bool,
 }
 
 /// One line of `content`, cut to its room: its line breaks show as spaces.
@@ -73,6 +74,7 @@ pub fn elide<'a>(content: impl Into<Cow<'a, str>>) -> Elide<'a> {
         line_height: None,
         width: Length::Fill,
         centred: false,
+        underlined: false,
     }
 }
 
@@ -118,6 +120,12 @@ impl<'a> Elide<'a> {
     pub fn centred(mut self) -> Self {
         self.width = Length::Fill;
         self.centred = true;
+        self
+    }
+
+    /// With a line under its text, as a link the pointer is on.
+    pub fn underlined(mut self, underlined: bool) -> Self {
+        self.underlined = underlined;
         self
     }
 
@@ -384,6 +392,7 @@ impl<M> Widget<M, Theme, Renderer> for Elide<'_> {
         _cursor: mouse::Cursor,
         viewport: &Rectangle,
     ) {
+        use iced::advanced::Renderer as _;
         let state = tree.state.downcast_ref::<State>();
         let bounds = layout.bounds();
         let x = if self.centred {
@@ -412,6 +421,20 @@ impl<M> Widget<M, Theme, Renderer> for Elide<'_> {
             self.color,
             viewport,
         );
+        if self.underlined {
+            renderer.fill_quad(
+                renderer::Quad {
+                    bounds: Rectangle {
+                        x,
+                        y: bounds.y + bounds.height - 1.0,
+                        width: state.width,
+                        height: 1.0,
+                    },
+                    ..Default::default()
+                },
+                self.color,
+            );
+        }
     }
 
     /// What shows of it, for operations that look for text: cut, its

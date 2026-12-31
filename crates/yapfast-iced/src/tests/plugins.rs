@@ -3401,3 +3401,28 @@ fn hook_order_in_options_moves_one_chain_and_resets_it() {
     assert_eq!(view.hook_orders[0].rows[0].id.as_str(), "local.beta");
     assert_eq!(view.hook_orders[1].rows[0].id.as_str(), "local.alpha");
 }
+
+/// A plugin hides the server's banner over the channel list, and it's back
+/// without the plugin's looks.
+#[test]
+fn a_plugin_hides_the_servers_banner() {
+    use yapfast_core::application::{Action, Navigation};
+    let (mut app, _folder) = super::server::discord_server(0, |server, _| {
+        server.banner = Some("https://cdn.example/banner.png".into());
+    });
+    app.client.dispatch(Action::Navigate(Navigation::Server(
+        super::server::SERVER.into(),
+    )));
+    let _ = app.sync();
+    assert!(app.sidebar.header.banner.is_some());
+    let source = folder_plugin_with(
+        r#""permissions": { "capabilities": ["ui.modify"] },
+        "ui": { "parts": { "hide": ["sidebar.banner"] } },"#,
+    );
+    load(&mut app, source.path());
+    super::change(&mut app, |_| {});
+    assert!(app.sidebar.header.banner.is_none(), "hidden");
+    app.plugin_ui = None;
+    super::change(&mut app, |_| {});
+    assert!(app.sidebar.header.banner.is_some(), "and back");
+}

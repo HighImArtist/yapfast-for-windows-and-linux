@@ -526,15 +526,19 @@ impl<'a> Page<'a> {
         chosen: Option<&str>,
     ) -> Element<'a, Message> {
         let (options, current) = device_rows(devices, chosen);
-        form::dropdown(
+        let list = form::dropdown(
             options,
             current,
             self.s.open == Some(drop),
             crate::app::settings(SettingsEvent::Drop(drop)),
             move |index| voice_message(Event::Device(drop, index)),
         )
-        .width(DEVICE)
-        .view(self.cx.look)
+        .view(self.cx.look);
+        // Half the row at most, so a narrow window keeps the setting's name.
+        container(container(list).max_width(DEVICE))
+            .width(Length::Fill)
+            .align_x(Alignment::End)
+            .into()
     }
 
     /// The microphone and the speakers with their volumes, and the mic
@@ -829,6 +833,16 @@ impl<'a> Page<'a> {
                 strength, true,
             ))),
         );
+        // Only Linux decodes streams on the GPU.
+        let decode = cfg!(target_os = "linux").then(|| {
+            let decode = voice.gpu_decoding.unwrap_or(true);
+            self.switch(
+                Key::GpuDecoding,
+                decode,
+                Some(pref_message(Pref::GpuDecoding(!decode))),
+            )
+            .view(look)
+        });
         let mut card = self
             .card(Card::Video)
             .push(
@@ -850,7 +864,11 @@ impl<'a> Page<'a> {
                     Some(pref_message(Pref::GpuEncoding(!encode))),
                 )
                 .view(look),
-            )
+            );
+        if let Some(decode) = decode {
+            card = card.push(decode);
+        }
+        card = card
             .push(
                 self.switch(
                     Key::LivePreview,

@@ -21,10 +21,23 @@ pub struct EventDialog {
 
 impl Application {
     /// Opens the dialog for a clicked scheduled-event link, by its
-    /// server and event, and looks the event up.
-    pub(super) fn open_event_link(&mut self, guild: String, event: String) -> Vec<Effect> {
+    /// server and event, and looks the event up. A link to one date of an
+    /// event a joined server lists opens that date in the server's events.
+    pub(super) fn open_event_link(
+        &mut self,
+        guild: String,
+        event: String,
+        date: Option<String>,
+    ) -> Vec<Effect> {
         if !self.state.discord_online && !self.state.preview {
             return vec![];
+        }
+        let server = discord::server_id(&guild);
+        if let Some(date) = date
+            && let Some(known) = self.server_event(&server, &event)
+            && known.rule.is_some()
+        {
+            return self.open_events(server, Some((event, Some(date))));
         }
         self.state.scheduled_event = Some(EventDialog {
             event: Some(event.clone()),

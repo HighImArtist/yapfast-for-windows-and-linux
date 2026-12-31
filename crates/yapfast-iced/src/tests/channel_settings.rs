@@ -259,6 +259,44 @@ fn has(app: &App) -> Vec<String> {
     found
 }
 
+/// A forum's tag and default reaction take their emoji from the picker, which
+/// has the characters and that server's own, and Escape closes it first.
+#[test]
+fn a_forums_emoji_come_from_the_picker() {
+    use crate::{channel_settings::Event as Settings, picker::Event as Picker};
+    let (mut app, _folder) = discord_server(permission::MANAGE_CHANNELS, |_, _| {});
+    open_as(&mut app, GENERAL, 15, None);
+    input(&mut app, ChannelInput::AddTag);
+    let forum = |app: &App| {
+        let settings = app.client.state().channel_settings.as_ref().expect("open");
+        let (_, draft) = settings.overview.as_ref().expect("loaded");
+        draft.extras.forum.clone().expect("a forum")
+    };
+    let pick = |app: &mut App, tag| {
+        let _ = app.update(Message::ChannelSettings(Settings::PickEmoji(tag)));
+        let _ = app.sync();
+        let tile = (0..500).find(|at| {
+            let picker = app.win.picker.get().expect("the picker");
+            picker.emoji_tile(*at).is_some()
+        });
+        let _ = app.update(Message::Picker(Picker::Pick(tile.expect("an emoji"))));
+        let _ = app.sync();
+        assert!(!app.win.picker.is_open(), "one is enough");
+    };
+    pick(&mut app, Some(0));
+    assert!(!forum(&app).tags[0].emoji.is_empty());
+    assert!(forum(&app).reaction.is_empty());
+    pick(&mut app, None);
+    assert_eq!(forum(&app).reaction, forum(&app).tags[0].emoji);
+
+    let _ = app.update(Message::ChannelSettings(Settings::PickEmoji(None)));
+    assert!(app.win.picker.is_open() && shows(&app, "Pick an emoji to react with."));
+    let escape = iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape);
+    let _ = app.update(Message::Key(escape, Default::default()));
+    assert!(!app.win.picker.is_open(), "the picker goes");
+    assert!(app.client.state().channel_settings.is_some(), "alone");
+}
+
 /// Overview has Discord's rows for each kind of channel, in its order.
 #[test]
 fn overview_has_discords_rows_for_every_kind_of_channel() {

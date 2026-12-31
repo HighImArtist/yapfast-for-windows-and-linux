@@ -82,7 +82,8 @@ const SHORT_COMMIT: usize = 8;
 pub enum Channel {
     /// A release with no prerelease part in its version.
     Stable,
-    /// A build of `main` that the Nightly workflow published.
+    /// A release with a number after the dash, such as `0.5.3-1`, or a build
+    /// that upstream's Nightly workflow published.
     Nightly,
     /// Any other release with a prerelease part, such as `0.5.0-rc.1`.
     Prerelease,
@@ -163,10 +164,10 @@ impl<'a> BuildInfo<'a> {
         } else if self
             .version
             .split_once('-')
-            // `0.5.1-2` is this repository's second release of 0.5.1, not a
-            // prerelease of it.
-            .is_some_and(|(_, after)| !after.bytes().all(|byte| byte.is_ascii_digit()))
+            .is_some_and(|(_, after)| after.bytes().all(|byte| byte.is_ascii_digit()))
         {
+            Channel::Nightly
+        } else if self.version.contains('-') {
             Channel::Prerelease
         } else {
             Channel::Stable
@@ -274,10 +275,13 @@ mod tests {
     }
 
     #[test]
-    fn a_numbered_release_of_a_version_is_stable() {
+    fn a_numbered_release_of_a_version_is_a_nightly() {
         let info = build("0.5.1-2", true, None, None);
-        assert_eq!(info.channel(), Channel::Stable);
+        assert_eq!(info.channel(), Channel::Nightly);
         assert_eq!(info.headline(), "Yapfast v0.5.1-2");
+        // From source the number is only the release it grew from.
+        let info = build("0.5.1-2", false, None, None);
+        assert_eq!(info.channel(), Channel::Development);
     }
 
     #[test]

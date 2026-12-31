@@ -653,10 +653,6 @@ msgstr "添加称谓"
 msgid "Add:"
 msgstr "添加："
 
-#: crates/yapfast-iced/src/profile/full.rs
-msgid "Adding more from Yapfast is coming soon."
-msgstr "从 Yapfast 添加更多游戏功能即将上线。"
-
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "Adding..."
 msgstr "正在添加..."
@@ -760,6 +756,10 @@ msgstr ""
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "All Users"
 msgstr "所有用户"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "All versions"
+msgstr ""
 
 #: crates/yapfast-iced/src/header_popovers.rs
 msgid "All your friends are here already."
@@ -2993,6 +2993,10 @@ msgstr "正在取消授权..."
 msgid "Decline"
 msgstr "拒绝"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Decode streams with the GPU"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/voice.rs
 msgid "Deep"
 msgstr ""
@@ -3573,7 +3577,7 @@ msgstr "无论哪种情况，你离开时手机都会收到通知。"
 msgid "Embed Links"
 msgstr "嵌入链接"
 
-#: crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
+#: crates/yapfast-iced/src/picker/kit.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/mod.rs crates/yapfast-iced/src/server_settings/roles/editor.rs crates/yapfast-iced/src/speak.rs
 msgid "Emoji"
 msgstr "表情符号"
 
@@ -4013,6 +4017,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "First in List"
+msgstr ""
+
+#: crates/yapfast-iced/src/settings/pages/whats_new.rs
+msgid "First version"
 msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/person.rs
@@ -4834,6 +4842,10 @@ msgstr "与性能设置一致。"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It takes almost no processor time and looks better at low bitrates. Off, or without one, Yapfast encodes on the processor."
 msgstr "几乎不占用处理器资源，低码率下画质更佳。关闭或不启用时，Yapfast 会在处理器上进行编码。"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "It takes much less processor time, on NVIDIA cards so far. Off, or where the card can't decode a stream, Yapfast decodes on the processor. Applies to the next stream you watch."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "It works on the raw and stereo microphone too."
@@ -5732,8 +5744,8 @@ msgid "Menus"
 msgstr "菜单"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
-msgid "Menus offer Copy ID for servers, channels and people."
-msgstr "菜单提供复制服务器、频道和用户的ID功能"
+msgid "Menus offer to copy the ID of servers, channels, people, messages and more."
+msgstr ""
 
 #: crates/yapfast-iced/src/composer.rs crates/yapfast-iced/src/friends/mod.rs crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/profile/editor/card.rs crates/yapfast-iced/src/profile/full.rs crates/yapfast-iced/src/switcher.rs
 msgid "Message"
@@ -6139,7 +6151,7 @@ msgstr "昵称"
 msgid "Nickname for {}"
 msgstr "{} 的昵称"
 
-#: src/build_info.rs
+#: src/build_info.rs crates/yapfast-iced/src/settings/pages/whats_new.rs
 msgid "Nightly"
 msgstr "每日版"
 
@@ -7029,6 +7041,10 @@ msgid "Pick a default emoji that your members will use to react to a post from t
 msgstr ""
 
 #: crates/yapfast-iced/src/picker/emoji.rs
+msgid "Pick an emoji for the tag."
+msgstr ""
+
+#: crates/yapfast-iced/src/picker/emoji.rs
 msgid "Pick an emoji for your message."
 msgstr "为您的消息选择一个 emoji"
 
@@ -7288,12 +7304,8 @@ msgstr ""
 msgid "Privacy Policy"
 msgstr "隐私政策"
 
-#: crates/yapfast-iced/src/place_menus.rs
+#: crates/yapfast-iced/src/place_menus.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Privacy Settings"
-msgstr "隐私设置"
-
-#: crates/yapfast-iced/src/server_dialogs.rs
-msgid "Privacy settings"
 msgstr "隐私设置"
 
 #: crates/yapfast-iced/src/channel_settings.rs
@@ -7804,6 +7816,10 @@ msgstr "必填项。请选择一项。"
 msgid "Resend Code"
 msgstr "重新发送验证码"
 
+#: crates/yapfast-iced/src/menus.rs
+msgid "Resend Message"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/plugins/hook_order.rs crates/yapfast-iced-kit/src/form.rs
 msgid "Reset"
 msgstr "重置"
@@ -8156,6 +8172,10 @@ msgstr "安全连接"
 msgid "Security Actions"
 msgstr "安全措施"
 
+#: crates/yapfast-iced/src/whats_new.rs
+msgid "See all versions"
+msgstr ""
+
 #: crates/yapfast-iced/src/message/mod.rs
 msgid "See Thread"
 msgstr "查看讨论线程"
@@ -8328,12 +8348,16 @@ msgstr "原样发送麦克风输入，适用于你已自行处理麦克风的场
 msgid "SENSITIVE CONTENT FILTERS"
 msgstr "敏感内容过滤器"
 
-#: crates/yapfast-core/src/application.rs
+#: crates/yapfast-core/src/application/gates.rs
 msgid "Sent a message"
 msgstr ""
 
-#: crates/yapfast-core/src/application.rs
+#: crates/yapfast-core/src/application/gates.rs
 msgid "Sent a message in a spoiler channel"
+msgstr ""
+
+#: crates/yapfast-core/src/application/gates.rs
+msgid "Sent a message in an age-restricted channel"
 msgstr ""
 
 #: crates/yapfast-iced/src/server_settings/people.rs
@@ -8519,6 +8543,10 @@ msgstr ""
 #: crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/search.rs
 msgid "Settings"
 msgstr "设置"
+
+#: crates/yapfast-iced/src/server_dialogs.rs
+msgid "Share activity information from games and connected apps I use, including when and how I engage."
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "Share my activity"
@@ -8996,7 +9024,7 @@ msgstr ""
 msgid "Spoiler Channel"
 msgstr ""
 
-#: src/build_info.rs
+#: src/build_info.rs crates/yapfast-iced/src/settings/pages/whats_new.rs
 msgid "Stable"
 msgstr "稳定版"
 
@@ -9624,6 +9652,10 @@ msgstr "会员列表和账户卡片中人员行后面的头像"
 msgid "The recommended minimum size is 960x540 and recommended aspect ratio is 16:9."
 msgstr "推荐最小尺寸为 960x540，推荐宽高比为 16:9。"
 
+#: src/update.rs
+msgid "The release list is too large to be right."
+msgstr ""
+
 #: src/update/signature.rs
 msgid "The release's signature doesn't check out, so nothing was installed."
 msgstr "发布版签名验证失败，因此未安装任何内容。"
@@ -10199,6 +10231,10 @@ msgstr ""
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turn on your microphone when you join a call"
 msgstr "加入通话时打开麦克风"
+
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Turned off again, Yapfast keeps its version until a newer stable one is out."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Turning it off gives them back to the app that had them."
@@ -11060,6 +11096,10 @@ msgstr "观看直播？"
 msgid "Watching"
 msgstr "正在观看"
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Watching a stream uses the graphics card's video decoder."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Watching: {}"
 msgstr "正在观看：{}"
@@ -11120,6 +11160,10 @@ msgstr "我们已暂停预览，以节省您的资源。"
 msgid "What are we chatting about?"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "What each version of Yapfast added."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "what happened to all the beans"
 msgstr "所有的豆子都怎么了"
@@ -11136,7 +11180,7 @@ msgstr "您想问什么问题？"
 msgid "What's happening?"
 msgstr "正在发生什么？"
 
-#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/pages/about.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/settings/mod.rs crates/yapfast-iced/src/settings/pages/about.rs
 msgid "What's new"
 msgstr ""
 
@@ -11468,6 +11512,10 @@ msgstr "你们没有共同服务器"
 #: crates/yapfast-iced/src/search_filters.rs
 msgid "You have reached the maximum length for a search query."
 msgstr "您的搜索查询已达到最大长度限制。"
+
+#: crates/yapfast-iced/src/settings/pages/whats_new.rs
+msgid "You have this version"
+msgstr ""
 
 #: crates/yapfast-iced/src/server_dialogs.rs
 msgid "You have unsaved changes. Are you sure you want to discard them?"

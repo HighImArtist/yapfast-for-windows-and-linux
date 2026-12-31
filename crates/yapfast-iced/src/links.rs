@@ -162,7 +162,7 @@ pub(crate) fn discord_link(
         }
         #[cfg(not(feature = "plugins"))]
         DiscordRoute::PluginSignIn { .. } => return None,
-        DiscordRoute::Event { guild, event } => Action::OpenEventLink { guild, event },
+        DiscordRoute::Event { guild, event, date } => Action::OpenEventLink { guild, event, date },
     }))
 }
 

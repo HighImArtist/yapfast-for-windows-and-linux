@@ -147,10 +147,10 @@ pub fn sharing_rows(stream: &StreamStats) -> Vec<(&'static str, String)> {
 
 /// The Stream tab's rows for the stream this account watches.
 pub fn watching_rows(watching: &WatchStats) -> Vec<(&'static str, String)> {
-    let decoder = if watching.decoder.is_empty() {
-        "Starting".to_owned()
-    } else {
-        format!("{} on the CPU", watching.decoder)
+    let decoder = match watching.decoder.as_str() {
+        "" => "Starting".to_owned(),
+        "NVDEC" => "NVDEC on the GPU".to_owned(),
+        library => format!("{library} on the CPU"),
     };
     vec![
         ("Decoder:", decoder),
@@ -166,6 +166,11 @@ pub fn watching_rows(watching: &WatchStats) -> Vec<(&'static str, String)> {
         ("Packets received:", watching.packets.to_string()),
         ("Packets lost:", share(watching.lost, watching.packets)),
         ("Packets resent to you:", watching.repaired.to_string()),
+        ("Delay on this device:", format!("{} ms", watching.delay_ms)),
+        (
+            "Decoding a frame:",
+            format!("{:.1} ms", f64::from(watching.decode_tenths) / 10.0),
+        ),
         (
             "Keyframes asked for:",
             watching.keyframe_requests.to_string(),
@@ -248,6 +253,9 @@ mod tests {
                 repaired: 4,
                 keyframe_requests: 1,
                 dropped: 2,
+                delay_ms: 35,
+                decode_tenths: 62,
+                picture_tenths: 14,
                 privacy_code: None,
             }),
         };
@@ -264,6 +272,8 @@ mod tests {
             "Receiving: 5.2 Mbit/s",
             "Packets lost: 0",
             "Packets resent to you: 4",
+            "Delay on this device: 35 ms",
+            "Decoding a frame: 6.2 ms",
             "Frames dropped: 2",
         ] {
             assert!(text.contains(line), "{line} in {text}");
@@ -281,6 +291,13 @@ mod tests {
             "VA-API on the GPU (radeonsi)"
         );
         assert_eq!(encoder("x264"), "x264 on the CPU");
+        for (decoder, shown) in [("NVDEC", "NVDEC on the GPU"), ("dav1d", "dav1d on the CPU")] {
+            let watching = WatchStats {
+                decoder: decoder.into(),
+                ..WatchStats::default()
+            };
+            assert_eq!(watching_rows(&watching)[0].1, shown);
+        }
         assert_eq!(rate(3812), "3.8 Mbit/s");
         assert_eq!(rate(800), "800 kbit/s");
     }

@@ -264,7 +264,7 @@ async fn shows_the_example_environment() {
         .await
         .unwrap();
     let frames = tokio::task::spawn_blocking(move || {
-        let receiver = StreamReceiver::start(watched, vec![Codec::H264, Codec::Vp8]).unwrap();
+        let mut receiver = StreamReceiver::start(watched, vec![Codec::H264, Codec::Vp8]).unwrap();
         let deadline = std::time::Instant::now() + WAIT;
         let mut frames = vec![];
         while frames.len() < 12 {

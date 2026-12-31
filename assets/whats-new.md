@@ -1,4 +1,76 @@
-## 0.5.1-7
+# 0.5.1 nightlies
+
+### Calls
+
+- Low delay: friends hear you sooner when you both turn it on, in Settings, Voice & Video.
+- Make your voice sound better with an equalizer, a compressor and stereo width, on the same page.
+- Give a voice channel a status, ring someone or use a stage channel, from the right-click menu.
+
+### Streams
+
+- Share your screen up to 120 frames a second, with one click, and with only the sound of the app you share.
+- Zoom in on a stream you watch, and let it get quieter while someone talks: right-click the stream.
+
+### Chat
+
+- Right-click almost anything for the menu you know from Discord, such as marking a message as unread.
+- Spell check, voice messages with Alt+R, and one search through all your DMs.
+- Make your own shortcuts in Settings, Keybinds.
+
+### Servers
+
+- Type @ and see every role that fits. Give and take roles on someone's profile.
+- See, make and change a server's events, from the server's menu.
+
+### Look
+
+- Round window buttons, a floating bar, and a voice panel you can move.
+
+### Updates
+
+- Yapfast updates itself, and goes back to the version you had if a new one doesn't start.
+- Get nightly builds: new features first, may have bugs. Turn it on in Settings, About.
+
+### Fixed
+
+- Calls work well again after you turn a VPN on or off, and GIFs show much sooner.
+- Saving pictures and files works again in a channel that has been open for a long time.
+
+## 0.5.1-8 2026-12-31
+
+### Calls
+
+- Your voice no longer falls behind when you start sharing your screen on a slow upload line.
+- On Linux, the sound of a call goes first when your computer is busy.
+- You hear the first words of someone who just started talking.
+- The red button to leave a call keeps its full size in a narrow window.
+- Drag the voice panel back to its place and it clicks in again, also during a call.
+
+### Streams you watch
+
+- A stream jumps back to live after a hiccup. Before, it could stay seconds behind until you opened it again.
+- The delay stays low on a slow computer or a bad connection too.
+- On Linux with an NVIDIA card, your graphics card does the work. You can turn it off in Settings, Voice & Video.
+
+### Chat and servers
+
+- A message that couldn't be sent can go again from its right-click menu.
+- Pick an emoji for the tags and the default reaction of a forum.
+- Messages from an age-restricted channel stay hidden in search, the inbox and notifications until you open that channel.
+- Events show who is interested right away, and a link to one date of an event opens that date.
+
+### Updates
+
+- New page in Settings: What's new. It shows what every version added.
+- You can choose nightly builds in Settings, About. They have the newest features first, but may have bugs.
+
+### Fixed
+
+- The frame rate limit in Settings, Accessibility also holds while you scroll and type.
+- A long message with a link preview no longer jumps when a new message comes in.
+- If you turned off your computer with Yapfast open, it no longer asks about your plugins the next time.
+
+## 0.5.1-7 2026-12-31
 
 ### Sharing your screen
 
@@ -21,7 +93,7 @@
 - Saving a video from a link's card gives you the video, not its picture.
 - Pictures from bots that couldn't be saved now can, and files can be up to 1 GB.
 
-## 0.5.1-6
+## 0.5.1-6 2026-12-30
 
 ### Fixed
 
@@ -62,7 +134,7 @@
 - Wear a server's tag, and pause invites with Security Actions.
 - Channels with spoilers and age-restricted channels ask before they show, as in Discord.
 
-## 0.5.1-5
+## 0.5.1-5 2026-12-30
 
 ### Right-click menus like Discord's
 
@@ -80,7 +152,7 @@
 - Search results and pinned messages have a menu too. Pinning and deleting ask first, and holding Shift skips the question.
 - In a call, or in the list of people in a voice channel, a right-click on someone shows their whole menu: their volume, Roles if you may give them, Move to, Kick and the rest.
 
-## 0.5.1-4
+## 0.5.1-4 2026-12-30
 
 ### GIFs show faster
 
@@ -99,7 +171,7 @@
 - After an update, What's new opens in this window. You can open it again in Settings, About.
 - The ping at the top right is gone. Your call's ping is still behind the signal icon.
 
-## 0.5.1-3
+## 0.5.1-3 2026-12-29
 
 ### Better with a VPN
 
@@ -107,7 +179,7 @@
 - Already in a call? Leave and join again.
 - If the VPN itself is slow, calls can still lag.
 
-## 0.5.1-2
+## 0.5.1-2 2026-12-29
 
 ### Yapfast updates itself
 
@@ -132,3 +204,24 @@
 - Tagging people in big servers works, also for names with spaces.
 - Text files show their first lines in the chat.
 - A profile hidden by streamer mode says so, and has a button to show it.
+
+## 0.5.1-linux.1 2026-12-28
+
+### Look
+
+- Round window buttons and a floating bar at the top.
+- Settings with a new look, their own shortcuts and a limit for the frame rate.
+- Smooth scrolling, and several pictures load at the same time.
+- Yapfast gives memory back while the window is open.
+
+### Calls and streams
+
+- An equalizer with ten bands, a compressor, a limiter and stereo width for your microphone.
+- Switches for echo cancellation, gain control and the rumble filter.
+- A panel for your voice call that you can move and lock, and a view of how good the connection is.
+- A call view you can resize, with a larger stream.
+- Share your screen up to 120 frames a second, sharp while it moves.
+
+### Servers
+
+- More pages in Server Settings.

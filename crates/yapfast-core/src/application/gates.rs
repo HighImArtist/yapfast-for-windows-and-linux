@@ -4,7 +4,6 @@
 //! agreed to is kept on this device.
 
 use super::*;
-use crate::network::Network;
 
 /// What a channel waits behind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,16 +51,22 @@ impl Application {
 
     /// What the channel `room` waits behind, if anything.
     pub fn gate(&self, room: &str) -> Option<Gate> {
+        self.gate_in(room, None)
+    }
+
+    /// The same, for a room that may be a thread of `channel` that isn't
+    /// listed.
+    fn gate_in(&self, room: &str, channel: Option<&str>) -> Option<Gate> {
         let state = &self.state;
         let known = |id: &str| state.rooms.iter().find(|known| known.id == id);
-        let shown = known(room).filter(|known| known.network == Network::Discord)?;
-        if shown.direct || state.preview {
+        let shown = known(room);
+        if state.preview || shown.is_some_and(|known| known.direct) {
             return None;
         }
         let server = discord::server_id(discord::parse_room(room)?.0);
         // A thread is gated as its channel is.
-        let parent = shown.parent.as_deref().and_then(known);
-        let places = [Some(shown), parent].into_iter().flatten();
+        let parent = shown.and_then(|shown| shown.parent.as_deref()).or(channel);
+        let places = [shown, parent.and_then(known)].into_iter().flatten();
         let restricted = state
             .servers
             .iter()
@@ -87,6 +92,57 @@ impl Application {
                 key: self.gate_key("spoiler", &place.id),
             })
             .find(|gate| !state.gates_passed.contains(&gate.key))
+    }
+
+    /// What stands for a message of `room` where it shows outside its channel
+    /// (a notification, the inbox, a search) while the channel is behind a
+    /// gate: a spoiler isn't told before it's asked for.
+    ///
+    /// `channel` is the one a thread that isn't listed is in.
+    pub fn said_behind_gate(&self, room: &str, channel: Option<&str>) -> Option<&'static str> {
+        Some(match self.gate_in(room, channel)?.kind {
+            GateKind::Spoiler => crate::i18n::tr("Sent a message in a spoiler channel"),
+            GateKind::AdultChannel | GateKind::AdultServer => {
+                crate::i18n::tr("Sent a message in an age-restricted channel")
+            }
+            // Discord doesn't let this account see what's there.
+            GateKind::TooYoung => crate::i18n::tr("Sent a message"),
+        })
+    }
+
+    /// `message` of `room` as it shows outside its channel: whose it is and
+    /// when, without what it says while the channel is behind a gate.
+    pub fn shown_outside(
+        &self,
+        room: &str,
+        channel: Option<&str>,
+        message: &Arc<ChatMessage>,
+    ) -> Arc<ChatMessage> {
+        let Some(said) = self.said_behind_gate(room, channel) else {
+            return Arc::clone(message);
+        };
+        Arc::new(ChatMessage {
+            id: message.id.clone(),
+            item: message.item.clone(),
+            author: message.author.clone(),
+            sender: message.sender.clone(),
+            avatar: message.avatar.clone(),
+            decoration: message.decoration.clone(),
+            style: message.style.clone(),
+            color: message.color,
+            color_end: message.color_end,
+            bot: message.bot,
+            webhook: message.webhook,
+            tag: message.tag.clone(),
+            body: said.to_owned(),
+            time: message.time.clone(),
+            timestamp: message.timestamp,
+            own: message.own,
+            blocked: message.blocked,
+            ignored: message.ignored,
+            mentions_me: message.mentions_me,
+            ..ChatMessage::default()
+        })
     }
 
     /// The gate before the conversation on screen.
@@ -128,6 +184,7 @@ impl Application {
         };
         match self.gate(&room) {
             Some(gate) if self.agree(&gate) => {
+                self.state.people_changed();
                 let chat = self.state.voice_chat;
                 self.select_showing(room, chat)
             }
@@ -165,7 +222,12 @@ impl Application {
     /// Re-hide Spoiler Channel: it asks again before it shows.
     pub(super) fn rehide_spoilers(&mut self, room: &str) -> Vec<Effect> {
         let key = self.gate_key("spoiler", room);
-        if !self.state.gates_passed.remove(&key) || self.shown_gate().is_none() {
+        if !self.state.gates_passed.remove(&key) {
+            return vec![];
+        }
+        // The open inbox and a search let go of what they show of it.
+        self.state.people_changed();
+        if self.shown_gate().is_none() {
             return vec![];
         }
         match self.state.selected.clone() {

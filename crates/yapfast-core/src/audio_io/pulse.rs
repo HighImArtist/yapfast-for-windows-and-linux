@@ -25,12 +25,13 @@ use crate::voice::NAMED;
 )]
 const REALTIME: i32 = 10;
 
-/// Says how it raised the calling thread, or why it couldn't.
+/// Says how it raised the calling thread, or why it couldn't. Where the
+/// limits don't allow real-time priority, RealtimeKit is asked for it.
 #[cfg_attr(
     not(feature = "discord"),
     allow(dead_code, reason = "only Discord uses it")
 )]
-pub fn raise_priority(priority: super::Priority) -> Result<&'static str, String> {
+pub fn raise_priority(thread: &str, priority: super::Priority) -> Result<&'static str, String> {
     let (sched_priority, how) = match priority {
         super::Priority::Playback => (REALTIME, "SCHED_FIFO 10"),
         super::Priority::Capture => (REALTIME - 1, "SCHED_FIFO 9"),
@@ -43,13 +44,16 @@ pub fn raise_priority(priority: super::Priority) -> Result<&'static str, String>
     };
     if raised != 0 {
         let error = std::io::Error::last_os_error();
+        #[cfg(feature = "discord")]
+        super::realtime::ask(thread.to_owned(), sched_priority.unsigned_abs());
         return nicer().ok_or_else(|| error.to_string());
     }
     Ok(how)
 }
 
 /// The nice level audio threads take where the limits allow no real-time
-/// priority, as most desktops' don't: ahead of the threads of a game or a
+/// priority, as most desktops' don't, and keep if RealtimeKit gives none
+/// either: ahead of the threads of a game or a
 /// build, and as far as those desktops let a program go.
 const NICE: libc::c_int = -10;
 

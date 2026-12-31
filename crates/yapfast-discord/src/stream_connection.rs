@@ -173,6 +173,12 @@ pub struct ReceivedFrame {
     pub keyframe: bool,
     /// How to turn the decoded picture upright, as the sender last said.
     pub orientation: Orientation,
+    /// When the first of its packets arrived: how old the picture is by the
+    /// time it shows.
+    pub arrived: std::time::Instant,
+    /// Whether to show it. The frames after it need it decoded all the
+    /// same, but with a newer one waiting only that is worth looking at.
+    pub show: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -211,6 +217,10 @@ struct Shared {
     /// Receiving, in tests: no transport-wide feedback, as before it was sent.
     #[cfg(test)]
     no_feedback: AtomicBool,
+    /// Receiving, in tests: every frame shows in turn, as before
+    /// [`CatchUp`].
+    #[cfg(test)]
+    no_catch_up: AtomicBool,
 }
 
 impl Shared {
@@ -241,6 +251,8 @@ impl Shared {
             privacy_code: Mutex::default(),
             #[cfg(test)]
             no_feedback: AtomicBool::new(false),
+            #[cfg(test)]
+            no_catch_up: AtomicBool::new(false),
         })
     }
 }
@@ -418,8 +430,8 @@ pub struct SentSoFar {
 /// last second, as [`StreamReceiver::received`] says: the picture's packets
 /// and their bytes as RTP payloads, resends included; the packets never seen
 /// even after asking again; those a resend brought back; the keyframes asked
-/// for; frames that wouldn't decrypt; and frames dropped because the decoder
-/// was behind.
+/// for; frames that wouldn't decrypt; frames dropped because the decoder
+/// was behind; and those left out to catch up.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ReceivedSoFar {
     pub video_packets: u64,
@@ -429,12 +441,101 @@ pub struct ReceivedSoFar {
     pub keyframe_requests: u64,
     pub unreadable: u64,
     pub behind: u64,
+    /// Whole frames left out to be back at now ([`StreamReceiver::next`]).
+    pub passed: u64,
+}
+
+/// How old the next frame can be, with others waiting after it, before the
+/// viewer goes on from the newest keyframe instead.
+const LATE: Duration = Duration::from_millis(200);
+/// How long it has to stay that old before a keyframe is asked for: decoding
+/// what waits is mostly faster, and a keyframe costs everyone who watches.
+const LATE_FOR: Duration = Duration::from_millis(250);
+/// The time between such asks, which doubles up to the second while they
+/// don't help: on a device too slow for the stream.
+const ASK_KEYFRAME: (Duration, Duration) = (Duration::from_secs(1), Duration::from_secs(16));
+/// How long without being late makes the next ask a first one again.
+const ON_TIME: Duration = Duration::from_secs(10);
+/// While newer frames wait, one shows once the picture on screen has been there
+/// for half the frame's age, within these: the first after a gap at once, and
+/// the fewer the further behind, which leaves a slow device its time for
+/// decoding.
+const SHOW_EVERY: (Duration, Duration) = (Duration::from_millis(16), Duration::from_millis(100));
+
+/// Keeps a viewer near now after its decoder stood still, or a missing
+/// packet held the frames: without it every frame that waited would show in
+/// turn, and the stream stay as far behind as it fell for good.
+#[derive(Default)]
+struct CatchUp {
+    /// The frames taken from the connection's thread, oldest first.
+    waiting: std::collections::VecDeque<ReceivedFrame>,
+    late_since: Option<std::time::Instant>,
+    last_late: Option<std::time::Instant>,
+    /// When a keyframe was last asked for, and how long until the next.
+    asked: Option<(std::time::Instant, Duration)>,
+    shown: Option<std::time::Instant>,
+    passed: u64,
+}
+
+impl CatchUp {
+    /// The next frame to decode out of those waiting, and whether to ask for
+    /// a keyframe.
+    fn next(&mut self, now: std::time::Instant) -> (Option<ReceivedFrame>, bool) {
+        let mut ask = false;
+        let late = self.waiting.len() > 1
+            && self
+                .waiting
+                .front()
+                .is_some_and(|frame| now.saturating_duration_since(frame.arrived) >= LATE);
+        if late {
+            let since = *self.late_since.get_or_insert(now);
+            self.last_late = Some(now);
+            if let Some(newest) = self.waiting.iter().rposition(|frame| frame.keyframe) {
+                self.passed += newest as u64;
+                self.waiting.drain(..newest);
+            } else if now.duration_since(since) >= LATE_FOR {
+                let (first, longest) = ASK_KEYFRAME;
+                let due = self
+                    .asked
+                    .is_none_or(|(asked, wait)| now.duration_since(asked) >= wait);
+                if due {
+                    let wait = self
+                        .asked
+                        .map_or(first, |(_, wait)| (wait * 2).min(longest));
+                    self.asked = Some((now, wait));
+                    ask = true;
+                }
+            }
+        } else {
+            self.late_since = None;
+            if self
+                .last_late
+                .is_some_and(|late| now.duration_since(late) >= ON_TIME)
+            {
+                (self.last_late, self.asked) = (None, None);
+            }
+        }
+        let mut next = self.waiting.pop_front();
+        if let Some(frame) = &mut next {
+            let (soonest, latest) = SHOW_EVERY;
+            let age = now.saturating_duration_since(frame.arrived);
+            frame.show = self.waiting.is_empty()
+                || self.shown.is_none_or(|shown| {
+                    now.duration_since(shown) >= (age / 2).clamp(soonest, latest)
+                });
+            if frame.show {
+                self.shown = Some(now);
+            }
+        }
+        (next, ask)
+    }
 }
 
 /// Receives someone's stream on a thread of its own; dropping it ends the
 /// connection.
 pub struct StreamReceiver {
     frames: channel::Receiver<ReceivedFrame>,
+    catch_up: CatchUp,
     sounds: Option<channel::Receiver<ReceivedSound>>,
     shared: Arc<Shared>,
     _stop: oneshot::Sender<()>,
@@ -468,15 +569,46 @@ impl StreamReceiver {
         })?;
         Ok(Self {
             frames: receiver,
+            catch_up: CatchUp::default(),
             sounds: Some(heard),
             shared,
             _stop: stop,
         })
     }
 
-    /// The next whole frame, waiting at most `wait`.
-    pub fn next(&self, wait: Duration) -> Option<ReceivedFrame> {
-        self.frames.recv_timeout(wait).ok()
+    /// The next whole frame to decode, waiting at most `wait`. When the
+    /// viewer fell behind it's the newest keyframe, and those before it are
+    /// left out.
+    pub fn next(&mut self, wait: Duration) -> Option<ReceivedFrame> {
+        #[cfg(test)]
+        if self.shared.no_catch_up.load(Ordering::Relaxed) {
+            return self.frames.recv_timeout(wait).ok();
+        }
+        let waiting = &mut self.catch_up.waiting;
+        if waiting.is_empty() {
+            waiting.extend(self.frames.recv_timeout(wait).ok());
+        }
+        while waiting.len() < DECODE_QUEUE
+            && let Ok(frame) = self.frames.try_recv()
+        {
+            waiting.push_back(frame);
+        }
+        let (frame, ask) = self.catch_up.next(std::time::Instant::now());
+        if ask {
+            self.request_keyframe();
+        }
+        frame
+    }
+
+    /// The whole frames that wait to be decoded, taken from the connection.
+    pub fn waiting(&self) -> usize {
+        self.catch_up.waiting.len()
+    }
+
+    /// Shows every frame in turn, to measure a viewer that doesn't catch up.
+    #[cfg(test)]
+    pub(crate) fn without_catching_up(&self) {
+        self.shared.no_catch_up.store(true, Ordering::Relaxed);
     }
 
     /// The code those who send and watch the stream can compare, 30
@@ -508,7 +640,10 @@ impl StreamReceiver {
 
     /// What came in so far, as of the last second.
     pub fn received(&self) -> ReceivedSoFar {
-        *lock(&self.shared.received)
+        ReceivedSoFar {
+            passed: self.catch_up.passed,
+            ..*lock(&self.shared.received)
+        }
     }
 }
 
@@ -1242,6 +1377,7 @@ impl Received {
             keyframe_requests: self.keyframe_requests,
             unreadable: self.unreadable,
             behind: self.behind,
+            passed: 0,
         }
     }
 }
@@ -1267,6 +1403,12 @@ struct Video {
     /// For receiver reports: the counts at the last one.
     reported: (u32, u32),
     orientation: Orientation,
+    /// The timestamp of the frame being put together, and when the first of
+    /// its packets arrived.
+    since: Option<(u32, std::time::Instant)>,
+    /// Whether what resends take sets how soon others are asked for: not in
+    /// a test of a viewer as it was before.
+    timed: bool,
 }
 
 impl Video {
@@ -1278,6 +1420,8 @@ impl Video {
             started: false,
             reported: (0, 0),
             orientation: Orientation::default(),
+            since: None,
+            timed: true,
         }
     }
 
@@ -1307,14 +1451,31 @@ impl Video {
                     self.earlier = Some(packet);
                     return rtp::Arrival::Late;
                 };
-                *self = Self::new(codec);
+                *self = Self {
+                    timed: self.timed,
+                    ..Self::new(codec)
+                };
                 self.reorder.insert(first, now);
             }
         }
         if self.assembler.codec() != codec {
             self.assembler = Assembler::new(codec);
         }
-        self.reorder.insert(packet, now)
+        if resent && self.timed {
+            self.reorder.insert_resent(packet, now)
+        } else {
+            self.reorder.insert(packet, now)
+        }
+    }
+
+    /// Notes when `packet` arrived; when the first of its frame's did.
+    fn since(&mut self, packet: &rtp::Held, arrived: std::time::Instant) -> std::time::Instant {
+        let first = match self.since {
+            Some((timestamp, first)) if timestamp == packet.timestamp => first.min(arrived),
+            _ => arrived,
+        };
+        self.since = Some((packet.timestamp, first));
+        first
     }
 
     fn push(&mut self, packet: &rtp::Packet<'_>) -> rtp::Pushed {
@@ -1538,6 +1699,10 @@ async fn receive_stream(
                                 continue;
                             }
                             let video = incoming.entry(held.ssrc).or_insert_with(|| Video::new(codec));
+                            #[cfg(test)]
+                            {
+                                video.timed = !shared.no_catch_up.load(Ordering::Relaxed);
+                            }
                             let resent = Some(packet.ssrc) == streamer.rtx;
                             match video.insert(held, codec, resent, std::time::Instant::now()) {
                                 rtp::Arrival::New if !resent => {}
@@ -1550,9 +1715,10 @@ async fn receive_stream(
                     let now = std::time::Instant::now();
                     for (&ssrc, video) in &mut incoming {
                         let codec = video.assembler.codec();
-                        let (ready, skipped) = video.reorder.ready(now);
+                        let (ready, skipped) = video.reorder.ready_since(now);
                         received.given_up += skipped;
-                        for held in ready {
+                        for (held, arrived) in ready {
+                            let arrived = video.since(&held, arrived);
                             let pushed = video.push(&held.packet());
                             lost |= pushed.lost;
                             let Some(frame) = pushed.frame else { continue };
@@ -1567,6 +1733,8 @@ async fn receive_stream(
                                 data,
                                 keyframe: frame.keyframe,
                                 orientation: video.orientation,
+                                arrived,
+                                show: true,
                             };
                             if let Err(channel::TrySendError::Full(_)) = frames.try_send(frame) {
                                 // The decoder is behind; the frames after this one
@@ -1671,6 +1839,74 @@ mod tests {
             .record_send(Err(std::io::Error::from_raw_os_error(10051)))
             .unwrap_err();
         assert_eq!(error.raw_os_error(), Some(10051));
+    }
+
+    #[test]
+    fn a_viewer_behind_goes_on_from_the_newest_keyframe() {
+        let start = std::time::Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let frame = |ms, keyframe| ReceivedFrame {
+            codec: Codec::H264,
+            data: vec![],
+            keyframe,
+            orientation: Orientation::default(),
+            arrived: at(ms),
+            show: true,
+        };
+        let taken = |next: Option<ReceivedFrame>| {
+            next.map(|frame| ((frame.arrived - start).as_millis(), frame.show))
+        };
+        let mut viewer = CatchUp::default();
+        let mut next = |viewer: &mut CatchUp, ms| {
+            let (frame, ask) = viewer.next(at(ms));
+            (taken(frame), ask)
+        };
+        // On time each frame shows. Of those that came at once after a gap the
+        // first does, and the newest.
+        viewer.waiting.extend([frame(0, true)]);
+        assert_eq!(next(&mut viewer, 0), (Some((0, true)), false));
+        viewer
+            .waiting
+            .extend([frame(12, false), frame(23, false), frame(33, false)]);
+        assert_eq!(next(&mut viewer, 34), (Some((12, true)), false));
+        assert_eq!(next(&mut viewer, 38), (Some((23, false)), false));
+        assert_eq!(next(&mut viewer, 42), (Some((33, true)), false));
+
+        // It stood still. The old frames are decoded, and now and then shown;
+        // before long a keyframe is asked for, and once only at first.
+        (viewer.waiting).extend((0..60).map(|index| frame(50 + index * 16, false)));
+        let mut asked = 0;
+        for step in 0..10 {
+            let ((_, shown), ask) = match next(&mut viewer, 1100 + step * 50) {
+                (Some(frame), ask) => (frame, ask),
+                (None, _) => panic!("frames wait"),
+            };
+            assert_eq!(shown, step % 2 == 0, "one each 100 ms: step {step}");
+            asked += u32::from(ask);
+            assert!(!ask || step == 5, "after a quarter of a second");
+        }
+        assert_eq!(asked, 1);
+        // It comes, with others after it: what was before is left out.
+        (viewer.waiting).extend([frame(1600, true), frame(1616, false), frame(1632, false)]);
+        assert_eq!(next(&mut viewer, 1640), (Some((1600, true)), false));
+        assert_eq!(viewer.passed, 50);
+        assert_eq!(next(&mut viewer, 1645), (Some((1616, false)), false));
+        assert_eq!(next(&mut viewer, 1650), (Some((1632, true)), false));
+
+        // A device too slow for the stream asks ever less often.
+        let mut asks = vec![];
+        for step in 0..400u64 {
+            let now = 2000 + step * 50;
+            viewer.waiting.clear();
+            viewer
+                .waiting
+                .extend([frame(now - 300, false), frame(now - 10, false)]);
+            if next(&mut viewer, now).1 {
+                asks.push(now);
+            }
+        }
+        let apart: Vec<_> = asks.windows(2).map(|two| two[1] - two[0]).collect();
+        assert_eq!(apart, [2000, 4000, 8000]);
     }
 
     #[test]

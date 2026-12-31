@@ -84,7 +84,8 @@ pub struct Block {
     pub order: Order,
     pub last_read: Option<String>,
     /// Whether its messages can be asked for: a Discord channel or DM (or
-    /// the preview's) but not a forum. Another shows its header alone, so
+    /// the preview's) but not a forum, nor one that asks before it shows.
+    /// Another shows its header alone, so
     /// it can still be opened and marked read.
     pub fetches: bool,
 }
@@ -187,6 +188,7 @@ fn block(
         None => (room.avatar.clone(), room.name.clone(), room.id.clone()),
     };
     let fetches = !room.forum
+        && app.client.app.gate(&room.id).is_none()
         && (app.client.state().preview || yapfast_core::discord::parse_room(&room.id).is_some());
     Block {
         room: room.id.clone(),

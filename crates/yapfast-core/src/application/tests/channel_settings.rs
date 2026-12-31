@@ -399,6 +399,58 @@ fn a_forums_options_save_what_changed_and_a_switch_goes_back_off() {
 }
 
 #[test]
+fn a_forums_emoji_go_out_as_a_character_or_a_custom_ones_id() {
+    let mut app = discord_server();
+    manages_channels(&mut app);
+    app.dispatch(Action::OpenChannelSettings(NEWS.into()));
+    let tag = |emoji: &str| chat::ForumTagDraft {
+        id: Some("7".into()),
+        name: "Bug".into(),
+        emoji: emoji.into(),
+        ..Default::default()
+    };
+    load(
+        &mut app,
+        chat::ChannelSettings {
+            extras: chat::ChannelExtras {
+                kind: 15,
+                forum: Some(chat::ForumOptions {
+                    tags: vec![tag(":9")],
+                    reaction: ":9".into(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    // The same one picked again changes nothing.
+    input(&mut app, ChannelInput::Reaction("party:9".into()));
+    input(&mut app, ChannelInput::TagEmoji(0, "party:9".into()));
+    assert!(!screen(&app).changed());
+
+    input(&mut app, ChannelInput::Reaction("wave:12".into()));
+    input(&mut app, ChannelInput::TagEmoji(0, "\u{1f41b}".into()));
+    let sent = |id: serde_json::Value, name: serde_json::Value| {
+        serde_json::json!({
+            "available_tags": [{
+                "id": "7", "name": "Bug", "moderated": false,
+                "emoji_id": null, "emoji_name": "\u{1f41b}",
+            }],
+            "default_reaction_emoji": {"emoji_id": id, "emoji_name": name},
+        })
+    };
+    assert_eq!(patch(&mut app), sent("12".into(), serde_json::Value::Null));
+
+    // Taken off again.
+    input(&mut app, ChannelInput::Reaction(String::new()));
+    assert_eq!(
+        patch(&mut app)["default_reaction_emoji"],
+        serde_json::Value::Null
+    );
+}
+
+#[test]
 fn an_announcement_channel_is_offered_where_discord_does() {
     let news = NEWS.rsplit(':').next().unwrap();
     for (announces, rules, updates, offered) in [

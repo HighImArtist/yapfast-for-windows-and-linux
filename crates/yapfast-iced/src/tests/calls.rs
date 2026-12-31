@@ -1301,6 +1301,78 @@ fn the_docks_clock_stays_whole_in_a_narrow_sidebar() {
     );
 }
 
+/// The panel, dragged off the list during a call, goes back into it when let
+/// go near the list's foot, and the line under its status stays in sight with
+/// the pointer on it.
+#[test]
+fn the_calls_panel_goes_back_to_the_lists_foot() {
+    let (mut app, _folder, _) = in_call();
+    app.shell.frame = Size::new(900.0, 700.0);
+    crate::window_bar::fit_window(&mut app);
+    let foot = app.window.height;
+    let mut drop_at = |y| {
+        for event in [
+            Event::PanelGrabbed(iced::Vector::new(10.0, 5.0)),
+            Event::PanelDragged(Point::new(14.0, y)),
+            Event::PanelDropped,
+        ] {
+            let _ = crate::call::update(&mut app, event);
+        }
+        app.layout.panel_float.is_some()
+    };
+    assert!(drop_at(foot - 300.0), "well above the foot it floats");
+    assert!(
+        !drop_at(foot - 200.0),
+        "its own height and a little above it"
+    );
+    let detail = |app: &mut App| {
+        let mut width = 0.0;
+        interact(app, |ui| {
+            let _ = ui.find(|candidate: iced_test::selector::Candidate<'_>| {
+                if let iced_test::selector::Candidate::Text {
+                    content,
+                    visible_bounds: Some(bounds),
+                    ..
+                } = candidate
+                    && content.contains(" \u{b7} ")
+                {
+                    width = bounds.width;
+                }
+                None::<()>
+            });
+        });
+        assert!(width > 0.0, "it shows");
+        width
+    };
+    let plain = detail(&mut app);
+    let _ = crate::call::update(&mut app, Event::DetailLit(true));
+    assert_eq!(detail(&mut app), plain);
+}
+
+/// Each of the call's round controls keeps its room beside an open profile in
+/// a narrow window, Leave too.
+#[test]
+fn leave_stays_whole_in_a_narrow_call() {
+    use iced_test::{Simulator, selector::Candidate};
+    let (app, _folder, _) = in_call();
+    for width in [424.0_f32, 800.0] {
+        let size = Size::new(width, 500.0);
+        let view = crate::call::stage::controls_for_test(&app);
+        let mut ui = Simulator::with_size(iced::Settings::default(), size, view);
+        let mut widest_right = 0.0f32;
+        let _ = ui.find(|candidate: Candidate<'_>| {
+            if let Candidate::Container { bounds, .. } = candidate
+                && bounds.height == 52.0
+            {
+                widest_right = widest_right.max(bounds.x + bounds.width);
+                assert!(bounds.width >= 52.0, "{width}: {bounds:?}");
+            }
+            None::<()>
+        });
+        assert!(widest_right > 0.0 && widest_right <= width, "{width}");
+    }
+}
+
 /// Sharing the screen is one click from the call's panel, folded or not and
 /// however narrow the list, the picker then fits the window, and another
 /// click stops it.
@@ -1764,6 +1836,9 @@ fn the_signal_opens_the_connections_details_with_their_tabs() {
             repaired: 31,
             keyframe_requests: 1,
             dropped: 0,
+            delay_ms: 35,
+            decode_tenths: 62,
+            picture_tenths: 14,
             privacy_code: None,
         }),
     };

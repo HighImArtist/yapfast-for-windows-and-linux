@@ -60,7 +60,9 @@ impl<'a> Page<'a> {
                         theme,
                         tr("What's new"),
                         Kind::Plain,
-                        Some(Message::WhatsNew(crate::whats_new::Event::Open)),
+                        Some(crate::app::settings(Event::Open(
+                            crate::settings::Section::WhatsNew,
+                        ))),
                     )
                     .into(),
                     action(
@@ -127,11 +129,16 @@ impl<'a> Page<'a> {
             .icon(look.icon(icon, 18, ink))
             .into()
         };
-        let links = form::section(tr("Links")).push(form::padded(form::buttons([
+        // On two lines in a narrow window.
+        let pages = row([
             link(tr("Website"), Icon::Logo, WEBSITE),
             link("GitHub", Icon::GitHub, GITHUB),
             link("Discord", Icon::Discord, DISCORD),
-        ])));
+        ])
+        .spacing(form::TIGHT)
+        .wrap()
+        .vertical_spacing(form::TIGHT);
+        let links = form::section(tr("Links")).push(form::padded(pages));
         let credits = text(
             tr("Icons from Solar by 480 Design (CC BY 4.0), many of them adapted, and from Lucide (ISC)."),
         )

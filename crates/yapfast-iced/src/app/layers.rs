@@ -648,6 +648,22 @@ impl App {
                 };
                 self.settings_event(crate::settings::Event::ThemeKey(key))
             }
+            // The versions of Settings → What's new, likewise.
+            (
+                Layer::Settings,
+                Some(named @ (key::Named::Tab | key::Named::Enter | key::Named::Space)),
+            ) if self.win.settings.get().is_some_and(|settings| {
+                settings.section() == crate::settings::Section::WhatsNew
+                    && settings.query.trim().is_empty()
+            }) =>
+            {
+                let key = match named {
+                    key::Named::Tab if modifiers.shift() => crate::settings::ThemeKey::Previous,
+                    key::Named::Tab => crate::settings::ThemeKey::Next,
+                    _ => crate::settings::ThemeKey::Activate,
+                };
+                self.settings_event(crate::settings::Event::VersionKey(key))
+            }
             (_, Some(key::Named::Escape)) => self.shut(layer),
             _ => Task::none(),
         }
@@ -698,8 +714,11 @@ impl App {
                 self.modal.update(crate::bot_modal::Event::Close, &mut cx)
             }
             Layer::NewDm => self.switcher_event(crate::switcher::Event::CloseNewDm),
-            // The picker over a poll or the status editor goes first.
-            Layer::Poll | Layer::StatusEditor if self.win.picker.is_open() => {
+            // The picker over a poll, the status editor or a forum's settings
+            // goes first.
+            Layer::Poll | Layer::StatusEditor | Layer::ChannelSettings
+                if self.win.picker.is_open() =>
+            {
                 crate::picker::close_picker(self)
             }
             Layer::Poll => self.switcher_event(crate::switcher::Event::ClosePoll),
@@ -829,8 +848,6 @@ impl App {
             | Layer::Events
             | Layer::ServerDialog
             | Layer::PersonDialog => Task::none(),
-            #[cfg(not(feature = "plugins"))]
-            Layer::PluginConsent | Layer::PluginDialog => Task::none(),
         }
     }
 }

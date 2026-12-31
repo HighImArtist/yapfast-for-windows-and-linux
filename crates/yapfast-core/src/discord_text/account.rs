@@ -3056,6 +3056,11 @@ fn channel_extras(raw: &serde_json::Value) -> crate::chat::ChannelExtras {
     let forum = matches!(kind, 15 | 16);
     let threads = matches!(kind, 0 | 5 | 15 | 16);
     let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
+    // A forum's own, as its settings keep it.
+    let emoji = |value: &serde_json::Value| match value["emoji_id"].as_str() {
+        Some(id) => format!(":{id}"),
+        None => text(&value["emoji_name"]),
+    };
     let flags = number("flags").unwrap_or_default();
     ChannelExtras {
         kind,
@@ -3091,13 +3096,12 @@ fn channel_extras(raw: &serde_json::Value) -> crate::chat::ChannelExtras {
                             id: tag["id"].as_str().map(str::to_owned),
                             name: text(&tag["name"]),
                             moderated: tag["moderated"].as_bool().unwrap_or(false),
-                            emoji: text(&tag["emoji_name"]),
-                            emoji_id: tag["emoji_id"].as_str().map(str::to_owned),
+                            emoji: emoji(tag),
                         })
                         .collect()
                 })
                 .unwrap_or_default(),
-            reaction: text(&raw["default_reaction_emoji"]["emoji_name"]),
+            reaction: emoji(&raw["default_reaction_emoji"]),
             layout: number("default_forum_layout")
                 .and_then(|layout| u8::try_from(layout).ok())
                 .unwrap_or_default(),

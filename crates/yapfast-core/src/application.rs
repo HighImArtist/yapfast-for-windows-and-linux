@@ -3230,11 +3230,12 @@ pub enum Action {
     AuthorizeOAuth,
     CloseOAuth,
     /// Open a clicked scheduled-event link, by its server and event
-    /// ids; mark this account interested in the event it shows, or no
+    /// ids and its date's, if it names one; mark this account interested in the event it shows, or no
     /// longer interested; or close its dialog.
     OpenEventLink {
         guild: String,
         event: String,
+        date: Option<String>,
     },
     ToggleEventInterest,
     CloseEvent,
@@ -5914,7 +5915,7 @@ impl Application {
                 self.state.join = None;
                 vec![]
             }
-            Action::OpenEventLink { guild, event } => self.open_event_link(guild, event),
+            Action::OpenEventLink { guild, event, date } => self.open_event_link(guild, event, date),
             Action::ToggleEventInterest => self.toggle_event_interest(),
             Action::CloseEvent => {
                 self.state.scheduled_event = None;
@@ -6664,15 +6665,9 @@ impl Application {
             .servers
             .iter()
             .find(|server| server.channels.contains(&room));
-        // A spoiler isn't told before it's asked for, as in Discord's client.
-        let body = match self.gate(&room).map(|gate| gate.kind) {
-            Some(GateKind::Spoiler) => {
-                crate::i18n::tr("Sent a message in a spoiler channel").to_owned()
-            }
-            // Discord doesn't let this account see what's there.
-            Some(GateKind::TooYoung) => crate::i18n::tr("Sent a message").to_owned(),
-            _ => body,
-        };
+        let body = self
+            .said_behind_gate(&room, None)
+            .map_or(body, str::to_owned);
         let title = match (place, server) {
             (Some(place), _) if place.direct && place.person.is_some() => author,
             (Some(place), Some(server)) if server.discord => {

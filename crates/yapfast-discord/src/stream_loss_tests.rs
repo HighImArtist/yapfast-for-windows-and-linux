@@ -32,6 +32,9 @@ pub(crate) struct Loss {
     pub burst: f64,
     /// A policer on the path: bit/s, and the bytes it lets through at once.
     pub policer: Option<(u64, u64)>,
+    /// How much longer than its delay a packet can take. Those after it wait
+    /// for it, as on a path that stalls.
+    pub jitter: Duration,
 }
 
 /// One direction of the path: its loss, delay, and the state of its bursts.
@@ -75,6 +78,7 @@ impl Path {
             average,
             burst,
             policer,
+            ..
         } = self.loss;
         if let Some((rate, bucket)) = policer {
             let now = Instant::now();
@@ -524,7 +528,9 @@ async fn fake_server(
                     *side = (path.sent, path.dropped);
                 }
                 if !dropped {
-                    let _ = line.send((Instant::now() + path.delay, packet, target));
+                    // One in thirty is that late; the rest hardly.
+                    let late = path.loss.jitter.mul_f64(path.uniform().powi(30));
+                    let _ = line.send((Instant::now() + path.delay + late, packet, target));
                 }
             }
         });
@@ -634,9 +640,37 @@ fn frame_index(data: &[u8]) -> Option<u64> {
     })
 }
 
+/// The viewer's side of a stream: how it takes the frames.
+#[derive(Clone, Copy)]
+pub(crate) struct Viewer {
+    pub feedback: bool,
+    /// Whether it goes on from the newest picture when it's behind.
+    pub catches_up: bool,
+    /// What decoding a frame takes, and making the picture of one shown.
+    pub decoding: Duration,
+    pub showing: Duration,
+    /// When it stands still, from the start, and for how long.
+    pub stands_still: Option<(Duration, Duration)>,
+}
+
+impl Default for Viewer {
+    fn default() -> Self {
+        Self {
+            feedback: true,
+            catches_up: true,
+            decoding: Duration::ZERO,
+            showing: Duration::ZERO,
+            stands_still: None,
+        }
+    }
+}
+
 /// How a stream went for its viewer.
 #[derive(Debug)]
 pub(crate) struct Watched {
+    /// Each picture shown: when, from the start, and how long after the
+    /// sender was handed it.
+    pub delays: Vec<(Duration, Duration)>,
     /// Frames the sender was handed, and those the viewer got.
     pub sent: u64,
     pub shown: u64,
@@ -664,7 +698,7 @@ pub(crate) fn stream_across(
     fps: u32,
     seconds: u64,
     seed: u64,
-    feedback: bool,
+    viewer: Viewer,
 ) -> Watched {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -673,9 +707,12 @@ pub(crate) fn stream_across(
         .unwrap();
     let (sending, watching, counts) = runtime.block_on(fake_server(loss, delay, seed));
     let sender = StreamSender::start(sending, 1920, 1080, fps, vec![Codec::H264]).unwrap();
-    let receiver = StreamReceiver::start(watching, vec![Codec::H264]).unwrap();
-    if !feedback {
+    let mut receiver = StreamReceiver::start(watching, vec![Codec::H264]).unwrap();
+    if !viewer.feedback {
         receiver.without_feedback();
+    }
+    if !viewer.catches_up {
+        receiver.without_catching_up();
     }
     let wait = Instant::now();
     while sender.link() != Link::Connected || receiver.link() != Link::Connected {
@@ -685,7 +722,7 @@ pub(crate) fn stream_across(
         );
         std::thread::sleep(Duration::from_millis(5));
     }
-    let sent: Arc<Mutex<HashMap<u64, (bool, usize)>>> = Arc::default();
+    let sent: Arc<Mutex<HashMap<u64, (bool, usize, Instant)>>> = Arc::default();
     let started = Instant::now();
     let end = started + Duration::from_secs(seconds);
     let encoder = {
@@ -721,7 +758,7 @@ pub(crate) fn stream_across(
                 vbv = vbv.saturating_sub(length);
                 since_keyframe = if keyframe { 0 } else { since_keyframe + 1 };
                 keyframes += u64::from(keyframe);
-                lock(&sent).insert(index, (keyframe, length));
+                lock(&sent).insert(index, (keyframe, length, Instant::now()));
                 sender.send(Frame {
                     data: make_frame(index, keyframe, length).into(),
                     codec: Codec::H264,
@@ -738,19 +775,28 @@ pub(crate) fn stream_across(
     };
     let mut shown = 0;
     let mut broken = 0;
+    let mut delays = vec![];
+    let mut stands_still = viewer.stands_still;
     let mut first_picture = None;
     let mut last: Option<(u64, Instant)> = None;
     let mut longest_freeze = Duration::ZERO;
     while Instant::now() < end {
+        if let Some((_, long)) = stands_still.take_if(|(at, _)| started.elapsed() >= *at) {
+            std::thread::sleep(long);
+        }
         let Some(frame) = receiver.next(Duration::from_millis(20)) else {
             continue;
         };
+        std::thread::sleep(viewer.decoding);
+        if frame.show {
+            std::thread::sleep(viewer.showing);
+        }
         let now = Instant::now();
         let index = frame_index(&frame.data);
         let expected = index.and_then(|index| lock(&sent).get(&index).copied());
         let whole = index
             .zip(expected)
-            .is_some_and(|(index, (keyframe, length))| {
+            .is_some_and(|(index, (keyframe, length, _))| {
                 keyframe == frame.keyframe && frame.data == make_frame(index, keyframe, length)
             });
         let follows = frame.keyframe
@@ -759,6 +805,11 @@ pub(crate) fn stream_across(
                 .is_some_and(|((before, _), index)| index == before + 1);
         if !whole || !follows {
             broken += 1;
+        }
+        if frame.show
+            && let Some((_, _, handed)) = expected
+        {
+            delays.push((now - started, now - handed));
         }
         shown += 1;
         first_picture.get_or_insert(now - started);
@@ -777,6 +828,7 @@ pub(crate) fn stream_across(
     drop(receiver);
     runtime.shutdown_background();
     Watched {
+        delays,
         sent: sent_frames,
         shown,
         first_picture,
@@ -787,6 +839,56 @@ pub(crate) fn stream_across(
         path,
         targets,
         sent_so_far,
+    }
+}
+
+impl Watched {
+    /// The pictures' delay between two times from the start, in ms: half are
+    /// within the first, 99 in 100 within the second, and the last one's.
+    pub fn delay(&self, from: Duration, to: Duration) -> (u64, u64, u64) {
+        let within = |(at, _): &&(Duration, Duration)| *at >= from && *at < to;
+        let mut delays: Vec<u64> = (self.delays.iter().filter(within))
+            .map(|(_, delay)| delay.as_millis() as u64)
+            .collect();
+        let last = delays.last().copied().unwrap_or(u64::MAX);
+        delays.sort_unstable();
+        let part = |of: usize| delays.get(delays.len() * of / 100).copied();
+        (
+            part(50).unwrap_or(u64::MAX),
+            part(99).unwrap_or(u64::MAX),
+            last,
+        )
+    }
+
+    /// What a 60 Hz screen shows of it from `from` on: how many of its
+    /// refreshes a second had a new picture, and the longest one stayed, in ms.
+    pub fn on_screen(&self, from: Duration) -> (u64, u64) {
+        let at: Vec<_> = (self.delays.iter().map(|(at, _)| *at))
+            .filter(|at| *at >= from)
+            .collect();
+        let mut refreshes: Vec<_> = at
+            .iter()
+            .map(|at| at.as_micros() * 60 / 1_000_000)
+            .collect();
+        refreshes.dedup();
+        let (Some(first), Some(last)) = (at.first(), at.last()) else {
+            return (0, u64::MAX);
+        };
+        let longest = at.windows(2).map(|two| two[1] - two[0]).max();
+        (
+            (refreshes.len() as f64 / (*last - *first).as_secs_f64().max(0.1)).round() as u64,
+            longest.unwrap_or_default().as_millis() as u64,
+        )
+    }
+
+    /// How long after `from` the delay was back under `most` for good.
+    pub fn back_under(&self, most: Duration, from: Duration) -> Option<Duration> {
+        let late = (self.delays.iter()).rfind(|(at, delay)| *at >= from && *delay > most);
+        match late {
+            None => Some(Duration::ZERO),
+            Some((at, _)) if *at < self.delays.last()?.0 => Some(*at - from),
+            Some(_) => None,
+        }
     }
 }
 
@@ -842,6 +944,7 @@ fn a_stream_survives_bursty_loss() {
                 average,
                 burst: 3.0,
                 policer: None,
+                jitter: Duration::ZERO,
             };
             let delay = Duration::from_millis(delay);
             (
@@ -850,7 +953,7 @@ fn a_stream_survives_bursty_loss() {
                     average * 100.0,
                     delay.as_millis()
                 ),
-                stream_across(loss, delay, 60, 10, seed * 0x5851_f42d, true),
+                stream_across(loss, delay, 60, 10, seed * 0x5851_f42d, Viewer::default()),
             )
         })
     })
@@ -893,10 +996,18 @@ fn a_stream_fits_a_policed_path() {
                     average: 0.0,
                     burst: 1.0,
                     policer: Some((rate, rate / 8 / 10)),
+                    jitter: Duration::ZERO,
                 };
                 (
                     format!("policed at {} kbit/s", rate / 1000),
-                    stream_across(loss, Duration::from_millis(50), 60, 15, seed, true),
+                    stream_across(
+                        loss,
+                        Duration::from_millis(50),
+                        60,
+                        15,
+                        seed,
+                        Viewer::default(),
+                    ),
                 )
             })
         })
@@ -947,6 +1058,7 @@ fn a_stream_through_a_policer() {
                         average: 0.0,
                         burst: 1.0,
                         policer: Some((rate, rate / 8 / 10)),
+                        jitter: Duration::ZERO,
                     };
                     let name = format!(
                         "policed at {} kbit/s, {}, run {seed}",
@@ -959,7 +1071,10 @@ fn a_stream_through_a_policer() {
                         60,
                         20,
                         seed * 0x5851_f42d + rate,
-                        feedback,
+                        Viewer {
+                            feedback,
+                            ..Viewer::default()
+                        },
                     );
                     (name, watched)
                 })
@@ -973,5 +1088,127 @@ fn a_stream_through_a_policer() {
     lines.sort();
     for line in lines {
         eprintln!("{line}");
+    }
+}
+
+const FREEZE: (Duration, Duration) = (Duration::from_secs(4), Duration::from_secs(2));
+
+/// A viewer that stood still for two seconds is back at now within one, with
+/// a decoder only a little faster than the stream, and with one that lost
+/// packets meanwhile; and nothing it shows is a picture a decoder would smear.
+#[test]
+fn a_viewer_that_stood_still_is_soon_at_now_again() {
+    let runs: Vec<_> = [(8, 4, 0.0), (12, 3, 0.0), (8, 4, 0.05)]
+        .into_iter()
+        .map(|(decoding, showing, average)| {
+            std::thread::spawn(move || {
+                let loss = Loss {
+                    average,
+                    burst: 2.0,
+                    policer: None,
+                    jitter: Duration::ZERO,
+                };
+                let viewer = Viewer {
+                    decoding: Duration::from_millis(decoding),
+                    showing: Duration::from_millis(showing),
+                    stands_still: Some(FREEZE),
+                    ..Viewer::default()
+                };
+                let watched = stream_across(loss, Duration::from_millis(20), 60, 9, 11, viewer);
+                (format!("decoding {decoding} ms, loss {average}"), watched)
+            })
+        })
+        .collect();
+    for run in runs {
+        let (name, watched) = run.join().unwrap();
+        // The loss itself holds a picture for as long as it takes to repair.
+        let again = watched.back_under(Duration::from_millis(500), FREEZE.0 + FREEZE.1);
+        let line = format!("{}, back after {again:?}", describe(&name, &watched));
+        eprintln!("{line}");
+        assert_eq!(watched.broken, 0, "{line}");
+        assert!(
+            again.is_some_and(|again| again <= Duration::from_secs(1)),
+            "{line}"
+        );
+    }
+}
+
+/// What the pictures' delay is in ms, from the sender's hands to the
+/// viewer's window, as the viewer was before and as it is: `T_CASE` picks a
+/// few by name. Six streams at once at most, on a PC that does little else.
+#[test]
+#[ignore = "measures; takes a minute"]
+fn t_delays() {
+    let loss = |average, burst, jitter| Loss {
+        average,
+        burst,
+        policer: None,
+        jitter: Duration::from_millis(jitter),
+    };
+    let viewer = |decoding, showing| Viewer {
+        decoding: Duration::from_millis(decoding),
+        showing: Duration::from_millis(showing),
+        ..Viewer::default()
+    };
+    let frozen = |decoding, showing| Viewer {
+        stands_still: Some(FREEZE),
+        ..viewer(decoding, showing)
+    };
+    let cases = [
+        ("quiet", loss(0.0, 1.0, 0), viewer(4, 3)),
+        ("busy decoder", loss(0.0, 1.0, 0), viewer(12, 4)),
+        ("too slow", loss(0.0, 1.0, 0), viewer(15, 4)),
+        ("2 s freeze", loss(0.0, 1.0, 0), frozen(4, 3)),
+        ("2 s freeze, busy", loss(0.0, 1.0, 0), frozen(10, 4)),
+        ("1% loss", loss(0.01, 2.0, 0), viewer(4, 3)),
+        ("5% loss", loss(0.05, 2.0, 0), viewer(4, 3)),
+        ("20% loss", loss(0.2, 3.0, 0), viewer(4, 3)),
+        ("5% loss, busy", loss(0.05, 2.0, 0), viewer(12, 4)),
+        ("jitter", loss(0.0, 1.0, 150), viewer(4, 3)),
+        (
+            "small uplink",
+            Loss {
+                policer: Some((3_000_000, 37_500)),
+                ..loss(0.0, 1.0, 0)
+            },
+            viewer(4, 3),
+        ),
+    ];
+    let wanted = std::env::var("T_CASE").unwrap_or_default();
+    let fps = std::env::var("T_FPS").map_or(60, |fps| fps.parse().unwrap());
+    let cases: Vec<_> = (cases.into_iter())
+        .filter(|(name, ..)| wanted.split(',').any(|part| name.starts_with(part)))
+        .flat_map(|case| [(case, false), (case, true)])
+        .collect();
+    for some in cases.chunks(6) {
+        let runs: Vec<_> = (some.iter().copied())
+            .map(|((name, loss, viewer), catches_up)| {
+                std::thread::spawn(move || {
+                    let viewer = Viewer {
+                        catches_up,
+                        ..viewer
+                    };
+                    let delay = Duration::from_millis(20);
+                    let watched = stream_across(loss, delay, fps, 14, 0x5851_f42d, viewer);
+                    (name, catches_up, viewer, watched)
+                })
+            })
+            .collect();
+        for run in runs {
+            let (name, catches_up, viewer, watched) = run.join().unwrap();
+            let after = viewer
+                .stands_still
+                .map_or(Duration::from_secs(2), |(at, long)| at + long);
+            let (half, most, last) = watched.delay(after, Duration::from_secs(20));
+            let (pictures, longest) = watched.on_screen(after);
+            eprintln!(
+                "T {fps} fps {name:<18} {} median {half:>5} p99 {most:>5} last {last:>5} under 300 ms after {:?}, on screen {pictures} a second, longest {longest}, broken {}, keyframes {}, passed {}",
+                if catches_up { "after " } else { "before" },
+                watched.back_under(Duration::from_millis(300), after),
+                watched.broken,
+                watched.keyframes_sent,
+                watched.received.passed,
+            );
+        }
     }
 }

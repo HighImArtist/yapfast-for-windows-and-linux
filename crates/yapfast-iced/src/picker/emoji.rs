@@ -471,8 +471,10 @@ impl Picker {
     /// the picker's target.
     fn emoji_lists(&self, app: &Application) -> Lists {
         let query = self.field.text().trim().trim_matches(':').to_lowercase();
+        let forum = app.state.channel_settings.as_ref();
         let room = match &self.target {
             Target::React(item, _) => app.state.room_of(item).map(String::as_str),
+            Target::Forum(..) => forum.map(|settings| settings.room.as_str()),
             _ => app.state.selected.as_deref(),
         };
         #[cfg_attr(
@@ -485,6 +487,12 @@ impl Picker {
         let mut sets = match self.target {
             Target::Composer | Target::Edit => app.chat_emoji_sets_for(room),
             Target::React(..) | Target::Status(_) | Target::Poll(..) => app.emoji_sets_for(room),
+            // Everyone sees them, so only its own server's.
+            Target::Forum(..) => {
+                let mut sets = app.emoji_sets_for(room);
+                sets.retain(|set| forum.is_some_and(|settings| settings.server == set.id));
+                sets
+            }
         };
         #[cfg(feature = "plugins")]
         crate::plugin_slots::filter_emoji(&app.state, &mut sets, false);
@@ -497,9 +505,11 @@ impl Picker {
             let lists = &app.state.discord_emojis;
             let used = match self.target {
                 Target::React(..) => &lists.reactions,
-                Target::Composer | Target::Edit | Target::Status(_) | Target::Poll(..) => {
-                    &lists.frequent
-                }
+                Target::Composer
+                | Target::Edit
+                | Target::Status(_)
+                | Target::Poll(..)
+                | Target::Forum(..) => &lists.frequent,
             };
             let mut frequent = names::discord_keys(used, &by_id);
             for key in app.frequent_reactions_in(room, 16) {
@@ -1016,7 +1026,10 @@ impl<'a> View<'a> {
             (None, None) => kit::foot_words(
                 match picker.target {
                     Target::Composer | Target::Edit => tr("Pick an emoji for your message."),
-                    Target::React(..) => tr("Pick an emoji to react with."),
+                    Target::React(..) | Target::Forum(None, _) => {
+                        tr("Pick an emoji to react with.")
+                    }
+                    Target::Forum(Some(_), _) => tr("Pick an emoji for the tag."),
                     Target::Status(_) => tr("Pick an emoji for your status."),
                     Target::Poll(..) => tr("Pick an emoji for your message."),
                 }

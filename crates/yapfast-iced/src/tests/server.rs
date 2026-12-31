@@ -1113,7 +1113,7 @@ fn server_privacy_dialog_opens_from_menu_and_saves_toggles() {
         ui.click("Privacy Settings")
             .expect("Privacy settings menu item");
     });
-    assert!(shows(&app, "Privacy settings"));
+    assert!(shows(&app, "Privacy Settings"));
     assert!(shows(&app, "Direct Messages"));
     assert!(shows(&app, "Message requests"));
     assert!(shows(&app, "Share my activity"));

@@ -16,6 +16,7 @@ fn discord_links_yapfast_cant_show_are_left_to_the_browser() {
     let event = |guild: &str| DiscordRoute::Event {
         guild: guild.into(),
         event: "12".into(),
+        date: None,
     };
     let mut app = discord_server();
     let state = &app.state;
@@ -488,6 +489,7 @@ fn an_event_link_shows_the_event_and_marks_interest_on_the_click() {
     let effects = app.dispatch(Action::OpenEventLink {
         guild: "10".into(),
         event: "11".into(),
+        date: Some("12".into()),
     });
     assert!(matches!(
         effects.as_slice(),
@@ -562,6 +564,7 @@ fn an_event_link_shows_the_event_and_marks_interest_on_the_click() {
     app.dispatch(Action::OpenEventLink {
         guild: "10".into(),
         event: "11".into(),
+        date: None,
     });
     app.apply(Event::EventResolved {
         event: "11".into(),
@@ -571,6 +574,7 @@ fn an_event_link_shows_the_event_and_marks_interest_on_the_click() {
     app.dispatch(Action::OpenEventLink {
         guild: "10".into(),
         event: "gone".into(),
+        date: None,
     });
     app.apply(Event::EventResolved {
         event: "gone".into(),

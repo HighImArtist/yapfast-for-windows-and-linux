@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Writes what a version brought, as its page on GitHub starts, from the text
+the program shows (assets/whats-new.md):
+
+  scripts/release-notes 0.5.1-7
+
+A stable release has the summary of every version since the stable one before
+it. Fails when the version isn't the newest there, has no date, or its line has
+no summary."""
+
+import re
+import sys
+from pathlib import Path
+
+NOTES = Path(__file__).resolve().parent.parent / "assets/whats-new.md"
+MOST = 15
+
+
+def release_notes(version, text):
+    line, *rest = text.split("\n## ")
+    title, _, summary = line.partition("\n")
+    if not title.startswith("# "):
+        raise SystemExit(f"{NOTES} doesn't start with a line's name, such as # 0.5.2")
+    points = len(re.findall(r"^- ", summary, re.M))
+    if not 1 <= points <= MOST:
+        raise SystemExit(f"the summary of {title[2:]} has {points} points, not 1 to {MOST}")
+    newest, _, part = (rest[0] if rest else "").partition("\n")
+    if not re.fullmatch(re.escape(version) + r" \d{4}-\d\d-\d\d", newest):
+        raise SystemExit(f"the newest part of {NOTES} isn't ## {version} YYYY-MM-DD")
+    if (title[2:] == version) != ("-" not in version):
+        raise SystemExit(f"{title} is over the summary; only a stable release has its name there")
+    if "\n- " not in part:
+        raise SystemExit(f"{version} has no points")
+    body = part.split("\n# ")[0] if "-" in version else summary
+    return "## What's new\n\n" + body.strip() + "\n"
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    print(release_notes(sys.argv[1], NOTES.read_text(encoding="utf-8")), end="")

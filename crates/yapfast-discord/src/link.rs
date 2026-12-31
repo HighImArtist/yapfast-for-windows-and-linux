@@ -22,9 +22,13 @@ pub enum Route {
     Authorize { query: String },
     /// A gift, such as Nitro, by its code.
     Gift { code: String },
-    /// A server's scheduled event, by the server and the event. A link to
-    /// one occurrence of a recurring event names the whole series.
-    Event { guild: String, event: String },
+    /// A server's scheduled event, by the server and the event, and for a
+    /// link to one date of an event that repeats, that date's id.
+    Event {
+        guild: String,
+        event: String,
+        date: Option<String>,
+    },
     /// Direct messages.
     DirectMessages,
     /// A server, without naming a channel.
@@ -151,17 +155,18 @@ fn from_segments(segments: &[&str]) -> Option<Route> {
     match segments {
         ["invite", code] => invite(code),
         ["gifts", code] => gift(code),
-        // Discord's client adds the occurrence of a recurring event as a
-        // third id; Yapfast shows the series.
-        ["events", guild, event, occurrence @ ..]
+        // Discord's client adds the date of an event that repeats as a third
+        // id.
+        ["events", guild, event, date @ ..]
             if snowflake(guild)
                 && snowflake(event)
-                && occurrence.len() <= 1
-                && occurrence.iter().all(|id| snowflake(id)) =>
+                && date.len() <= 1
+                && date.iter().all(|id| snowflake(id)) =>
         {
             Some(Route::Event {
                 guild: (*guild).to_owned(),
                 event: (*event).to_owned(),
+                date: date.first().map(|date| (*date).to_owned()),
             })
         }
         ["channels", "@me"] => Some(Route::DirectMessages),
@@ -213,7 +218,10 @@ fn place(guild: &str) -> bool {
 /// gives them. This accepts the short ids of tests as readily as today's
 /// nineteen-digit ones.
 fn snowflake(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 20 && id.bytes().all(|byte| byte.is_ascii_digit())
+    !id.is_empty()
+        && id.len() <= 20
+        && id.bytes().all(|byte| byte.is_ascii_digit())
+        && id.parse::<u64>().is_ok()
 }
 
 #[cfg(test)]
@@ -314,6 +322,7 @@ mod tests {
             Some(Route::Event {
                 guild: "10".into(),
                 event: "11".into(),
+                date: None,
             })
         );
         assert_eq!(
@@ -321,8 +330,9 @@ mod tests {
             Some(Route::Event {
                 guild: "10".into(),
                 event: "11".into(),
+                date: Some("12".into()),
             }),
-            "one occurrence of a recurring event"
+            "one date of an event that repeats"
         );
         assert_eq!(
             parse("https://discord.com/oauth2/authorize?client_id=157730590492196864&scope=bot"),
@@ -387,6 +397,8 @@ mod tests {
             "https://discord.com/channels/10//12",
             "https://discord.com/users/not-a-user",
             "https://discord.com/users/123456789012345678901",
+            "https://discord.com/users/18446744073709551616",
+            "https://discord.com/users/99999999999999999999",
             "discord.gg/vanity",
             "javascript://discord.com/channels/10/11",
         ] {

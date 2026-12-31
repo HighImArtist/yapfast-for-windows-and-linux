@@ -147,6 +147,7 @@ pub enum ChannelInput {
     MatchAll(bool),
     RequireTag(bool),
     PostSlowmode(u32),
+    /// An emoji by its key, or nothing.
     Reaction(String),
     /// A forum's tags, by their place in the list.
     AddTag,
@@ -1275,7 +1276,7 @@ fn forum_input(forum: &mut crate::chat::ForumOptions, input: ChannelInput) {
         ChannelInput::PostSlowmode(seconds) if seconds <= places::SLOWMODE_MOST => {
             forum.post_slowmode = seconds;
         }
-        ChannelInput::Reaction(text) => forum.reaction = text.trim().chars().take(16).collect(),
+        ChannelInput::Reaction(key) => forum.reaction = forum_emoji(&key),
         ChannelInput::AddTag if forum.tags.len() < FORUM_TAGS_MOST => {
             forum.tags.push(ForumTagDraft::default());
         }
@@ -1284,12 +1285,9 @@ fn forum_input(forum: &mut crate::chat::ForumOptions, input: ChannelInput) {
                 tag.name = text.chars().take(FORUM_TAG_NAME_LIMIT).collect();
             }
         }
-        ChannelInput::TagEmoji(at, text) => {
+        ChannelInput::TagEmoji(at, key) => {
             if let Some(tag) = forum.tags.get_mut(at) {
-                // What's typed is a character, not the custom emoji that
-                // was there.
-                tag.emoji = text.trim().chars().take(16).collect();
-                tag.emoji_id = None;
+                tag.emoji = forum_emoji(&key);
             }
         }
         ChannelInput::TagModerated(at) => {
@@ -1301,6 +1299,23 @@ fn forum_input(forum: &mut crate::chat::ForumOptions, input: ChannelInput) {
             forum.tags.remove(at);
         }
         _ => {}
+    }
+}
+
+/// An emoji's key as a forum keeps it: a character, or a colon and a custom
+/// one's id, without the name Discord doesn't send back.
+fn forum_emoji(key: &str) -> String {
+    match key.split_once(':') {
+        Some((_, id)) => format!(":{id}"),
+        None => key.trim().chars().take(16).collect(),
+    }
+}
+
+/// The id and the character Discord takes for it, never both.
+fn forum_emoji_sent(kept: &str) -> (Option<&str>, Option<&str>) {
+    match kept.strip_prefix(':') {
+        Some(id) => (Some(id), None),
+        None => (None, Some(kept).filter(|character| !character.is_empty())),
     }
 }
 
@@ -1350,14 +1365,11 @@ fn overview_patch(
                 .tags
                 .iter()
                 .map(|tag| {
-                    // Discord takes a custom emoji's id or a character,
-                    // never both.
-                    let character = (tag.emoji_id.is_none() && !tag.emoji.is_empty())
-                        .then_some(tag.emoji.as_str());
+                    let (id, character) = forum_emoji_sent(&tag.emoji);
                     let mut body = json!({
                         "name": tag.name.trim(),
                         "moderated": tag.moderated,
-                        "emoji_id": tag.emoji_id,
+                        "emoji_id": id,
                         "emoji_name": character,
                     });
                     if let Some(id) = &tag.id {
@@ -1371,10 +1383,9 @@ fn overview_patch(
         if was.reaction != now.reaction {
             patch.insert(
                 "default_reaction_emoji".into(),
-                if now.reaction.is_empty() {
-                    serde_json::Value::Null
-                } else {
-                    json!({"emoji_id": null, "emoji_name": now.reaction})
+                match forum_emoji_sent(&now.reaction) {
+                    (None, None) => serde_json::Value::Null,
+                    (id, character) => json!({"emoji_id": id, "emoji_name": character}),
                 },
             );
         }
