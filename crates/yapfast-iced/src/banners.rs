@@ -83,34 +83,21 @@ fn update_banner<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
     if !ready || ctx.update_later || ctx.state.voice.active() {
         return None;
     }
-    let theme = ctx.look.theme;
-    let press = |event| Some(Message::Updates(event));
-    Some(strip(
+    Some(update_strip(
         ctx,
-        Some(ctx.look.glyph(Icon::Download, LEAD, theme.accent).into()),
-        text(tr("An update is ready."))
-            .size(15)
-            .font(MEDIUM)
-            .color(theme.text)
-            .width(Length::Fill)
-            .into(),
+        true,
+        tr("An update is ready.").to_owned(),
         [
-            action(
-                theme,
+            (
                 tr("Restart to update"),
                 Kind::Primary,
-                press(crate::updates::Event::Restart),
-            )
-            .small()
-            .into(),
-            action(
-                theme,
+                Message::Updates(crate::updates::Event::Restart),
+            ),
+            (
                 tr("Later"),
                 Kind::Ghost,
-                press(crate::updates::Event::Later),
-            )
-            .small()
-            .into(),
+                Message::Updates(crate::updates::Event::Later),
+            ),
         ],
     ))
 }
@@ -118,34 +105,53 @@ fn update_banner<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
 /// Once after an update: which version this is, and what it brought.
 fn updated_banner<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
     let version = ctx.updated_to?;
-    let theme = ctx.look.theme;
-    Some(strip(
+    Some(update_strip(
         ctx,
-        None,
-        text(yapfast_core::i18n::fill(tr("Updated to {}."), &[&version]))
-            .size(15)
-            .color(theme.text)
-            .width(Length::Fill)
-            .into(),
+        false,
+        yapfast_core::i18n::fill(tr("Updated to {}."), &[&version]),
         [
-            action(
-                theme,
+            (
                 tr("What's new"),
                 Kind::Plain,
-                Some(Message::WhatsNew(crate::whats_new::Event::Open)),
-            )
-            .small()
-            .into(),
-            action(
-                theme,
+                Message::WhatsNew(crate::whats_new::Event::Open),
+            ),
+            (
                 tr("Dismiss"),
                 Kind::Ghost,
-                Some(Message::Updates(crate::updates::Event::Seen)),
-            )
-            .small()
-            .into(),
+                Message::Updates(crate::updates::Event::Seen),
+            ),
         ],
     ))
+}
+
+/// A strip about updates, its buttons under the words where a narrow chat
+/// has no room for them beside.
+fn update_strip<'a>(
+    ctx: crate::ctx::Ctx<'a>,
+    icon: bool,
+    words: String,
+    buttons: [(&'static str, Kind, Message); 2],
+) -> Element<'a, Message> {
+    let theme = ctx.look.theme;
+    iced::widget::responsive(move |size| {
+        let lead = icon.then(|| ctx.look.glyph(Icon::Download, LEAD, theme.accent).into());
+        let words = text(words.clone())
+            .size(15)
+            .font(MEDIUM)
+            .color(theme.text)
+            .width(Length::Fill);
+        let buttons = buttons
+            .clone()
+            .map(|(label, kind, press)| action(theme, label, kind, Some(press)).small().into());
+        if size.width >= BESIDE {
+            strip(ctx, lead, words.into(), buttons)
+        } else {
+            let below = iced::widget::Row::with_children(buttons).spacing(SPACING);
+            stack(ctx, lead, words.into(), Some(below.into()), [])
+        }
+    })
+    .height(Length::Shrink)
+    .into()
 }
 
 /// A stopped connection needs attention even on Friends or before the
@@ -316,6 +322,9 @@ pub fn stack<'a>(
         })
         .into()
 }
+
+/// How wide a strip about updates is for its buttons to stand beside the words.
+const BESIDE: f32 = 440.0;
 
 /// How far apart a strip's icon, words and buttons are.
 const SPACING: f32 = 12.0;

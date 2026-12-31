@@ -265,6 +265,8 @@ pub fn row_name(act: &MenuAct) -> Option<&'static str> {
             C::JoinQuietly => "join-quietly",
             C::StopRinging => "stop-ringing",
             C::SpeakOnStage => "speak-on-stage",
+            C::RequestToSpeak => "request-to-speak",
+            C::CancelRequestToSpeak => "cancel-request-to-speak",
             C::LeaveStage => "leave-stage",
             C::InviteToSpeak => "invite-to-speak",
             C::MoveToAudience => "move-to-audience",

@@ -373,6 +373,8 @@ pub enum Event {
     DetailLit(bool),
     /// The line over the call saying it stays connected, closed for good.
     HideHint,
+    /// A stage's listener speaks, asks to, or takes that back.
+    Stage(yapfast_core::application::MenuChoice),
     /// A second of the call's clock.
     Second,
     /// In the connection's details, or on the signal.
@@ -893,6 +895,18 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             app.layout.hide_voice_hint = true;
             crate::layout::store(app.client.root(), "hide_voice_hint", true);
             return Task::none();
+        }
+        Event::Stage(choice) => {
+            let state = app.client.state();
+            let action = state.discord_user.clone().and_then(|me| {
+                let room = state.voice.room.as_deref()?;
+                crate::person_menu::stage_action(app, room, me, choice)
+            });
+            let Some(action) = action else {
+                return Task::none();
+            };
+            app.client.dispatch(action);
+            return app.sync();
         }
         Event::DetailLit(lit) => {
             app.call.detail_lit = lit;

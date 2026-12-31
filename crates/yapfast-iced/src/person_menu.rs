@@ -433,20 +433,13 @@ pub(crate) fn choose_in(
             ring: choice == MenuChoice::Ring,
         }),
         MenuChoice::SpeakOnStage
+        | MenuChoice::RequestToSpeak
+        | MenuChoice::CancelRequestToSpeak
         | MenuChoice::InviteToSpeak
         | MenuChoice::LeaveStage
-        | MenuChoice::MoveToAudience => place.clone().and_then(|place| {
-            let room = app.client.app.voice_place(&place, &user)?;
-            Some(Action::ChangeMember {
-                place: room.clone(),
-                user: user.clone(),
-                change: MemberChange::Speak {
-                    room,
-                    own: matches!(choice, MenuChoice::SpeakOnStage | MenuChoice::LeaveStage),
-                    speak: matches!(choice, MenuChoice::SpeakOnStage | MenuChoice::InviteToSpeak),
-                },
-            })
-        }),
+        | MenuChoice::MoveToAudience => place
+            .as_deref()
+            .and_then(|place| stage_action(app, place, user.clone(), choice)),
         MenuChoice::Verify | MenuChoice::Unverify => {
             place.clone().map(|place| Action::ChangeMember {
                 place,
@@ -1000,6 +993,33 @@ pub(crate) fn danger(choice: MenuChoice) -> bool {
     )
 }
 
+/// What a stage channel's row of someone's menu does, in the channel of the
+/// server of `place` they're in; none outside one.
+pub(crate) fn stage_action(
+    app: &App,
+    place: &str,
+    user: String,
+    choice: MenuChoice,
+) -> Option<Action> {
+    let room = app.client.app.voice_place(place, &user)?;
+    let change = match choice {
+        MenuChoice::RequestToSpeak | MenuChoice::CancelRequestToSpeak => MemberChange::AskToSpeak {
+            room: room.clone(),
+            ask: choice == MenuChoice::RequestToSpeak,
+        },
+        _ => MemberChange::Speak {
+            room: room.clone(),
+            own: matches!(choice, MenuChoice::SpeakOnStage | MenuChoice::LeaveStage),
+            speak: matches!(choice, MenuChoice::SpeakOnStage | MenuChoice::InviteToSpeak),
+        },
+    };
+    Some(Action::ChangeMember {
+        place: room,
+        user,
+        change,
+    })
+}
+
 /// Whether this client acts on a choice of someone's menu yet; what opens
 /// a submenu and a call's controls show greyed.
 pub(crate) fn acts(choice: MenuChoice) -> bool {
@@ -1011,6 +1031,8 @@ pub(crate) fn acts(choice: MenuChoice) -> bool {
             | MenuChoice::Ring
             | MenuChoice::StopRinging
             | MenuChoice::SpeakOnStage
+            | MenuChoice::RequestToSpeak
+            | MenuChoice::CancelRequestToSpeak
             | MenuChoice::LeaveStage
             | MenuChoice::InviteToSpeak
             | MenuChoice::MoveToAudience

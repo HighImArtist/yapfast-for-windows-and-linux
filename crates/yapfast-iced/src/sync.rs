@@ -1296,15 +1296,24 @@ impl App {
                 }
             }
         }
-        // A custom emoji picked for the custom status being written, or
-        // for an answer of the poll being made.
+        // A custom emoji picked for the custom status being written, for an
+        // answer of the poll being made, or in a forum's settings.
         let answers = state.poll_draft.iter().flat_map(|poll| &poll.answers);
+        let forum = state
+            .channel_settings
+            .iter()
+            .filter_map(|core| core.overview.as_ref()?.1.extras.forum.as_ref());
+        let forum = forum.flat_map(|forum| {
+            let tags = forum.tags.iter().map(|tag| tag.emoji.as_str());
+            tags.chain([forum.reaction.as_str()])
+        });
         let picked = self
             .status
             .draft
             .iter()
             .filter_map(|draft| draft.emoji.as_deref())
-            .chain(answers.filter_map(|answer| answer.emoji.as_deref()));
+            .chain(answers.filter_map(|answer| answer.emoji.as_deref()))
+            .chain(forum);
         for key in picked {
             if let Some((_, id)) = key.split_once(':') {
                 want(crate::suggest::custom_emoji(self.ctx(), id).as_deref());

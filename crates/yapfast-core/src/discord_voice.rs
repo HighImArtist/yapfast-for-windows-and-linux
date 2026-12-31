@@ -750,6 +750,7 @@ async fn attempt(
         let connected = call.connected();
         let mut heard = 0;
         let mut ticks = tokio::time::interval(Duration::from_millis(150));
+        let mut told = (None, std::time::Instant::now());
         ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut volumes = crate::volume::changes();
         // Alone in a one-to-one call since the last time this became so,
@@ -835,6 +836,15 @@ async fn attempt(
                     }
                     Some(None) => {}
                 }
+            }
+            // What went wrong with a share or a device shows for a while, not
+            // for the rest of the call.
+            if told.0 != state.error {
+                told = (state.error.clone(), std::time::Instant::now());
+            } else if state.error.is_some() && told.1.elapsed() > ERROR_SHOWN {
+                told.0 = None;
+                state.error = None;
+                snapshots.send_replace(state.clone());
             }
             // The signal icon and the encryption it says change seldom; the
             // pings themselves the UI reads only while it shows them.
@@ -1453,6 +1463,8 @@ async fn attempt(
             }
         }
         drop(speakers);
+        // A share's trouble isn't why the call ended.
+        state.error = None;
         Ok(())
     }
     .await;
@@ -1495,6 +1507,9 @@ async fn attempt(
     discord.leave(guild);
     result
 }
+
+/// How long a call shows what went wrong in it.
+const ERROR_SHOWN: Duration = Duration::from_secs(20);
 
 /// How long a leave waits for the soundboard sounds sent before it.
 const SOUND_SEND_WAIT: Duration = Duration::from_secs(3);

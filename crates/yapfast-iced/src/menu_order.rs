@@ -42,6 +42,8 @@ fn groups(kind: Kind) -> &'static [&'static [MenuChoice]] {
         Kind::Person => &[
             &[
                 SpeakOnStage,
+                RequestToSpeak,
+                CancelRequestToSpeak,
                 InviteToSpeak,
                 LeaveStage,
                 AskToStream,

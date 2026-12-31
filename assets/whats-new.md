@@ -36,6 +36,24 @@
 - Calls work well again after you turn a VPN on or off, and GIFs show much sooner.
 - Saving pictures and files works again in a channel that has been open for a long time.
 
+## 0.5.1-9 2027-01-01
+
+### Calls and streams
+
+- Ask to speak in a stage channel. Yapfast also shows when someone invites you to speak.
+- A stream you watch stays smoother on a bad connection.
+- The small call window shows someone's picture until their camera starts, instead of a black box.
+- "Screen sharing stopped" goes away after 20 seconds, and no longer shows as the reason a call ended.
+
+### Fixed
+
+- Long names of microphones and speakers end with dots in the menus, and the call menus no longer cut off their own text.
+- In a small window, the message that an update is ready and the buttons at the start of a conversation fit again.
+- Click anywhere in a large text box to write in it, and read its whole hint.
+- Set Channel Status in the right-click menu of a voice channel lets you type right away.
+- A forum's settings show the server's own emoji on its tags.
+- The search on a server's Members page is wide enough to read.
+
 ## 0.5.1-8 2026-12-31
 
 ### Calls

@@ -813,6 +813,8 @@ fn a_voice_channels_status_shows_and_is_set_from_inside_it() {
     open(&mut app, LOUNGE, false);
     assert!(choose(&mut app, &["Set Channel Status"]).is_empty());
     assert!(shows(&app, "What are we chatting about?"));
+    // The composer under it doesn't take the keys back.
+    assert_eq!(crate::composer::refocus(&app).units(), 0);
     let person = |event| Message::Person(event);
     let _ = app.update(person(crate::person_menu::Event::Text("Chess".into())));
     app.client.sent.clear();

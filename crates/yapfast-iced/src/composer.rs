@@ -308,6 +308,7 @@ pub fn refocus(app: &App) -> Task<Message> {
         || crate::server_dialogs::is_open(&app.server_dialogs, app.client.state())
         || crate::link_dialogs::is_open(app.client.state())
         || crate::events::is_open(app.client.state())
+        || app.client.state().person_dialog.is_some()
     {
         return Task::none();
     }

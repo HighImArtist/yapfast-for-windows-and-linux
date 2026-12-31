@@ -592,12 +592,7 @@ impl<'a, M: Clone + 'a> Dropdown<'a, M> {
             container(
                 row![]
                     .push(picture_of(self.current))
-                    .push(
-                        text(shown)
-                            .size(14)
-                            .color(ink)
-                            .wrapping(text::Wrapping::None)
-                    )
+                    .push(crate::elide::elide(shown).size(14).color(ink))
                     .spacing(8)
                     .align_y(Alignment::Center)
             )
@@ -1643,6 +1638,7 @@ pub fn area<'a, M: Clone + 'a>(
     .line_height(AREA_LINE)
     .lines(AREA_LINES)
     .breaks()
+    .tall()
     // The outline shares the padding so all four lines still fit.
     .padding(iced::Padding::from([
         8.0 - border.width,

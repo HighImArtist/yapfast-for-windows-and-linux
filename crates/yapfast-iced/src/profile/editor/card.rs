@@ -710,6 +710,7 @@ pub(super) fn editor_bio<'a>(
         // A plain text box: Enter breaks the line, and a click elsewhere
         // or Escape ends the editing.
         .breaks()
+        .tall()
         .padding(Padding::from([8.0, 10.0]));
         bio = bio.push(
             container(field)

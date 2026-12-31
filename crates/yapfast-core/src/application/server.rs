@@ -57,6 +57,7 @@ fn bits(permission: Permission) -> u64 {
         Permission::Connect => permission::CONNECT,
         Permission::SetVoiceStatus => permission::SET_VOICE_CHANNEL_STATUS,
         Permission::Settings => permission::SETTINGS,
+        Permission::RequestToSpeak => permission::REQUEST_TO_SPEAK,
         Permission::MuteMembers => permission::MUTE_MEMBERS,
         Permission::DeafenMembers => permission::DEAFEN_MEMBERS,
         Permission::MoveMembers => permission::MOVE_MEMBERS,

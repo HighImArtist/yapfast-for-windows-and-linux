@@ -221,7 +221,10 @@ pub(super) fn device_menu<'a>(ctx: crate::ctx::Ctx<'a>, input: bool) -> Element<
             };
             menu = menu.push(separator(theme)).push(
                 column![
-                    heading(theme, tr("NOISE SUPPRESSION"), 0.0),
+                    text(tr("NOISE SUPPRESSION"))
+                        .size(12)
+                        .font(BOLD)
+                        .color(theme.muted),
                     controls::choices(
                         theme,
                         &[tr("DeepFilterNet"), tr("RNNoise"), tr("Off")],
@@ -233,7 +236,7 @@ pub(super) fn device_menu<'a>(ctx: crate::ctx::Ctx<'a>, input: bool) -> Element<
                         })),
                     ),
                 ]
-                .spacing(2)
+                .spacing(6)
                 .padding(Padding {
                     left: 8.0,
                     right: 8.0,

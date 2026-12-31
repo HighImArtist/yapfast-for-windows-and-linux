@@ -472,6 +472,10 @@ pub struct Snapshot {
     /// The stage channel this account is invited to speak in, until it does.
     #[serde(default)]
     pub stage_invite: Option<String>,
+    /// The stage channel this account asked to speak in, until someone
+    /// answers or it takes that back.
+    #[serde(default)]
+    pub stage_request: Option<String>,
     pub account: Option<Account>,
     /// Each server and this account's marks in it, each shared between
     /// snapshots while unchanged, so a change of the marks alone copies
@@ -4153,6 +4157,18 @@ impl Discord {
         self.api
             .modify_voice_state(guild, user.unwrap_or("@me"), &body)
             .await
+    }
+
+    /// Asks to speak in a stage channel this account listens to, or takes
+    /// that back.
+    pub async fn request_to_speak(&self, guild: &str, channel: &str, ask: bool) -> Result<()> {
+        let asked =
+            ask.then(|| chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
+        let body = serde_json::json!({
+            "channel_id": channel,
+            "request_to_speak_timestamp": asked,
+        });
+        self.api.modify_voice_state(guild, "@me", &body).await
     }
 
     /// Lets a member past the server's verification, or no longer: the

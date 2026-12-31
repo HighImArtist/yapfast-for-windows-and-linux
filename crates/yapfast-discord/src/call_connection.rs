@@ -1287,6 +1287,12 @@ impl Media {
             self.watching.receive(connection, &packet).await?;
             return Ok(());
         }
+        // The voice server fills a line it measures with packets of nothing
+        // but padding: they take a number and play nothing.
+        if packet.payload.is_empty() {
+            self.pass_padding(&packet);
+            return Ok(());
+        }
         // DAVE keys each sender's frames by who they are, which only the
         // voice gateway tells.
         let Some(&user) = self.users.get(&packet.ssrc) else {
@@ -1301,6 +1307,13 @@ impl Media {
         };
         self.speaks(&mut connection.dave, user, &packet);
         Ok(())
+    }
+
+    /// Takes a packet without audio as one that needn't be waited for.
+    fn pass_padding(&mut self, packet: &rtp::Packet<'_>) {
+        if let Some(speaker) = self.speakers.get_mut(&packet.ssrc) {
+            speaker.skip(packet.sequence, packet.timestamp);
+        }
     }
 
     /// Keeps audio whose SSRC is unknown for a moment: the gateway mostly
@@ -2265,6 +2278,40 @@ mod tests {
             );
             assert_eq!(speaker.waiting.len(), START - 1 - tick / 3);
         }
+    }
+
+    #[test]
+    fn padding_in_a_call_is_neither_lost_nor_dropped_audio() {
+        let (frames, _) = channel::sync_channel(1);
+        let mut media = Media::new(frames, Arc::default(), Arc::default()).unwrap();
+        let mut dave = Dave::new(1, 2);
+        let mut encoder = opus::Encoder::new(1, opus::Application::Voice, BITRATE).unwrap();
+        fn packet(sequence: u16, payload: &[u8]) -> rtp::Packet<'_> {
+            rtp::Packet {
+                payload_type: rtp::OPUS,
+                marker: false,
+                sequence,
+                timestamp: at(sequence.min(3)),
+                ssrc: 100,
+                payload,
+                orientation: None,
+            }
+        }
+        media.pass_padding(&packet(0, &[]));
+        assert!(media.speakers.is_empty(), "nobody spoke yet");
+        for sequence in 0..4 {
+            let payload = tone(&mut encoder, usize::from(sequence));
+            media.speaks(&mut dave, 7, &packet(sequence, &payload));
+        }
+        for sequence in 4..26 {
+            media.pass_padding(&packet(sequence, &[]));
+        }
+        for _ in 0..4 {
+            assert!(media.speakers.get_mut(&100).unwrap().next().is_some());
+        }
+        assert_eq!(media.speakers[&100].concealed, 0);
+        assert_eq!(media.diagnostics.dave_dropped, 0);
+        assert!(media.dropped.is_empty());
     }
 
     #[test]

@@ -946,6 +946,8 @@ pub enum Permission {
     /// Any permission that opens the server's settings: Manage Server,
     /// Manage Roles, Ban Members and more, as Discord's client has them.
     Settings,
+    /// Ask to speak from a stage's audience.
+    RequestToSpeak,
     /// Mute, deafen, and move or disconnect members in voice channels.
     MuteMembers,
     DeafenMembers,
@@ -5708,6 +5710,12 @@ pub enum MemberChange {
         room: String,
         own: bool,
         speak: bool,
+    },
+    /// Ask to speak in the stage channel `room` as this account, or take
+    /// that back.
+    AskToSpeak {
+        room: String,
+        ask: bool,
     },
     /// Move them to another voice channel of the server, by its room id,
     /// or with none disconnect them from voice.

@@ -1885,7 +1885,7 @@ msgstr "カメラプレビュー"
 msgid "CAMERAS"
 msgstr "カメラ"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs crates/yapfast-iced/src/verification.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs crates/yapfast-iced/src/verification.rs
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -1920,6 +1920,10 @@ msgstr "フレンド申請をキャンセル"
 #: crates/yapfast-iced/src/composer.rs
 msgid "Cancel reply"
 msgstr "返信をキャンセル"
+
+#: crates/yapfast-iced/src/place_menus.rs
+msgid "Cancel Request to Speak"
+msgstr ""
 
 #: crates/yapfast-iced/src/place_menus.rs
 msgid "Cancel this Event"
@@ -7784,7 +7788,7 @@ msgstr ""
 msgid "Request sent too recently"
 msgstr ""
 
-#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs
+#: crates/yapfast-core/src/application/server_settings/audit_log.rs crates/yapfast-core/src/application/server_settings/permissions.rs crates/yapfast-iced/src/place_menus.rs
 msgid "Request to Speak"
 msgstr "スピーカー参加をリクエスト"
 
@@ -11436,6 +11440,10 @@ msgstr ""
 msgid "You asked someone to stream"
 msgstr ""
 
+#: crates/yapfast-iced/src/call/stage/mod.rs
+msgid "You asked to speak."
+msgstr ""
+
 #: crates/yapfast-iced/src/uploads.rs
 msgid "You can add comments before uploading."
 msgstr "アップロードする前にコメントを追加できます。"
@@ -11629,9 +11637,17 @@ msgstr "すでに {0} に参加中です。退出して {1} に参加します�
 msgid "You're here alone. Stay as long as you like; others can join later."
 msgstr "あなただけです。好きなだけ滞在してください。他者も後で参加できます。"
 
+#: crates/yapfast-iced/src/call/stage/mod.rs
+msgid "You're in the audience."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "You're in the preview"
 msgstr "預覧中です"
+
+#: crates/yapfast-iced/src/call/stage/mod.rs
+msgid "You're invited to speak on the stage."
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/sounds.rs
 msgid "You're moved to another call"

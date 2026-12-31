@@ -104,6 +104,8 @@ struct VoiceEntry {
     speaking_blocked: bool,
     /// Invited to speak on a stage, and yet to accept.
     invited: bool,
+    /// Asked to speak from the audience.
+    asked: bool,
     server_deafened: bool,
     streaming: bool,
     video: bool,
@@ -1422,6 +1424,7 @@ impl Tracker {
                             || !state["request_to_speak_timestamp"].is_null(),
                         invited: !flag("suppress")
                             && !state["request_to_speak_timestamp"].is_null(),
+                        asked: flag("suppress") && !state["request_to_speak_timestamp"].is_null(),
                         server_deafened: flag("deaf"),
                         streaming: flag("self_stream"),
                         video: flag("self_video"),
@@ -2618,13 +2621,15 @@ impl Tracker {
         let mut kept = std::mem::take(&mut self.kept);
         let people = self.people(&names, &mut kept);
         self.kept = kept;
-        let stage_invite = self
+        let mine = self
             .voice
             .iter()
-            .find(|((_, user), entry)| *user == self.me && entry.invited && !self.elsewhere(entry))
-            .map(|(_, entry)| entry.channel.clone());
+            .find(|((_, user), entry)| *user == self.me && !self.elsewhere(entry))
+            .map(|(_, entry)| entry);
+        let of = |entry: &VoiceEntry| entry.channel.clone();
         Snapshot {
-            stage_invite,
+            stage_invite: mine.filter(|entry| entry.invited).map(of),
+            stage_request: mine.filter(|entry| entry.asked).map(of),
             gateway_epoch: self.gateway_epoch,
             status: Status::Online,
             user_id: Some(self.me.clone()),
@@ -2924,6 +2929,16 @@ mod tests {
         tracker.apply(&Event::VoiceStateUpdate, &state);
         assert!(!tracker.snapshot().voice["11"][0].speaking_blocked);
         assert_eq!(tracker.snapshot().stage_invite, None);
+
+        state["suppress"] = true.into();
+        state["request_to_speak_timestamp"] = "2026-03-31T18:45:31Z".into();
+        tracker.apply(&Event::VoiceStateUpdate, &state);
+        assert!(tracker.snapshot().voice["11"][0].speaking_blocked);
+        assert_eq!(tracker.snapshot().stage_invite, None);
+        assert_eq!(tracker.snapshot().stage_request.as_deref(), Some("11"));
+        state["request_to_speak_timestamp"] = Value::Null;
+        tracker.apply(&Event::VoiceStateUpdate, &state);
+        assert_eq!(tracker.snapshot().stage_request, None);
     }
 
     #[test]

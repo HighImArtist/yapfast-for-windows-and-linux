@@ -57,6 +57,9 @@ pub fn corner_size(app: &App) -> Size {
     Size::new(width, on_pixels(app, width * SHAPE))
 }
 
+/// How large someone's picture is while their camera has none yet.
+const FACE: f32 = 64.0;
+
 /// A width as Discord settles one when its grip is let go: on the nearest
 /// 40 px step, no narrower than 200 px.
 fn settle(width: f32) -> f32 {
@@ -238,7 +241,29 @@ pub fn corner_view(app: &App) -> Option<Element<'_, Message>> {
     // where the card's own are cut round.
     let corners = Some((RADIUS as u32, crate::theme::rgb(theme.chat)));
     let hidden = pip == Pip::Shared && app.call.hide_own_screen;
+    let person = match pip {
+        Pip::Camera(index) => voice.participants.get(index),
+        _ => None,
+    };
     let content = crate::call::stage::frame(app, &key, corners).unwrap_or_else(|| {
+        // Their picture until their camera's first frame, as on the stage.
+        if let Some(person) = person {
+            let ground = theme.raised;
+            return container(app.ctx().avatar(
+                person.avatar.as_deref(),
+                &title,
+                FACE,
+                FACE / 2.0,
+                1.0,
+            ))
+            .center(Length::Fill)
+            .style(move |_| container::Style {
+                background: Some(ground.into()),
+                border: crate::style::edge(ground, RADIUS),
+                ..Default::default()
+            })
+            .into();
+        }
         container(text(status).size(14).color(NOTE).align_x(Alignment::Center))
             .padding([0, 16])
             .center(Length::Fill)

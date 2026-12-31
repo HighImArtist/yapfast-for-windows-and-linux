@@ -521,22 +521,43 @@ impl Application {
 
     /// Bringing someone up to speak in a stage channel or moving them to the
     /// audience, as Discord's menus offer it: with Mute Members there, for
-    /// this account also once it's invited, and to leave the stage.
+    /// this account also once it's invited, to ask for it and to leave the
+    /// stage.
     #[cfg(feature = "discord")]
     fn stage_choice(&self, place: &str, user: &str, me: bool) -> Option<MenuChoice> {
         let speaks = self.on_stage(place, user)?;
         let moderates = self.may(place, Permission::MuteMembers);
-        let invited = me
-            && self.discord.as_ref().is_some_and(|snapshot| {
-                snapshot.stage_invite.as_deref()
-                    == discord::parse_room(place).map(|(_, channel)| channel)
-            });
+        let here = discord::parse_room(place).map(|(_, channel)| channel);
+        let snapshot = self.discord.as_ref()?;
+        let invited = snapshot.stage_invite.as_deref() == here;
+        let asked = snapshot.stage_request.as_deref() == here;
         match (speaks, me) {
             (true, true) => Some(MenuChoice::LeaveStage),
             (true, false) => moderates.then_some(MenuChoice::MoveToAudience),
-            (false, true) => (moderates || invited).then_some(MenuChoice::SpeakOnStage),
+            (false, true) if moderates || invited => Some(MenuChoice::SpeakOnStage),
+            (false, true) if asked => Some(MenuChoice::CancelRequestToSpeak),
+            (false, true) => self
+                .may(place, Permission::RequestToSpeak)
+                .then_some(MenuChoice::RequestToSpeak),
             (false, false) => moderates.then_some(MenuChoice::InviteToSpeak),
         }
+    }
+
+    /// What this account can do about speaking in the stage channel whose
+    /// audience it's in, and whether it's invited to; none elsewhere.
+    pub fn stage_audience(&self) -> Option<(Option<MenuChoice>, bool)> {
+        #[cfg(feature = "discord")]
+        {
+            let me = self.state.discord_user.as_deref()?;
+            let place = self.state.voice.room.as_deref()?;
+            if self.on_stage(place, me)? {
+                return None;
+            }
+            let invited = self.discord.as_ref()?.stage_invite.is_some();
+            Some((self.stage_choice(place, me, true), invited))
+        }
+        #[cfg(not(feature = "discord"))]
+        None
     }
 
     /// Whether this account may let a member past the server's verification,
@@ -874,7 +895,21 @@ impl Application {
                     let me = self.state.relation(&user) == Relation::Me;
                     *own == me
                         && self.on_stage(room, &user) == Some(!speak)
-                        && self.stage_choice(room, &user, me).is_some()
+                        && self.stage_choice(room, &user, me).is_some_and(|choice| {
+                            !matches!(
+                                choice,
+                                MenuChoice::RequestToSpeak | MenuChoice::CancelRequestToSpeak
+                            )
+                        })
+                }
+                MemberChange::AskToSpeak { room, ask } => {
+                    let wanted = if *ask {
+                        MenuChoice::RequestToSpeak
+                    } else {
+                        MenuChoice::CancelRequestToSpeak
+                    };
+                    self.state.relation(&user) == Relation::Me
+                        && self.stage_choice(room, &user, true) == Some(wanted)
                 }
                 MemberChange::Move(None) => {
                     self.voice_person(&place, &user).is_some()

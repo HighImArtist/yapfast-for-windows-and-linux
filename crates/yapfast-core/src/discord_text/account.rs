@@ -2089,6 +2089,7 @@ fn from_dialog(change: &MemberChange) -> bool {
             | MemberChange::ServerDeafen(_)
             | MemberChange::Verified(_)
             | MemberChange::Speak { .. }
+            | MemberChange::AskToSpeak { .. }
             | MemberChange::Move(_)
     )
 }
@@ -2546,6 +2547,19 @@ fn change_person(
                                 (true, false) => "leave the stage",
                                 (false, true) => "invite them to speak",
                                 (false, false) => "move them to the audience",
+                            },
+                        )
+                    }
+                    MemberChange::AskToSpeak { room, ask } => {
+                        let channel = channel(&room);
+                        (
+                            discord
+                                .stepping_up(|| discord.request_to_speak(guild, &channel, ask))
+                                .await,
+                            if ask {
+                                "ask to speak"
+                            } else {
+                                "take back your request to speak"
                             },
                         )
                     }

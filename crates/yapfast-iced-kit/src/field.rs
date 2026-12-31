@@ -453,6 +453,8 @@ pub struct Field<'a, M> {
     single: bool,
     /// Enter breaks the line rather than sending, as in a plain text box.
     breaks: bool,
+    /// As high as all its lines, however few are written.
+    tall: bool,
     /// Ctrl+V asks the app (`Event::Paste`).
     pastes: bool,
     /// Ctrl+Up takes focus to the conversation's messages.
@@ -544,6 +546,7 @@ impl<'a, M: Clone> Field<'a, M> {
             scrollbar: crate::widgets::Scroller::default(),
             single: false,
             breaks: false,
+            tall: false,
             pastes: false,
             focus_messages: false,
             tabs: false,
@@ -646,6 +649,13 @@ impl<'a, M: Clone> Field<'a, M> {
 
     pub fn padding(mut self, pad: Padding) -> Self {
         self.pad = pad;
+        self
+    }
+
+    /// Takes the height of all its lines from the start, so a click anywhere
+    /// in its box is one in the text.
+    pub fn tall(mut self) -> Self {
+        self.tall = true;
         self
     }
 
@@ -1147,6 +1157,7 @@ impl<M: Clone> Widget<M, Theme, Renderer> for Field<'_, M> {
             .then(|| Scroll::of(&inner.editor))
             .flatten();
         self.follow_caret(&mut inner, width - self.pad.x());
+        let content = if self.tall { most } else { content };
         inner.height = content + self.pad.y();
         layout::Node::new(Size::new(width, content + self.pad.y()))
     }
@@ -1752,7 +1763,11 @@ impl<M: Clone> Widget<M, Theme, Renderer> for Field<'_, M> {
                     align_x: text::Alignment::Default,
                     align_y: iced::alignment::Vertical::Top,
                     shaping: text::Shaping::Advanced,
-                    wrapping: Wrapping::None,
+                    wrapping: if self.breaks {
+                        Wrapping::Word
+                    } else {
+                        Wrapping::None
+                    },
                 },
                 text_bounds.position(),
                 self.colors.placeholder,

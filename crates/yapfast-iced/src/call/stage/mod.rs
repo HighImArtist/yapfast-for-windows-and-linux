@@ -10,12 +10,15 @@ use iced::{
     Alignment, Color, Element, Length, Padding, Rectangle, Size,
     widget::{Space, button, column, container, mouse_area, pin, row, stack, text},
 };
-use yapfast_core::voice::{self, SharePhase};
+use yapfast_core::{
+    application::MenuChoice,
+    voice::{self, SharePhase},
+};
 
 use super::{Event, Popup, voice_ready};
 use crate::{
     app::{App, Message},
-    controls::{self, ROUND, ROUND_GLYPH, bar},
+    controls::{self, Kind, ROUND, ROUND_GLYPH, bar},
     header,
     media_zoom::StreamZoom,
     pictures::Icon,
@@ -568,11 +571,18 @@ pub fn call_panel(app: &App) -> Element<'_, Message> {
             words.align_x(Alignment::Center).width(Length::Fill).into()
         }
     };
+    let audience = voice_here(app)
+        .then(|| app.client.app.stage_audience())
+        .flatten();
+    let (words, top) = match audience {
+        Some(audience) => (audience_line(app, audience), 7.0),
+        None => (words, 16.0),
+    };
     let line = container(words)
         .align_x(Alignment::Center)
         .width(Length::Fill)
         .padding(Padding {
-            top: 16.0,
+            top,
             left: 16.0,
             right: 16.0,
             bottom: 0.0,
@@ -610,6 +620,44 @@ pub fn call_panel(app: &App) -> Element<'_, Message> {
     column![line, stage, call_controls(app)]
         .height(Length::Fill)
         .into()
+}
+
+/// The line over a stage for someone in its audience: that they only listen
+/// or are invited to speak, and what they can do about it.
+fn audience_line(app: &App, (choice, invited): (Option<MenuChoice>, bool)) -> Element<'_, Message> {
+    let theme = &app.theme;
+    let words = if invited {
+        tr("You're invited to speak on the stage.")
+    } else if choice == Some(MenuChoice::CancelRequestToSpeak) {
+        tr("You asked to speak.")
+    } else {
+        tr("You're in the audience.")
+    };
+    let press = choice.map(|choice| {
+        let label = match choice {
+            MenuChoice::CancelRequestToSpeak => tr("Cancel"),
+            choice => crate::place_menus::label(choice),
+        };
+        let kind = if invited { Kind::Primary } else { Kind::Plain };
+        controls::action(
+            theme,
+            label,
+            kind,
+            Some(Message::Call(Event::Stage(choice))),
+        )
+        .small()
+    });
+    row![
+        text(words)
+            .size(14)
+            .color(theme.muted)
+            .wrapping(text::Wrapping::None)
+    ]
+    .push(press)
+    .spacing(12)
+    .height(28)
+    .align_y(Alignment::Center)
+    .into()
 }
 
 /// The line over a DM's call, and a voice channel's, once others are in

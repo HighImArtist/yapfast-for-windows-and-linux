@@ -780,7 +780,14 @@ fn a_stage_brings_people_up_to_speak_and_back_to_the_audience() {
         })
     };
     let stage = |app: &Application, user: &str| -> Vec<MenuChoice> {
-        let rows = [SpeakOnStage, LeaveStage, InviteToSpeak, MoveToAudience];
+        let rows = [
+            SpeakOnStage,
+            RequestToSpeak,
+            CancelRequestToSpeak,
+            LeaveStage,
+            InviteToSpeak,
+            MoveToAudience,
+        ];
         app.person_choices(user)
             .into_iter()
             .filter(|choice| rows.contains(choice))
@@ -819,6 +826,42 @@ fn a_stage_brings_people_up_to_speak_and_back_to_the_audience() {
     assert!(stage(&app, "4").is_empty() && stage(&app, "1").is_empty());
     let app = staged(server(&[]), false, false, Some("12"));
     assert_eq!(stage(&app, "1"), [SpeakOnStage]);
+    // With Request to Speak it asks, and takes that back.
+    let listener = |request: Option<&str>| {
+        let app = staged(
+            member_server_owned(
+                &["30"],
+                "99",
+                yapfast_discord::ready::permission::REQUEST_TO_SPEAK,
+            ),
+            false,
+            false,
+            None,
+        );
+        told(app, |snapshot| {
+            snapshot.stage_request = request.map(str::to_owned);
+        })
+    };
+    let mut ask = |app: &mut Application, ask| {
+        app.dispatch(Action::ChangeMember {
+            place: LOUNGE.into(),
+            user: "1".into(),
+            change: MemberChange::AskToSpeak {
+                room: LOUNGE.into(),
+                ask,
+            },
+        })
+        .len()
+    };
+    let mut app = listener(None);
+    assert_eq!(stage(&app, "1"), [RequestToSpeak]);
+    assert!(stage(&app, "4").is_empty());
+    assert_eq!(ask(&mut app, false), 0, "nothing to take back");
+    assert_eq!(ask(&mut app, true), 1);
+    let mut app = listener(Some("12"));
+    assert_eq!(stage(&app, "1"), [CancelRequestToSpeak]);
+    assert_eq!(ask(&mut app, true), 0, "asked already");
+    assert_eq!(ask(&mut app, false), 1);
 }
 
 #[test]

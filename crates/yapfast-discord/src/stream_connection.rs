@@ -461,6 +461,10 @@ const ON_TIME: Duration = Duration::from_secs(10);
 /// the fewer the further behind, which leaves a slow device its time for
 /// decoding.
 const SHOW_EVERY: (Duration, Duration) = (Duration::from_millis(16), Duration::from_millis(100));
+/// How long frames have to have been waiting before fewer show: a device that
+/// keeps up is through what a lost packet held sooner than this, and leaving
+/// pictures out would only make it jerk.
+const BEHIND_FOR: Duration = Duration::from_millis(150);
 
 /// Keeps a viewer near now after its decoder stood still, or a missing
 /// packet held the frames: without it every frame that waited would show in
@@ -474,6 +478,8 @@ struct CatchUp {
     /// When a keyframe was last asked for, and how long until the next.
     asked: Option<(std::time::Instant, Duration)>,
     shown: Option<std::time::Instant>,
+    /// Since when frames have been waiting without a break.
+    behind: Option<std::time::Instant>,
     passed: u64,
 }
 
@@ -518,11 +524,20 @@ impl CatchUp {
         let mut next = self.waiting.pop_front();
         if let Some(frame) = &mut next {
             let (soonest, latest) = SHOW_EVERY;
-            let age = now.saturating_duration_since(frame.arrived);
+            let behind = if self.waiting.is_empty() {
+                self.behind = None;
+                false
+            } else {
+                let since = *self.behind.get_or_insert(now);
+                late || now.duration_since(since) >= BEHIND_FOR
+            };
+            let every = if behind {
+                (now.saturating_duration_since(frame.arrived) / 2).clamp(soonest, latest)
+            } else {
+                soonest
+            };
             frame.show = self.waiting.is_empty()
-                || self.shown.is_none_or(|shown| {
-                    now.duration_since(shown) >= (age / 2).clamp(soonest, latest)
-                });
+                || (self.shown).is_none_or(|shown| now.duration_since(shown) >= every);
             if frame.show {
                 self.shown = Some(now);
             }
@@ -1907,6 +1922,31 @@ mod tests {
         }
         let apart: Vec<_> = asks.windows(2).map(|two| two[1] - two[0]).collect();
         assert_eq!(apart, [2000, 4000, 8000]);
+    }
+
+    #[test]
+    fn a_short_hiccup_leaves_no_pictures_out() {
+        let start = std::time::Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut viewer = CatchUp::default();
+        // Every frame came 100 ms ago, and there's always another.
+        let shown: Vec<u64> = (0..25)
+            .map(|step| step * 20)
+            .filter(|now| {
+                (viewer.waiting).resize_with(2, || ReceivedFrame {
+                    codec: Codec::H264,
+                    data: vec![],
+                    keyframe: false,
+                    orientation: Orientation::default(),
+                    arrived: at(*now),
+                    show: true,
+                });
+                viewer.next(at(now + 100)).0.unwrap().show
+            })
+            .collect();
+        let each: Vec<u64> = (0..8).map(|step| step * 20).collect();
+        assert_eq!(shown[..8], each, "all of them at first");
+        assert_eq!(shown[8..11], [200, 260, 320], "then one each half its age");
     }
 
     #[test]

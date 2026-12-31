@@ -35,7 +35,7 @@ use yapfast_core::i18n::{self, tr};
 
 pub(super) const SHARE_WIDE: f32 = 496.0;
 
-pub(super) const SHARE_NARROW: f32 = 240.0;
+pub(super) const SHARE_NARROW: f32 = 272.0;
 
 /// A preview in the share menu, in pixels.
 const GLANCE: (u32, u32) = (240, 135);

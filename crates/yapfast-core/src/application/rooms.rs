@@ -23,6 +23,9 @@ pub enum MenuChoice {
     /// In a stage channel: this account speaks or goes back to the
     /// audience, someone is invited to speak or moved to the audience.
     SpeakOnStage,
+    /// Asks to speak from the audience, or takes that back.
+    RequestToSpeak,
+    CancelRequestToSpeak,
     LeaveStage,
     InviteToSpeak,
     MoveToAudience,

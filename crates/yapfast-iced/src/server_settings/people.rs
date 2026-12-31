@@ -44,8 +44,8 @@ const INVITE_AVATAR: f32 = 24.0;
 /// Discord's client searches once the typing stops this long.
 const SETTLE: Duration = Duration::from_millis(300);
 /// The search field and the sort's dropdown, and the footer's page size.
-const SEARCH: f32 = 190.0;
-const SORT: f32 = 200.0;
+const SEARCH: f32 = 200.0;
+const SORT: f32 = 236.0;
 const HEAD_HEIGHT: f32 = 40.0;
 const PAGE_SIZE: f32 = 80.0;
 /// The More Options and Remove buttons, and their glyphs.
@@ -377,7 +377,7 @@ impl<'a> View<'a> {
         )
         .size(14)
         .padding([10.9, 12.0])
-        .width(SEARCH)
+        .width(Length::Fill)
         .on_input(|typed| local(Event::Type(typed)))
         .on_submit(local(Event::Enter));
         let sort = form::dropdown(
@@ -403,9 +403,10 @@ impl<'a> View<'a> {
                 .size(16)
                 .font(BOLD)
                 .color(theme.text)
+                .wrapping(text::Wrapping::None)
             )
-            .width(Length::Fill),
-            search,
+            .clip(true),
+            container(container(search).max_width(SEARCH)).align_right(Length::Fill),
             sort,
         ]
         .spacing(12)

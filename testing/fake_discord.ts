@@ -97,7 +97,9 @@
 // fetched; POST sets those addresses, or null to fail. POST /_control/stage makes "Town hall", a
 // stage channel, which Alice joins in the audience, suppressed; POST
 // /_control/stage-person?as=invited invites her to speak, ?as=speaker
-// reports her acceptance, and ?as=audience moves her back.
+// reports her acceptance, and ?as=audience moves her back. POST
+// /_control/own-server makes her the owner of "Server". With ?listener
+// the stage doesn't let her moderate, only ask to speak.
 // POST /_control/elsewhere has Alice join the Lounge on another client,
 // whose session her voice state then names, and ends her calls here;
 // ?leave leaves it there. Op 4 with no channel takes
@@ -3938,11 +3940,14 @@ function leadsRoom() {
 
 /** Whether POST /_control/stage made the stage channel. */
 let stageMade = false;
+/** Whether Alice may only listen and ask to speak there, with ?listener. */
+let stageListener = false;
 
 function stageChannel() {
   return {
     ...guildChannel(STAGE, "Town hall", 13, 5, CATEGORY),
     topic: null as string | null, bitrate: 64000, user_limit: 0, rtc_region: null as string | null, last_message_id: null,
+    ...(stageListener ? { permission_overwrites: [{ id: ALICE, type: 1, allow: String(1n << 32n), deny: String(bit(22)) }] } : {}),
   };
 }
 
@@ -5847,6 +5852,10 @@ function scheduledEvent() {
     guild_scheduled_event_exceptions: [],
   };
 }
+
+/** The events Alice made, by id. */
+const madeEvents = new Map<string, ReturnType<typeof scheduledEvent>>();
+let eventsMade = 0;
 
 /** Alice's subscription to the event, for the whole series. */
 function eventSubscription(response = 1) {
@@ -8628,6 +8637,31 @@ async function api(req: Request, path: string, origin: string): Promise<Response
     return json({ level: body.level });
   }
 
+  // Words under a voice channel, none to take them off.
+  if (method === "PUT" && (m = path.match(/^\/channels\/(\d+)\/voice-status$/))) {
+    const body: any = await req.json().catch(() => ({}));
+    if (!aliceMay(48)) return json({ message: "Missing Permissions", code: 50013 }, 403);
+    dispatch("VOICE_CHANNEL_STATUS_UPDATE", { guild_id: GUILD, id: m[1], status: body.status || null });
+    return empty();
+  }
+
+  // A stage's speakers: Alice speaks once she may or was invited, asks to
+  // and takes that back; for others she needs Mute Members.
+  if (method === "PATCH" && (m = path.match(/^\/guilds\/(\d+)\/voice-states\/(\d+|@me)$/))) {
+    const body: any = await req.json().catch(() => ({}));
+    const user = m[2] === "@me" ? ALICE : m[2]!;
+    const state = voice.get(user);
+    if (m[1] !== GUILD || state?.channel !== STAGE || body.channel_id !== STAGE) return notFound("Unknown Voice State", 10065);
+    const moderates = aliceMay(22) && !stageListener;
+    const invited = !state.suppress && !!state.request_to_speak_timestamp;
+    const refused = m[2] !== "@me" ? !moderates : body.suppress === false && !moderates && !invited;
+    if (refused) return json({ message: "Missing Permissions", code: 50013 }, 403);
+    if ("suppress" in body) state.suppress = !!body.suppress;
+    if ("request_to_speak_timestamp" in body) state.request_to_speak_timestamp = body.request_to_speak_timestamp ?? undefined;
+    announce(user);
+    return empty();
+  }
+
   // A member's menu in "Server": nicknames, roles, timeouts, kicks and
   // bans, as far as Alice's roles allow; see "Server members" above.
   if ((m = path.match(/^\/guilds\/(\d+)\/(members|bans)\/(\d+|@me)(?:\/roles\/(\d+))?$/))) {
@@ -8881,6 +8915,30 @@ async function api(req: Request, path: string, origin: string): Promise<Response
     const form = inviteForm;
     inviteForm = false;
     return json({ ...invite, new_member: newMember, show_verification_form: form });
+  }
+
+  // Events Alice makes in "Server", changes and cancels, with Create Events.
+  if ((m = path.match(/^\/guilds\/(\d+)\/scheduled-events(?:\/(\d+))?$/)) && ["POST", "PATCH", "DELETE"].includes(method)) {
+    if (m[1] !== GUILD || !aliceMay(method === "POST" ? 44 : 33)) return json({ message: "Missing Permissions", code: 50013 }, 403);
+    if (method === "POST") {
+      const made = { ...scheduledEvent(), channel_id: null, ...(await req.json() as object), id: String(BigInt(SCHEDULED_EVENT) + BigInt(++eventsMade)), creator_id: ALICE, creator: wireUser(users.alice), image: null };
+      madeEvents.set(made.id, made);
+      dispatch("GUILD_SCHEDULED_EVENT_CREATE", made);
+      return json(made);
+    }
+    const known = madeEvents.get(m[2] ?? "");
+    if (!known) return notFound("Unknown Guild Scheduled Event", 10070);
+    if (method === "DELETE") {
+      madeEvents.delete(known.id);
+      dispatch("GUILD_SCHEDULED_EVENT_DELETE", known);
+      return empty();
+    }
+    Object.assign(known, await req.json(), { image: null });
+    dispatch("GUILD_SCHEDULED_EVENT_UPDATE", known);
+    return json(known);
+  }
+  if (method === "GET" && (m = path.match(/^\/guilds\/\d+\/scheduled-events\/(\d+)$/)) && madeEvents.has(m[1]!)) {
+    return json({ ...madeEvents.get(m[1]!), user_count: 1 });
   }
 
   // The scheduled event in "Server"'s Lounge, from its link, and Alice's
@@ -10263,9 +10321,16 @@ const server = Bun.serve<SocketData>({
     if (req.method === "POST" && path === "/_control/stage") {
       if (!stageMade) {
         stageMade = true;
+        stageListener = url.searchParams.has("listener");
         dispatch("CHANNEL_CREATE", stageChannel());
       }
       return new Response(`${STAGE}\n`);
+    }
+    // Alice owns "Server" from now on, and may do everything there.
+    if (req.method === "POST" && path === "/_control/own-server") {
+      serverSettings.owner = ALICE;
+      dispatch("GUILD_UPDATE", { ...guild().properties, owner_id: ALICE, roles: serverRoles, emojis: guild().emojis });
+      return new Response("Alice owns Server\n");
     }
     if (req.method === "POST" && path === "/_control/stage-person") {
       const as = url.searchParams.get("as");
