@@ -285,6 +285,7 @@ fn an_empty_edit_of_a_message_with_files_is_saved_not_deleted() {
         dimensions: None,
         preview: None,
         preview_failed: false,
+        file: None,
         placement: chat::Placement::Message,
         from_embed: false,
         gif: None,

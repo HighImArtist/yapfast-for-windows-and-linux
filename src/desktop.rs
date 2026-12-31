@@ -146,11 +146,12 @@ impl yapfast_iced::Tray for Tray {
         self.0.available()
     }
 
-    fn show(&self, unread: bool, call: bool, voice: yapfast_iced::TrayVoice) {
+    fn show(&self, unread: bool, call: bool, voice: yapfast_iced::TrayVoice, update: bool) {
         self.0.show(crate::tray::Shown {
             unread,
             call,
             voice,
+            update,
         });
     }
 
@@ -213,6 +214,7 @@ impl yapfast_iced::Desktop for Shell {
                 crate::tray::Choice::Open => TrayChoice::Open,
                 crate::tray::Choice::Disconnect => TrayChoice::Disconnect,
                 crate::tray::Choice::CheckForUpdates => TrayChoice::CheckForUpdates,
+                crate::tray::Choice::Update => TrayChoice::Update,
                 crate::tray::Choice::Restart => TrayChoice::Restart,
                 crate::tray::Choice::Quit => TrayChoice::Quit,
                 crate::tray::Choice::Available => TrayChoice::Available,
@@ -776,6 +778,13 @@ impl yapfast_iced::Updates for Shell {
 
     fn ready(&self) -> bool {
         self.lock_updates().prepared.is_some()
+    }
+
+    fn ready_tag(&self) -> Option<String> {
+        match &self.lock_updates().prepared {
+            Some(update::install::Prepared::Folder { tag, .. }) => Some(tag.clone()),
+            _ => None,
+        }
     }
 }
 

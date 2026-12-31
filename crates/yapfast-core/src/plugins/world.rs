@@ -1315,6 +1315,7 @@ mod tests {
             dimensions: None,
             preview: None,
             preview_failed: false,
+            file: None,
             placement: crate::chat::Placement::Message,
             gif: None,
             spoiler: false,

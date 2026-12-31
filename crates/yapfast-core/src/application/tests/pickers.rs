@@ -149,6 +149,7 @@ fn favourite_gifs_show_from_disk_and_stars_wait_for_discords() {
             dimensions: Some((200, 100)),
             preview: None,
             preview_failed: false,
+            file: None,
             placement: crate::chat::Placement::Message,
             from_embed: false,
             gif: Some(gif.clone()),

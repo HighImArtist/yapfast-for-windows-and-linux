@@ -32,7 +32,7 @@ impl Tray for Kept {
         self.available
     }
 
-    fn show(&self, unread: bool, _call: bool, _voice: crate::TrayVoice) {
+    fn show(&self, unread: bool, _call: bool, _voice: crate::TrayVoice, _update: bool) {
         self.shown.lock().expect("shown").push(unread);
     }
 }

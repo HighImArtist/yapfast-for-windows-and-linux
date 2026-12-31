@@ -5310,12 +5310,78 @@ impl Discord {
 
     /// Stream to a sibling file so a failed or cancelled save leaves the
     /// chosen destination untouched, including when replacing an older copy.
-    pub async fn save_attachment(&self, url: &str, path: &Path, limit: u64) -> Result<()> {
+    /// Returns where the file is: a name without the extension its contents
+    /// have gets it, a `picture`'s also when its own is no picture's.
+    pub async fn save_attachment(
+        &self,
+        url: &str,
+        path: &Path,
+        limit: u64,
+        picture: bool,
+    ) -> Result<PathBuf> {
+        use std::io::{Read, Seek, Write};
         let folder = path.parent().unwrap_or(Path::new("."));
-        let mut file = tempfile::NamedTempFile::new_in(folder)?;
-        self.download_into(url, file.as_file_mut(), limit).await?;
-        file.persist(path).map_err(|error| error.error)?;
-        Ok(())
+        let mut builder = tempfile::Builder::new();
+        // Others may read what someone saves as far as their umask lets
+        // them, as any program's file; a temporary file is private.
+        #[cfg(unix)]
+        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+        let mut file = builder.tempfile_in(folder)?;
+        let fresh = self.fresh_url(url).await;
+        if let Err(error) = self.download_into(&fresh, file.as_file_mut(), limit).await {
+            // This device's clock can be wrong about when the address ends.
+            let gone = matches!(
+                error.downcast_ref::<api::Refused>(),
+                Some(api::Refused(
+                    reqwest::StatusCode::FORBIDDEN | reqwest::StatusCode::NOT_FOUND
+                ))
+            );
+            let renewed = match crate::files::signed(url) {
+                Some(signed) if gone && fresh == url => self.renew_url(url, &signed).await,
+                _ => None,
+            };
+            let Some(renewed) = renewed else {
+                return Err(error);
+            };
+            file.as_file_mut().set_len(0)?;
+            file.as_file_mut().rewind()?;
+            self.download_into(&renewed, file.as_file_mut(), limit)
+                .await?;
+        }
+        file.as_file_mut().flush()?;
+        file.as_file_mut().rewind()?;
+        let mut start = Vec::new();
+        file.as_file_mut().take(16).read_to_end(&mut start)?;
+        let completed = crate::files::completed(path, &start, picture);
+        crate::files::place(file, path, completed.as_deref())
+    }
+
+    /// `url` as it can be downloaded now: an attachment's address ends after
+    /// about a day, and one that has is renewed, as Discord's client does
+    /// before it opens or saves one. The same address when it can't be.
+    pub async fn fresh_url(&self, url: &str) -> String {
+        if !crate::files::expired(url, now_ms() / 1000) {
+            return url.to_owned();
+        }
+        match crate::files::signed(url) {
+            Some(signed) => self.renew_url(url, &signed).await,
+            None => None,
+        }
+        .unwrap_or_else(|| url.to_owned())
+    }
+
+    async fn renew_url(&self, url: &str, signed: &str) -> Option<String> {
+        match self.api.refresh_url(signed).await {
+            Ok(renewed) => crate::files::renewed(url, &renewed),
+            Err(error) => {
+                // The address itself is signed and stays out of the log.
+                tracing::debug!(
+                    failure = ?api::request_failure(&error),
+                    "could not renew an attachment's address"
+                );
+                None
+            }
+        }
     }
 
     /// Downloads a file from Discord's CDN into `file` as it arrives,

@@ -593,7 +593,7 @@ mod others {
         let Some(app) = application(info, skip) else {
             return Change::Gone(info.index);
         };
-        if only.is_some_and(|selected| selected != &app || app.name.is_empty()) {
+        if only.is_some_and(|selected| !selected.plays(&app) || app.name.is_empty()) {
             return Change::Gone(info.index);
         }
         Change::Found {

@@ -727,6 +727,10 @@ msgstr "Alle acties"
 msgid "All events in this series"
 msgstr ""
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "All files"
+msgstr ""
+
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
 msgstr "Alle vrienden"
@@ -1319,7 +1323,7 @@ msgstr "Altijd"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "Een geanimeerd icoon wordt onthuld op boost niveau 1."
 
-#: crates/yapfast-iced/src/banners.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/updates.rs
 msgid "An update is ready."
 msgstr ""
 
@@ -1418,6 +1422,10 @@ msgstr "AppImages zijn voor Linux."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Application icon"
 msgstr "Toepassingsicoon"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Application window"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Applied theme"
@@ -2171,6 +2179,10 @@ msgstr "Kies één."
 msgid "Choose Role Icon"
 msgstr "Rolicoon kiezen"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Choose the app whose sound goes with it."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "Kies wat te delen"
@@ -2234,6 +2246,10 @@ msgstr "Klik om een notitie toe te voegen"
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Click to copy"
 msgstr "Klik om te kopiëren"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Click to restart and update."
+msgstr ""
 
 #: crates/yapfast-iced/src/updates.rs
 msgid "Click to see what's new."
@@ -3678,6 +3694,10 @@ msgstr "Voer je wachtwoord in"
 #: crates/yapfast-iced/src/discover.rs
 msgid "Entertainment"
 msgstr "Entertainment"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Entire screen"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Entrance sound"
@@ -6451,6 +6471,10 @@ msgstr "Geen kleur"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "Niet alle leden worden getoond, gebruik Zoeken om specifieke leden te zoeken"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Not chosen"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "Niet in stagekanalen. Het geluid van de server komt voor het geluid van alle servers. Kiezen vereist Nitro."
@@ -7809,8 +7833,8 @@ msgstr "Resolutie"
 msgid "RESOLVING INVITE"
 msgstr "Uitnodiging oplossen"
 
-#: crates/yapfast-iced/src/banners.rs
-msgid "Restart"
+#: src/tray.rs crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/banners.rs
+msgid "Restart to update"
 msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
@@ -8000,10 +8024,6 @@ msgstr "Wetenschap en tech"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "SCREEN"
 msgstr "Scherm"
-
-#: crates/yapfast-iced/src/call/popups/share.rs
-msgid "Screen or window"
-msgstr "Scherm of venster"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Screen sharing uses the graphics card's video encoder."
@@ -9664,6 +9684,10 @@ msgstr "De kunst, kleuren en opmaak van het thema blijven."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The theme's sounds for messages, mentions and calls, in place of Yapfast's."
 msgstr "De geluiden van het thema voor berichten, genoemde en oproepen, in plaats van die van Yapfast."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "The update is ready. Restart to update after the call."
+msgstr ""
 
 #: src/update/install.rs
 msgid "The update stopped partway."
@@ -11340,6 +11364,10 @@ msgstr "Yapfast {} is beschikbaar"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Yapfast {} is available."
 msgstr "Yapfast {} is beschikbaar."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Yapfast {} is ready"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Yapfast's voice processing hears one channel, so stereo goes out raw. Others hear stereo in Discord's desktop app and Yapfast. The browser and phones may play it as mono."

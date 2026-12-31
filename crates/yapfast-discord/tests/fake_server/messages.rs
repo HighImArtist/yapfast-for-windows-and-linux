@@ -1115,3 +1115,74 @@ async fn publishes_an_announcement_once() {
     let refused = discord.publish(&general, &plain.id).await.unwrap_err();
     assert_eq!(yapfast_discord::api::code(&refused), Some(50024));
 }
+
+/// A picture is saved whole, as it was sent: from an address that ended,
+/// from one Discord stopped taking before this device's clock says so, and
+/// under a name without an extension.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "starts testing/fake_discord.ts with bun; run scripts/test-fake-discord"]
+async fn saves_a_picture_whole_and_openable() {
+    let Fixture {
+        _fake,
+        discord,
+        guild,
+        general,
+        ..
+    } = Fixture::start("saves_a_picture_whole_and_openable").await;
+    let messages = discord
+        .history(&guild, &general, Span::Latest)
+        .await
+        .unwrap()
+        .messages;
+    let picture = messages
+        .iter()
+        .flat_map(|message| &message.attachments)
+        .find(|file| file.image && file.name.ends_with(".png"))
+        .expect("#general has a picture");
+    let url = picture.file_url().to_string();
+    let sent = discord.download(&url, 1 << 24).await.unwrap();
+    assert!(sent.starts_with(b"\x89PNG"));
+    let folder = tempfile::tempdir().unwrap();
+    let at = |name: &str| folder.path().join(name);
+    let save = |url: String, name: &str| {
+        let (discord, path) = (discord.clone(), at(name));
+        async move { discord.save_attachment(&url, &path, 1 << 24, true).await }
+    };
+    for (query, name, saved) in [
+        ("", "cat.png", "cat.png"),
+        ("?ex=1&is=1&hm=old", "ended.png", "ended.png"),
+        ("?ex=7fffffff&is=1&hm=revoked", "refused.png", "refused.png"),
+        ("", "cat", "cat (1).png"),
+        ("", "render.php", "render.php.png"),
+    ] {
+        let path = save(format!("{url}{query}"), name).await.unwrap();
+        assert_eq!(path, at(saved), "{name}");
+        assert_eq!(std::fs::read(&path).unwrap(), sent, "{name}");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |path: &std::path::Path| {
+                std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+            };
+            std::fs::write(at("plain"), "").unwrap();
+            assert_eq!(mode(&path), mode(&at("plain")), "readable as any file");
+            std::fs::remove_file(at("plain")).unwrap();
+        }
+    }
+    // One that is gone for good says so and leaves nothing behind.
+    let before = std::fs::read_dir(folder.path()).unwrap().count();
+    let gone = url.replace(".png", "-gone.png") + "?ex=1&is=1&hm=old";
+    let error = save(gone, "gone.png").await.unwrap_err();
+    assert_eq!(
+        yapfast_discord::api::request_failure(&error),
+        yapfast_discord::api::RequestFailure::Http(404)
+    );
+    // Another host is never asked.
+    save(
+        "https://example.com/attachments/cat.png".into(),
+        "elsewhere.png",
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), before);
+}

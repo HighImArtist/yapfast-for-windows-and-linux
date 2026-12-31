@@ -52,6 +52,10 @@ const SEPARATOR: f32 = 17.0;
 const ROW_GAP: f32 = 2.0;
 /// Higher quality's row, with its second line.
 const TOGGLE: f32 = 44.0;
+/// The note under the audio's row, of two lines at most.
+const NOTE: f32 = 40.0;
+const UNKNOWN_SOUND: &str =
+    "Yapfast can't tell which sound is this window's. Choose it under Audio.";
 /// The settings' rows among the menu's parts: the sources, the line, the
 /// rows, the button.
 const SETTINGS: usize = 2;
@@ -186,16 +190,29 @@ pub(crate) fn toggle_audio(app: &mut App, enabled: bool) -> Task<Message> {
     if voice.sharing.is_none() {
         return Task::none();
     }
-    let audio = if enabled {
-        app.call
+    let audio = match &app.call.window_sound {
+        _ if !enabled => StreamAudio::Off,
+        Some(Some(own)) => own.clone(),
+        // Nobody chose to share everything else that plays: they choose now.
+        Some(None) => {
+            app.client
+                .dispatch(Action::Notice(tr(UNKNOWN_SOUND).into()));
+            let opened = super::open_popup(app, Popup::Share);
+            return Task::batch([opened, app.sync()]);
+        }
+        None => app
+            .call
             .last_stream_audio
             .clone()
-            .unwrap_or(StreamAudio::All)
-    } else {
-        StreamAudio::Off
+            .unwrap_or(StreamAudio::All),
     };
-    app.client
-        .dispatch(Action::Voice(Command::StreamAudio(audio)));
+    // A window's own sound goes off and on with its stream alone.
+    let command = if voice.chosen_audio.is_some() {
+        Command::WindowAudio(Some(audio))
+    } else {
+        Command::StreamAudio(audio)
+    };
+    app.client.dispatch(Action::Voice(command));
     app.sync()
 }
 
@@ -213,7 +230,8 @@ pub struct Share {
     pub windows: Vec<(String, Option<SourcePreview>)>,
     pub cameras: Vec<String>,
     pub sources: Vec<yapfast_core::stream_worker::Source>,
-    /// The system's dialog picks a screen or window.
+    /// The system's dialog picks the screen or window. The menu asks which of
+    /// the two it offers, as nothing says afterwards whose window was picked.
     pub dialog: bool,
     pub pick: Option<usize>,
     pub quality: StreamQuality,
@@ -223,8 +241,19 @@ pub struct Share {
     preview_stop: Arc<AtomicBool>,
     audio: StreamAudio,
     audio_options: Vec<(StreamAudio, String)>,
+    /// What is chosen for the sound of streams, which a screen or a camera
+    /// is shared with.
+    own_audio: StreamAudio,
+    /// `audio` follows what's picked: a window's own sound with a window.
+    /// A choice made by hand after picking ends it.
+    follows: bool,
+    /// Each window's own sound, where it's known whose it is.
+    window_audio: Vec<Option<StreamAudio>>,
     /// The setting whose choices show beside its row.
     pub side: Option<Setting>,
+    /// The system's dialog will pick a window, and nobody chose yet whose
+    /// sound goes with it: that comes before the stream starts.
+    choosing: bool,
 }
 
 /// The handle on a source's picture, whose pixels come as RGBA.
@@ -279,6 +308,93 @@ impl Share {
             .into()
     }
 
+    /// Picks the source at `at`, and its sound with it: a window's own
+    /// alone, and with anything else what was chosen for streams. With
+    /// streams set to no audio it stays off.
+    fn take(&mut self, at: usize) {
+        self.pick = Some(at);
+        self.follows = true;
+        self.side = None;
+        self.choosing = self.dialog_window() && self.own_audio != StreamAudio::Off;
+        if self.dialog_window() {
+            self.audio = StreamAudio::Off;
+            self.side = self.choosing.then_some(Setting::Audio);
+            return;
+        }
+        self.audio = match self.window_picked() {
+            Some(window) if self.own_audio != StreamAudio::Off => {
+                // Not everything instead: what else plays may be private.
+                let own = self.window_audio.get(window).cloned().flatten();
+                own.unwrap_or(StreamAudio::Off)
+            }
+            _ => self.own_audio.clone(),
+        };
+        // A program that doesn't play yet isn't among the choices.
+        if !self
+            .audio_options
+            .iter()
+            .any(|(audio, _)| *audio == self.audio)
+            && let Some((title, _)) = self.window_picked().and_then(|at| self.windows.get(at))
+        {
+            let named = (self.audio.clone(), title.clone());
+            self.audio_options.push(named);
+        }
+    }
+
+    /// The picked window's place among the windows listed.
+    fn window_picked(&self) -> Option<usize> {
+        let window = self.pick?.checked_sub(self.screens.len())?;
+        (window < self.windows.len()).then_some(window)
+    }
+
+    /// The place of the first of the two sources the system's dialog picks.
+    fn dialog_index(&self) -> usize {
+        self.screens.len() + self.windows.len()
+    }
+
+    /// Whether what's picked is a window from the system's dialog.
+    fn dialog_window(&self) -> bool {
+        self.dialog && self.pick == Some(self.dialog_index() + 1)
+    }
+
+    /// What to say of the sound when it can't follow the window: it isn't
+    /// known whose it is, or the system's dialog picks it later.
+    fn audio_note(&self) -> Option<&'static str> {
+        if self.choosing {
+            return Some(tr("Choose the app whose sound goes with it."));
+        }
+        if !self.follows || self.own_audio == StreamAudio::Off {
+            return None;
+        }
+        self.window_picked().and_then(|window| {
+            let unknown = self.window_audio.get(window)?.is_none();
+            unknown.then(|| tr(UNKNOWN_SOUND))
+        })
+    }
+
+    /// What [`crate::call::Call::window_sound`] is once the picked source
+    /// is shared.
+    fn window_sound(&self) -> Option<Option<StreamAudio>> {
+        if self.dialog_window() {
+            let chosen = self.audio != StreamAudio::Off;
+            return Some(chosen.then(|| self.audio.clone()));
+        }
+        self.window_picked().map(|window| {
+            if self.audio == StreamAudio::Off {
+                self.window_audio.get(window).cloned().flatten()
+            } else {
+                Some(self.audio.clone())
+            }
+        })
+    }
+
+    /// What tells the call of a sound that follows what's picked.
+    fn picked_audio(&self) -> Option<Command> {
+        let window = self.window_picked().is_some() || self.dialog_window();
+        self.follows
+            .then(|| Command::WindowAudio(window.then(|| self.audio.clone())))
+    }
+
     fn go_live(&self) -> Command {
         Command::GoLive {
             quality: self.quality,
@@ -304,12 +420,18 @@ impl Share {
         } else {
             ROW_GAP + TOGGLE
         };
-        SEPARATOR + rows * controls::ITEM + (rows - 1.0) * ROW_GAP + toggle
+        let note = if self.audio_note().is_some() {
+            ROW_GAP + NOTE
+        } else {
+            0.0
+        };
+        SEPARATOR + rows * controls::ITEM + (rows - 1.0) * ROW_GAP + toggle + note
     }
 
     /// What `setting` is set to, as its row names it.
     fn value(&self, setting: Setting) -> std::borrow::Cow<'_, str> {
         match setting {
+            Setting::Audio if self.choosing => tr("Not chosen").into(),
             Setting::Audio => self
                 .audio_options
                 .iter()
@@ -459,12 +581,13 @@ fn glance(
 
 /// Opens the menu with what was listed. `applications` is whether the
 /// stream's audio can be one application's, picked by its window: on
-/// Windows.
+/// Windows. With `dialog`, the system's dialog picks a screen or window.
 pub(crate) fn list(
     app: &mut App,
     count: u64,
     listing: &Listing,
     applications: bool,
+    dialog: bool,
 ) -> Task<Message> {
     // Only the listing the menu waits for, in a call.
     if app.call.share_listing != Some(count) || !app.client.state().voice.active() {
@@ -494,27 +617,27 @@ pub(crate) fn list(
             _ => None,
         })
         .collect();
-    // Where the system's dialog picks a screen or window, the
-    // menu's first choice asks it, before the cameras.
-    let dialog = yapfast_core::stream_worker::portal_picks();
+    // Where the system's dialog picks a screen or window, the menu's first
+    // two choices ask it, before the cameras. Its ids mean nothing.
+    let asked = if dialog {
+        vec![Source::Display(0), Source::Window(0)]
+    } else {
+        vec![]
+    };
     let sources = screens
         .iter()
         .chain(&windows)
         .map(|listed| listed.source.clone())
-        .chain(dialog.then_some(Source::Screen))
+        .chain(asked)
         .chain(cameras.iter().map(|listed| listed.source.clone()))
         .collect();
     let voice = &app.client.state().voice;
     let switching = voice.sharing.is_some();
-    // Keep audio choices reachable when the portal is the only video source.
-    let dialog_alone = switching
-        && dialog
-        && screens.is_empty()
-        && windows.is_empty()
-        && cameras.is_empty()
-        && listing.playback.is_empty()
-        && !matches!(voice.stream_audio, StreamAudio::Playback(_));
-    let mut audio = voice.stream_audio.clone();
+    let mut audio = if switching {
+        voice.stream_audio.clone()
+    } else {
+        voice.own_stream_audio().clone()
+    };
     let mut audio_options = vec![
         (StreamAudio::Off, "No audio".into()),
         (StreamAudio::All, "All applications".into()),
@@ -560,8 +683,21 @@ pub(crate) fn list(
     if !audio_options.iter().any(|(option, _)| *option == audio) {
         audio_options.push((audio.clone(), "Unavailable application".into()));
     }
+    let own_audio = if voice.chosen_audio.is_some() {
+        voice.own_stream_audio().clone()
+    } else {
+        audio.clone()
+    };
+    let window_audio = windows
+        .iter()
+        .map(|listed| match (&listed.source, &listed.program) {
+            (Source::Window(id), _) if applications => Some(StreamAudio::Window(*id)),
+            (_, Some(program)) => Some(own_playback(&listing.playback, program)),
+            _ => None,
+        })
+        .collect();
     let preview_stop = Arc::new(AtomicBool::new(false));
-    let share = Share {
+    let mut share = Share {
         screens: screens
             .iter()
             .map(|listed| (listed.title.clone(), None))
@@ -573,19 +709,25 @@ pub(crate) fn list(
         cameras: cameras.iter().map(|listed| listed.title.clone()).collect(),
         sources,
         dialog,
-        pick: (!switching || dialog_alone).then_some(0),
+        pick: (!switching).then_some(0),
         quality: voice.quality,
         switching,
         count,
         preview_stop: preview_stop.clone(),
         audio,
         audio_options,
+        own_audio,
+        follows: false,
+        window_audio,
         side: None,
+        choosing: false,
     };
-    app.call.share = Some(share);
-    if dialog_alone {
-        return share_event(app, ShareEvent::Go);
+    // What shows picked at first brings its sound too; a live stream keeps
+    // its own until another source is picked.
+    if let Some(at) = share.pick.filter(|_| !switching) {
+        share.take(at);
     }
+    app.call.share = Some(share);
     app.call.popup = Some(Popup::Share);
     let mut tasks = vec![
         glance(count, screen_ids, window_ids, preview_stop),
@@ -599,10 +741,26 @@ pub(crate) fn list(
     Task::batch(tasks)
 }
 
+/// The sound of `program`'s windows: the application the sound server names
+/// when it's the only one of that program, and otherwise whatever the
+/// program plays, now or later.
+fn own_playback(playing: &[Arc<yapfast_core::voice::PlaybackApp>], program: &str) -> StreamAudio {
+    let mut of_it = playing
+        .iter()
+        .filter(|app| app.program.as_deref() == Some(program));
+    match (of_it.next(), of_it.next()) {
+        (Some(only), None) => StreamAudio::Playback(only.clone()),
+        _ => StreamAudio::Playback(Arc::new(yapfast_core::voice::PlaybackApp::of_program(
+            program.to_owned(),
+        ))),
+    }
+}
+
 pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Message> {
     match event {
         ShareEvent::Listed(count, listing) => {
-            return list(app, count, &listing, cfg!(windows));
+            let dialog = yapfast_core::stream_worker::portal_picks();
+            return list(app, count, &listing, cfg!(windows), dialog);
         }
         ShareEvent::Picture(count, source, preview) => {
             if let Some(share) = &mut app.call.share
@@ -621,8 +779,7 @@ pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Mes
         }
         ShareEvent::Pick(pick) => {
             if let Some(share) = &mut app.call.share {
-                share.pick = Some(pick);
-                share.side = None;
+                share.take(pick);
             }
         }
         ShareEvent::Side(side) => {
@@ -634,8 +791,25 @@ pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Mes
         // the call's at once, live or not, and remembered.
         ShareEvent::Audio(audio) => {
             if let Some(share) = &mut app.call.share {
+                // For the window the system's dialog picks next, and for it
+                // alone.
+                if share.dialog_window() {
+                    share.audio = audio;
+                    share.choosing = false;
+                    share.side = None;
+                    return Task::none();
+                }
                 share.audio.clone_from(&audio);
+                share.own_audio.clone_from(&audio);
+                share.follows = false;
                 share.side = None;
+                // Chosen for the window that is shared already.
+                if share.switching
+                    && audio != StreamAudio::Off
+                    && let Some(sound) = &mut app.call.window_sound
+                {
+                    *sound = Some(audio.clone());
+                }
                 app.client
                     .dispatch(Action::Voice(Command::StreamAudio(audio)));
                 return app.sync();
@@ -668,10 +842,17 @@ pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Mes
             }
         }
         ShareEvent::Go => {
+            if let Some(share) = app.call.share.as_mut().filter(|share| share.choosing) {
+                share.side = Some(Setting::Audio);
+                return Task::none();
+            }
             let Some(share) = app.call.share.take() else {
                 return Task::none();
             };
             let picked = share.pick.and_then(|at| share.sources.get(at)).cloned();
+            // Before the stream starts, which takes the sound as it is then.
+            let sound = share.picked_audio();
+            let window_sound = share.window_sound();
             let command = if share.switching {
                 picked.map(|source| {
                     yapfast_core::stream_worker::pick(source);
@@ -685,6 +866,10 @@ pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Mes
             };
             crate::call::popups::close_popup(app);
             if let Some(command) = command {
+                app.call.window_sound = window_sound;
+                if let Some(sound) = sound {
+                    app.client.dispatch(Action::Voice(sound));
+                }
                 app.client.dispatch(Action::Voice(command));
             }
             return Task::batch([app.sync(), crate::composer::refocus(app)]);
@@ -737,19 +922,22 @@ pub(super) fn share_menu<'a>(
         }
         choices = choices.push(rows);
     }
-    let dialog_index = share.screens.len() + share.windows.len();
+    let dialog_index = share.dialog_index();
     if share.dialog {
-        choices =
-            choices
-                .push(heading(theme, tr("SCREEN"), 4.0))
-                .push(crate::call::popups::popup_row(
-                    ctx,
-                    tr("Screen or window"),
-                    Some(tr("Picked in the system's dialog").into()),
-                    None,
-                    checked(dialog_index),
-                    Some(pick(dialog_index)),
-                ));
+        choices = choices.push(heading(theme, tr("SCREEN"), 4.0));
+        for (at, title) in [
+            (dialog_index, tr("Entire screen")),
+            (dialog_index + 1, tr("Application window")),
+        ] {
+            choices = choices.push(crate::call::popups::popup_row(
+                ctx,
+                title,
+                Some(tr("Picked in the system's dialog").into()),
+                None,
+                checked(at),
+                Some(pick(at)),
+            ));
+        }
     }
     if !share.cameras.is_empty() {
         let top = if dialog_index > 0 || share.dialog {
@@ -758,7 +946,7 @@ pub(super) fn share_menu<'a>(
             4.0
         };
         choices = choices.push(heading(theme, tr("CAMERAS"), top));
-        let first = dialog_index + usize::from(share.dialog);
+        let first = dialog_index + 2 * usize::from(share.dialog);
         for (index, title) in share.cameras.iter().enumerate() {
             let at = first + index;
             choices = choices.push(crate::call::popups::popup_row(
@@ -802,7 +990,20 @@ pub(super) fn share_menu<'a>(
             .look
             .menu_item_valued(item, share.value(setting), light, open.clone());
         settings = if setting == Setting::Audio {
-            settings.push(button)
+            let settings = settings.push(button);
+            match share.audio_note() {
+                Some(note) => settings.push(
+                    container(text(note).size(12).color(theme.secondary))
+                        .height(NOTE)
+                        .padding(Padding {
+                            top: 2.0,
+                            right: 8.0,
+                            bottom: 6.0,
+                            left: 8.0,
+                        }),
+                ),
+                None => settings,
+            }
         } else {
             settings.push(mouse_area(button).on_enter(open))
         };
@@ -893,7 +1094,7 @@ pub(super) fn side_list<'a>(
     let mut rows = column![].padding(PAD);
     match setting {
         Setting::Audio => {
-            if share.switching {
+            if share.switching && !share.dialog_window() {
                 rows = rows.push(
                     container(
                         text(tr("Changes apply immediately"))
@@ -914,7 +1115,7 @@ pub(super) fn side_list<'a>(
                 rows = rows.push(choice(
                     title.as_str().into(),
                     subtitle,
-                    *audio == share.audio,
+                    *audio == share.audio && !share.choosing,
                     false,
                     ShareEvent::Audio(audio.clone()),
                 ));
@@ -1068,7 +1269,11 @@ mod tests {
             preview_stop: Arc::new(AtomicBool::new(false)),
             audio: StreamAudio::Off,
             audio_options: vec![],
+            own_audio: StreamAudio::Off,
+            follows: false,
+            window_audio: vec![],
             side: None,
+            choosing: false,
         };
         assert_eq!(share.resolution(), Resolution::P1440);
         share.screens[0].1 = Some(SourcePreview {

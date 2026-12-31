@@ -21,6 +21,7 @@ pub use dave::{KeyPair, verification_code};
 pub mod embed;
 pub mod event;
 pub mod favorites;
+mod files;
 pub mod forum;
 pub mod frecency;
 pub mod game_detection;

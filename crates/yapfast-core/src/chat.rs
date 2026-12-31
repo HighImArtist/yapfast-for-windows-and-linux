@@ -2495,6 +2495,16 @@ impl Picture {
     }
 }
 
+/// What a save needs to know of a file from when Save was clicked: its
+/// message can leave the timeline while the dialog is open.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SavedFile {
+    /// [`Attachment::file`].
+    pub url: Option<Arc<str>>,
+    /// It's a picture, so it gets a picture's extension.
+    pub picture: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attachment {
     pub name: String,
@@ -2523,6 +2533,9 @@ pub struct Attachment {
     /// which [`Command::CopyAttachment`] copies its picture. Only Discord's
     /// attachments have one.
     pub url: Option<Arc<str>>,
+    /// Where [`Command::SaveAttachment`] downloads it from, which stays
+    /// known when its message leaves the timeline. Matrix files have none.
+    pub file: Option<Arc<str>>,
     /// Its alt text, which a screen reader reads in place of the picture.
     pub description: Option<String>,
 }
@@ -3233,11 +3246,13 @@ pub enum Command {
         room: String,
         item: String,
     },
-    /// Save the attachment at `index` in an item's attachments.
+    /// Save the attachment at `index` in an item's attachments;
+    /// [`Event::Saved`] follows.
     SaveAttachment {
         room: String,
         item: String,
         index: usize,
+        file: SavedFile,
         path: PathBuf,
     },
     /// Download the picture of the attachment at `index` in an item's

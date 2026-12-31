@@ -442,13 +442,16 @@ pub fn unpacked(program: &Path) -> PathBuf {
     folder_of(program).join(folder::STAGE).join("new")
 }
 
-/// Unpacks a downloaded release and tries its program.
-fn unpack_and_test(archive: &Path, name: &str, program: &Path) -> Result<(), String> {
+/// Unpacks a downloaded release, tries its program and notes that `tag` can go
+/// in place.
+fn unpack_and_test(archive: &Path, name: &str, program: &Path, tag: &str) -> Result<(), String> {
+    let folder = folder_of(program);
     let new = unpacked(program);
     let _ = std::fs::remove_dir_all(&new);
     folder::unpack(archive, name, &new).map_err(|error| error.to_string())?;
     let program = program.file_name().ok_or(tr("Yapfast has no folder."))?;
-    smoke_test(&new.join(program))
+    smoke_test(&new.join(program))?;
+    folder::ready(folder, &new, tag).map_err(|error| error.to_string())
 }
 
 /// Runs a new version's `--smoke-test` to see that it starts here, giving up
@@ -560,10 +563,14 @@ pub async fn prepare(
         }
         Target::Folder { program, .. } => {
             progress.stage(Stage::Testing)?;
-            let (archive, name, program_) =
-                (part.to_path_buf(), asset.name.clone(), program.clone());
+            let (archive, name, program_, tag) = (
+                part.to_path_buf(),
+                asset.name.clone(),
+                program.clone(),
+                release.tag.clone(),
+            );
             runtime
-                .spawn_blocking(move || unpack_and_test(&archive, &name, &program_))
+                .spawn_blocking(move || unpack_and_test(&archive, &name, &program_, &tag))
                 .await
                 .map_err(|_| tr("The update stopped partway.").to_owned())??;
             progress.stage(Stage::Installing)?;

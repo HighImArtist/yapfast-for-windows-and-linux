@@ -3148,6 +3148,21 @@ impl Api {
         self.read_file(&url, limit).await
     }
 
+    /// Asks Discord for an attachment's address with a new signature, for
+    /// one that ended.
+    pub(crate) async fn refresh_url(&self, url: &str) -> Result<String> {
+        let answer = self
+            .json(with_json(
+                self.request(Method::POST, "/attachments/refresh-urls"),
+                &json!({"attachment_urls": [url]}),
+            ))
+            .await?;
+        answer["refreshed_urls"][0]["refreshed"]
+            .as_str()
+            .map(str::to_owned)
+            .context("Discord did not renew the address")
+    }
+
     /// Downloads a file without checking where it is from.
     async fn read_file(&self, url: &str, limit: usize) -> Result<Vec<u8>> {
         let mut response = self.get_file(url).await?;
@@ -3921,6 +3936,11 @@ fn allowed(url: &str) -> Result<()> {
         bail!("not a Discord file");
     }
     Ok(())
+}
+
+/// Whether `url` is on Discord's CDN or media proxy, or the test server.
+pub(crate) fn on_discord(url: &str) -> bool {
+    discord_file(url) || test_file(url)
 }
 
 /// Whether `url` is on the server tests stand in for Discord.

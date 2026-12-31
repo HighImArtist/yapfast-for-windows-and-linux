@@ -133,6 +133,14 @@ pub struct Call {
     pub hide_own_screen: bool,
     pub hide_non_video: bool,
     last_stream_audio: Option<voice::StreamAudio>,
+    /// While a window picked in the share menu is shared: the sound that
+    /// turning the stream's audio on brings back, or none within when it
+    /// isn't known which is the window's. Everything that plays never stands
+    /// in for it, as that may be private.
+    window_sound: Option<Option<voice::StreamAudio>>,
+    /// A stream was on when the call was last looked at, so its end is
+    /// noticed.
+    was_sharing: bool,
     /// How far the stage is scrolled, and the tile the pointer is on, by its
     /// place.
     pub scrolled: f32,
@@ -1035,7 +1043,11 @@ pub fn call_sync(app: &mut App) -> Task<Message> {
     }
     // Change Stream and the audio switch can both mute a stream. Either
     // way, turning sound back on must keep the same application's audio.
-    if voice.sharing.is_none() {
+    let sharing = voice.sharing.is_some();
+    if std::mem::replace(&mut app.call.was_sharing, sharing) && !sharing {
+        app.call.window_sound = None;
+    }
+    if !sharing {
         app.call.last_stream_audio = None;
     } else if voice.stream_audio != voice::StreamAudio::Off
         && app.call.last_stream_audio.as_ref() != Some(&voice.stream_audio)

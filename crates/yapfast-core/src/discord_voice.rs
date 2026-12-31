@@ -116,6 +116,7 @@ impl Share {
         }
         drop(self.worker);
         state.sharing = None;
+        state.window_audio(None);
     }
 }
 
@@ -945,6 +946,18 @@ async fn attempt(
                             Chosen::write(remembered, state);
                             if let Some(going) = share.as_mut()
                                 && let Err(error) = going.worker.tell(&stream_worker::Control::Audio(audio))
+                            {
+                                state.error = Some(format!("Could not change stream audio: {error:#}"));
+                            }
+                        }
+                        Some(Command::WindowAudio(audio)) => {
+                            let before = state.stream_audio.clone();
+                            state.window_audio(audio);
+                            if state.stream_audio != before
+                                && let Some(going) = share.as_mut()
+                                && let Err(error) = going
+                                    .worker
+                                    .tell(&stream_worker::Control::Audio(state.stream_audio.clone()))
                             {
                                 state.error = Some(format!("Could not change stream audio: {error:#}"));
                             }

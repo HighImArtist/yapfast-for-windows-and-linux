@@ -1318,6 +1318,7 @@ fn a_decoration_hides_its_row_or_its_pictures_and_files() {
         dimensions: image.then_some((40, 30)),
         preview: None,
         preview_failed: false,
+        file: None,
         placement: Placement::Message,
         gif: None,
         spoiler: image,

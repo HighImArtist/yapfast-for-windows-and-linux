@@ -102,8 +102,9 @@ const MEMBERS_WAIT: Duration = Duration::from_secs(8);
 /// How often changed channels' newest messages go to disk; see
 /// [`yapfast_discord::cache`].
 const SAVE_EVERY: Duration = Duration::from_secs(20);
-/// The download limit for saving an attachment to disk.
-const MAX_SAVE_BYTES: u64 = 100 * 1024 * 1024;
+/// The largest attachment that saves, past Discord's 500 MB limit for Nitro.
+/// It goes to disk as it arrives.
+const MAX_SAVE_BYTES: u64 = 1024 * 1024 * 1024;
 /// The largest video that plays, past Discord's 500 MB limit for Nitro.
 const MAX_VIDEO_BYTES: u64 = 1024 * 1024 * 1024;
 /// The largest voice message that plays: Discord's are Opus at a few
@@ -171,11 +172,6 @@ pub enum Done {
         item: String,
         index: usize,
         picture: Result<Arc<Picture>, &'static str>,
-    },
-    Saved {
-        room: String,
-        name: String,
-        result: Result<(), &'static str>,
     },
     Copied {
         room: String,
@@ -544,9 +540,13 @@ impl Chat {
         let directory = yapfast_discord::cache::videos()
             .unwrap_or_else(|| std::env::temp_dir().join("yapfast-videos"));
         let discord = self.discord.clone();
+        let fresh = Arc::new(tokio::sync::OnceCell::new());
         let fetch = move |from, to| {
-            let (discord, url) = (discord.clone(), url.clone());
-            async move { discord.download_part(&url, from, to, MAX_VIDEO_BYTES).await }
+            let (discord, url, fresh) = (discord.clone(), url.clone(), fresh.clone());
+            async move {
+                let url = fresh.get_or_init(|| discord.fresh_url(&url)).await;
+                discord.download_part(url, from, to, MAX_VIDEO_BYTES).await
+            }
         };
         match crate::playback::Playback::start(
             video.clone(),

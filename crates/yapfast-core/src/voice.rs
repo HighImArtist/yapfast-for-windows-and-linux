@@ -132,6 +132,25 @@ pub struct PlaybackApp {
     pub program: Option<String>,
 }
 
+impl PlaybackApp {
+    /// Everything `program` plays, whatever it calls itself, for a window
+    /// whose program is known and which may not play yet.
+    pub fn of_program(program: String) -> Self {
+        Self {
+            name: String::new(),
+            program: Some(program),
+        }
+    }
+
+    /// Whether what `playing` plays is this application's.
+    pub fn plays(&self, playing: &Self) -> bool {
+        if self.name.is_empty() {
+            return self.program.is_some() && self.program == playing.program;
+        }
+        self == playing
+    }
+}
+
 /// Audio shared with Go Live. A window's id means nothing after a restart,
 /// so its application is remembered by its program ([`State::stream_app`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
@@ -351,6 +370,11 @@ pub struct State {
     /// of its windows once the share menu finds one, and everything until
     /// then.
     pub stream_app: Option<String>,
+    /// What was chosen for the stream's sound, and [`Self::stream_app`] with
+    /// it, while a shared window's own sound stands in for it
+    /// ([`Command::WindowAudio`]): it comes back once that stream ends, and
+    /// it alone is remembered.
+    pub chosen_audio: Option<(StreamAudio, Option<String>)>,
     /// This account's camera, turned on or starting.
     pub camera_phase: CameraPhase,
     /// The call carries camera video, so the camera can be turned on.
@@ -426,6 +450,7 @@ impl Default for State {
             quality: StreamQuality::default(),
             stream_audio: StreamAudio::default(),
             stream_app: None,
+            chosen_audio: None,
             camera_phase: CameraPhase::Off,
             can_film: false,
             link: None,
@@ -451,6 +476,7 @@ impl State {
     /// Shares `audio` with the stream from now on: a window's application
     /// is remembered by its program, where the system names it.
     pub(crate) fn share_audio(&mut self, audio: StreamAudio) {
+        self.chosen_audio = None;
         self.stream_audio = audio;
         self.stream_app = match self.stream_audio {
             StreamAudio::Window(window) => {
@@ -460,7 +486,32 @@ impl State {
         };
     }
 
+    /// Shares a window's own sound with the stream for as long as it lasts,
+    /// or, with none, what was chosen again.
+    pub(crate) fn window_audio(&mut self, audio: Option<StreamAudio>) {
+        match audio {
+            Some(audio) => {
+                let chosen = std::mem::replace(&mut self.stream_audio, audio);
+                let app = self.stream_app.take();
+                self.chosen_audio.get_or_insert((chosen, app));
+            }
+            None => {
+                if let Some(chosen) = self.chosen_audio.take() {
+                    (self.stream_audio, self.stream_app) = chosen;
+                }
+            }
+        }
+    }
+
+    /// The sound chosen for streams, whatever this one's window plays.
+    pub fn own_stream_audio(&self) -> &StreamAudio {
+        self.chosen_audio
+            .as_ref()
+            .map_or(&self.stream_audio, |(audio, _)| audio)
+    }
+
     pub(crate) fn disconnected(&mut self) {
+        self.window_audio(None);
         self.phase = Phase::Disconnected;
         self.room = None;
         self.participants.clear();
@@ -511,6 +562,9 @@ pub enum Command {
     /// Change outgoing audio without restarting the video. The choice is
     /// remembered for next time.
     StreamAudio(StreamAudio),
+    /// Share the sound of the window being shared, until the stream ends, or
+    /// with none what was chosen again. It isn't remembered.
+    WindowAudio(Option<StreamAudio>),
     /// Change one quality setting on an active stream.
     StreamResolution(Resolution),
     StreamFps(u32),
@@ -707,6 +761,7 @@ async fn worker(
                 state.share_audio(audio);
                 Chosen::write(remembered.as_deref(), &state);
             }
+            Command::WindowAudio(audio) => state.window_audio(audio),
             Command::Camera(id) => {
                 state.camera = Some(id);
                 Chosen::write(remembered.as_deref(), &state);
@@ -803,7 +858,11 @@ enum ChosenAudio {
 
 impl ChosenAudio {
     fn of(state: &State) -> Self {
-        match (&state.stream_audio, &state.stream_app) {
+        let (audio, app) = match &state.chosen_audio {
+            Some((audio, app)) => (audio, app),
+            None => (&state.stream_audio, &state.stream_app),
+        };
+        match (audio, app) {
             (StreamAudio::Playback(app), _) => Self::Playback(app.clone()),
             (StreamAudio::Off, _) => Self::Off,
             (_, Some(program)) => Self::Application(program.clone()),
@@ -1057,6 +1116,45 @@ mod tests {
         let voice = start();
         assert_eq!(voice.states.borrow().stream_audio, StreamAudio::All);
         stop(voice);
+    }
+
+    #[test]
+    fn a_shared_windows_sound_stands_in_until_its_stream_ends() {
+        let kept = |state: &State| ChosenAudio::of(state).restored();
+        let mut state = State::default();
+        state.share_audio(StreamAudio::Off);
+        state.share_audio(StreamAudio::All);
+        state.window_audio(Some(StreamAudio::Window(3)));
+        state.window_audio(Some(StreamAudio::Window(4)));
+        assert_eq!(state.stream_audio, StreamAudio::Window(4));
+        assert_eq!(*state.own_stream_audio(), StreamAudio::All);
+        // Anything else written meanwhile keeps what was chosen.
+        assert_eq!(kept(&state), (StreamAudio::All, None));
+        state.window_audio(None);
+        assert_eq!(state.stream_audio, StreamAudio::All);
+        // Chosen by hand it is what's kept, and leaving a call ends the rest.
+        state.window_audio(Some(StreamAudio::Window(4)));
+        state.share_audio(StreamAudio::Off);
+        state.window_audio(None);
+        assert_eq!(state.stream_audio, StreamAudio::Off);
+        state.window_audio(Some(StreamAudio::Window(4)));
+        state.disconnected();
+        assert_eq!(state.stream_audio, StreamAudio::Off);
+    }
+
+    #[test]
+    fn a_programs_sound_is_all_that_it_plays() {
+        let app = |name: &str, program: Option<&str>| PlaybackApp {
+            name: name.into(),
+            program: program.map(Into::into),
+        };
+        let game = PlaybackApp::of_program("game".into());
+        assert!(game.plays(&app("Game music", Some("game"))));
+        assert!(!game.plays(&app("game", Some("player"))));
+        assert!(!game.plays(&app("game", None)));
+        let song = app("Song", Some("player"));
+        assert!(song.plays(&song) && !song.plays(&app("Other", Some("player"))));
+        assert!(!app("", None).plays(&app("x", None)));
     }
 
     #[test]

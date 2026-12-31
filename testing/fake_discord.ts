@@ -9044,6 +9044,16 @@ async function api(req: Request, path: string, origin: string): Promise<Response
     return json({ location: redirect ? `${redirect}?code=fake-auth-code${state ? `&state=${state}` : ""}` : "https://discord.com/oauth2/authorized" });
   }
 
+  if (method === "POST" && path === "/attachments/refresh-urls") {
+    const body: any = await req.json();
+    const ends = Math.floor(Date.now() / 1000 + 86400).toString(16);
+    const refreshed_urls = (body.attachment_urls ?? []).map((original: string) => ({
+      original,
+      refreshed: `${original.split("?")[0]}?ex=${ends}&is=1&hm=renewed&`,
+    }));
+    return json({ refreshed_urls });
+  }
+
   if (method === "POST" && (m = path.match(/^\/channels\/(\d+)\/attachments$/))) {
     const body: any = await req.json();
     const attachments = (body.files ?? []).map((file: any) => {
@@ -9074,6 +9084,10 @@ function unknown(req: Request, path: string): Response {
 function serveFile(path: string, url: URL, range: string | null): Response {
   const file = files.get(decodeURIComponent(path));
   if (!file) return notFound();
+  // A signed address ends, as Discord's do; one without a signature doesn't
+  // here. `hm=revoked` is one Discord no longer takes before its end.
+  const ends = url.searchParams.get("ex");
+  if (ends && (parseInt(ends, 16) * 1000 < Date.now() || url.searchParams.get("hm") === "revoked")) return notFound();
   let data = file.data;
   const width = Number(url.searchParams.get("width"));
   const height = Number(url.searchParams.get("height"));

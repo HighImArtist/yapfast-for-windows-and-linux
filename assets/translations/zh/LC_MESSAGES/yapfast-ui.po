@@ -725,6 +725,10 @@ msgstr "所有操作"
 msgid "All events in this series"
 msgstr ""
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "All files"
+msgstr ""
+
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
 msgstr "所有好友"
@@ -1317,7 +1321,7 @@ msgstr "总是"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "角色图标在提升至1级时解锁动画。"
 
-#: crates/yapfast-iced/src/banners.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/updates.rs
 msgid "An update is ready."
 msgstr ""
 
@@ -1416,6 +1420,10 @@ msgstr "AppImage 适用于 Linux。"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Application icon"
 msgstr "应用图标"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Application window"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Applied theme"
@@ -2169,6 +2177,10 @@ msgstr "选择一项"
 msgid "Choose Role Icon"
 msgstr "选择角色图标"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Choose the app whose sound goes with it."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "选择要共享的内容"
@@ -2232,6 +2244,10 @@ msgstr "点击添加备注"
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Click to copy"
 msgstr "点击复制"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Click to restart and update."
+msgstr ""
 
 #: crates/yapfast-iced/src/updates.rs
 msgid "Click to see what's new."
@@ -3676,6 +3692,10 @@ msgstr "输入你的密码。"
 #: crates/yapfast-iced/src/discover.rs
 msgid "Entertainment"
 msgstr "娱乐"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Entire screen"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Entrance sound"
@@ -6447,6 +6467,10 @@ msgstr "不是有效颜色"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "未显示出全部成员，请使用“搜索”来查找特定成员"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Not chosen"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "不在阶段频道中。服务器的本地声音优先于所有服务器的公共声音。选择此选项需要 Nitro。"
@@ -7804,8 +7828,8 @@ msgstr "分辨率"
 msgid "RESOLVING INVITE"
 msgstr "处理邀请中"
 
-#: crates/yapfast-iced/src/banners.rs
-msgid "Restart"
+#: src/tray.rs crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/banners.rs
+msgid "Restart to update"
 msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
@@ -7995,10 +8019,6 @@ msgstr "科学与技术"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "SCREEN"
 msgstr "屏幕"
-
-#: crates/yapfast-iced/src/call/popups/share.rs
-msgid "Screen or window"
-msgstr "屏幕或窗口"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Screen sharing uses the graphics card's video encoder."
@@ -9659,6 +9679,10 @@ msgstr "主题的艺术风格、颜色和布局保持不变"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The theme's sounds for messages, mentions and calls, in place of Yapfast's."
 msgstr "消息、@提及和通话的音效，替代 Yapfast 的音效"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "The update is ready. Restart to update after the call."
+msgstr ""
 
 #: src/update/install.rs
 msgid "The update stopped partway."
@@ -11335,6 +11359,10 @@ msgstr "Yapfast {} 可用"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Yapfast {} is available."
 msgstr "Yapfast {} 已可用。"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Yapfast {} is ready"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Yapfast's voice processing hears one channel, so stereo goes out raw. Others hear stereo in Discord's desktop app and Yapfast. The browser and phones may play it as mono."

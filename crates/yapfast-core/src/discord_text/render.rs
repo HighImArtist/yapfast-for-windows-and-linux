@@ -149,6 +149,7 @@ pub(super) fn found(
                 dimensions: attachment.dimensions,
                 preview: None,
                 preview_failed: false,
+                file: Some(attachment.file_url().clone()),
                 placement: Placement::Message,
                 from_embed: attachment.from_embed,
                 spoiler: attachment.spoiler,

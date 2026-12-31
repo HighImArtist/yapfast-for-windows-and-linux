@@ -795,6 +795,7 @@ mod tests {
             dimensions: Some((48, 48)),
             preview: None,
             preview_failed: false,
+            file: None,
             placement: Placement::Message,
             spoiler: false,
             video: false,

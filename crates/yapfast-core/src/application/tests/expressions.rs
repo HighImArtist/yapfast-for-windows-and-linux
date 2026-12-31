@@ -553,6 +553,7 @@ fn a_stickers_card_says_where_it_is_from_as_discords_does() {
                     dimensions: None,
                     preview: None,
                     preview_failed: false,
+                    file: None,
                     placement: Placement::Sticker,
                     from_embed: false,
                     spoiler: false,

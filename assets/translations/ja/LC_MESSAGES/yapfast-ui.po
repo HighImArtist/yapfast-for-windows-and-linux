@@ -725,6 +725,10 @@ msgstr "全ての操作"
 msgid "All events in this series"
 msgstr ""
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "All files"
+msgstr ""
+
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
 msgstr "すべてのフレンド"
@@ -1317,7 +1321,7 @@ msgstr "常に表示"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "アニメーションアイコンはブーストレベル1で解錠されます。"
 
-#: crates/yapfast-iced/src/banners.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/updates.rs
 msgid "An update is ready."
 msgstr ""
 
@@ -1416,6 +1420,10 @@ msgstr "AppImage は Linux 用です。"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Application icon"
 msgstr "アプリケーションアイコン"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Application window"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Applied theme"
@@ -2169,6 +2177,10 @@ msgstr "1つだけ選択してください。"
 msgid "Choose Role Icon"
 msgstr "ロールアイコンの選択"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Choose the app whose sound goes with it."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "共有する内容を選択"
@@ -2232,6 +2244,10 @@ msgstr "クリックしてメモを追加"
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Click to copy"
 msgstr "コピーするにはクリック"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Click to restart and update."
+msgstr ""
 
 #: crates/yapfast-iced/src/updates.rs
 msgid "Click to see what's new."
@@ -3676,6 +3692,10 @@ msgstr "パスワードを入力してください"
 #: crates/yapfast-iced/src/discover.rs
 msgid "Entertainment"
 msgstr "エンターテインメント"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Entire screen"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Entrance sound"
@@ -6447,6 +6467,10 @@ msgstr "色指定できません"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "全メンバーが表示されていません。検索を使用して特定メンバーを探しましょう"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Not chosen"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "ステージチャンネル外です。サーバーごとの音がすべてのサーバーの音の前に来ます。選択するにはNitroが必要です。"
@@ -7804,8 +7828,8 @@ msgstr "解像度"
 msgid "RESOLVING INVITE"
 msgstr "招待を開いています"
 
-#: crates/yapfast-iced/src/banners.rs
-msgid "Restart"
+#: src/tray.rs crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/banners.rs
+msgid "Restart to update"
 msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
@@ -7995,10 +8019,6 @@ msgstr "サイエンス&テクノロジー"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "SCREEN"
 msgstr "画面"
-
-#: crates/yapfast-iced/src/call/popups/share.rs
-msgid "Screen or window"
-msgstr "スクリーンまたはウィンドウ"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Screen sharing uses the graphics card's video encoder."
@@ -9659,6 +9679,10 @@ msgstr "テーマのアート、色、レイアウトがそのまま残る"
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The theme's sounds for messages, mentions and calls, in place of Yapfast's."
 msgstr "メッセージ、メンション、通話用の音声。Yapfastのものに代わる"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "The update is ready. Restart to update after the call."
+msgstr ""
 
 #: src/update/install.rs
 msgid "The update stopped partway."
@@ -11335,6 +11359,10 @@ msgstr "Yapfast {} は利用可能"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Yapfast {} is available."
 msgstr "Yapfast {} が利用可能です。"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Yapfast {} is ready"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Yapfast's voice processing hears one channel, so stereo goes out raw. Others hear stereo in Discord's desktop app and Yapfast. The browser and phones may play it as mono."

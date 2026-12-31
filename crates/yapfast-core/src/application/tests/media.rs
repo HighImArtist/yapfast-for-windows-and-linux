@@ -12,6 +12,7 @@ fn videos_play_in_the_open_room_until_it_closes() {
         dimensions: None,
         preview: None,
         preview_failed: false,
+        file: None,
         placement: chat::Placement::Message,
         from_embed: false,
         gif: None,
@@ -216,6 +217,7 @@ fn the_viewer_steps_through_a_messages_images() {
         dimensions: None,
         preview: None,
         preview_failed: false,
+        file: None,
         placement: chat::Placement::Message,
         from_embed: false,
         gif: None,
@@ -301,6 +303,7 @@ fn a_picture_with_an_address_is_copied_to_the_clipboard() {
         dimensions: None,
         preview: None,
         preview_failed: false,
+        file: None,
         placement: chat::Placement::Message,
         from_embed: false,
         gif: None,
@@ -549,4 +552,41 @@ fn voice_recording_starts_tracks_progress_cancels_and_sends() {
     };
     assert!(cancels(&app.apply(Event::DiscordUnlinked)));
     assert!(app.state.voice_recording.is_none());
+}
+
+/// Someone can go elsewhere while the dialog is open: the file is saved from
+/// the address it had, and they read how it went.
+#[test]
+fn a_save_goes_on_when_its_message_is_no_longer_shown() {
+    let mut app = connected();
+    let file = chat::SavedFile {
+        url: Some("https://cdn.discordapp.com/attachments/1/2/cat.png?ex=1".into()),
+        picture: true,
+    };
+    let effects = app.dispatch(Action::SaveAttachment {
+        room: "discord:10:99".into(),
+        item: "d:5".into(),
+        index: 0,
+        file: file.clone(),
+        path: "cat.png".into(),
+    });
+    assert!(matches!(
+        effects.as_slice(),
+        [Effect::Backend(Command::SaveAttachment { room, file: sent, .. })]
+            if room == "discord:10:99" && *sent == file
+    ));
+    for (result, notice) in [
+        (Ok(()), "Saved cat.png."),
+        (
+            Err("Discord doesn't have this file any more."),
+            "Discord doesn't have this file any more.",
+        ),
+    ] {
+        app.apply(Event::Saved {
+            room: "discord:10:99".into(),
+            name: "cat.png".into(),
+            result,
+        });
+        assert_eq!(app.state.notice.as_deref(), Some(notice));
+    }
 }

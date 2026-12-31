@@ -1,8 +1,9 @@
 //! Updates: the desktop's `Updates` looks at the releases and installs one
 //! (`desktop.rs`); this asks for a look once at start, on Check now and
-//! every six hours, and shows what it found. A newer release is downloaded
+//! every hour, and shows what it found. A newer release is downloaded
 //! and checked in the background, outside calls; a line across the top then
-//! offers the restart, and quitting puts it in place too. With that turned
+//! offers the restart, as do a notification, the tray's menu and a button
+//! beside Settings, and quitting puts it in place too. With that turned
 //! off, it's told of once in a notification, and installs on Update and
 //! restart. It runs with Settings closed; About only shows it
 //! (`settings/updates.rs`).
@@ -15,7 +16,7 @@ use yapfast_core::application::Action;
 
 use crate::{
     app::{App, Message},
-    desktop::{self, ABOUT, UpdateChoices, UpdateStatus, UpdatesShown},
+    desktop::{self, ABOUT, UPDATE, UpdateChoices, UpdateStatus, UpdatesShown},
     layout::Layout,
     settings::Section,
 };
@@ -23,11 +24,11 @@ use yapfast_core::i18n::{self, tr};
 
 /// How long between looks while Yapfast runs. GitHub allows an address 60
 /// requests an hour without an account.
-pub const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+pub const EVERY: Duration = Duration::from_secs(60 * 60);
 
 #[derive(Clone, Debug)]
 pub enum Event {
-    /// Six hours went by.
+    /// An hour went by.
     Due,
     CheckNow,
     Install,
@@ -79,12 +80,16 @@ pub fn updates_heard(app: &mut App) -> Task<Message> {
         return Task::none();
     };
     if updates.ready() {
-        // Asked for: now. Downloaded by itself: the banner asks.
-        return if app.restart_wanted {
-            restart(app)
-        } else {
-            Task::none()
-        };
+        // The tray's menu offers it, also when nothing else happens.
+        app.dirty = true;
+        // Asked for: now, unless a call began since. Downloaded by itself:
+        // a notification and the banner ask.
+        if app.restart_wanted && !app.client.state().voice.active() {
+            return restart(app);
+        }
+        app.restart_wanted = false;
+        remind(app);
+        return Task::none();
     }
     let choices = update_choices(app);
     let shown = updates.shown(&choices);
@@ -117,6 +122,10 @@ pub fn hold_for_calls(app: &mut App) {
         return;
     };
     let busy = app.client.state().voice.active();
+    let ended = std::mem::replace(&mut app.update_call, busy) && !busy;
+    if ended && updates.ready() {
+        remind(app);
+    }
     if busy && !app.restart_wanted && !updates.ready() && updates.installing() {
         updates.cancel();
         app.update_held = true;
@@ -126,6 +135,86 @@ pub fn hold_for_calls(app: &mut App) {
             updates.install(&update_choices(app));
         }
     }
+}
+
+/// Whether a downloaded update waits for a restart.
+pub fn waits() -> bool {
+    desktop::desktop()
+        .updates()
+        .is_some_and(|updates| updates.ready())
+}
+
+/// Tells of the downloaded update in a notification, whose click restarts
+/// into it: once a day for each release, never in a call or in Do Not
+/// Disturb, and not with notifications off. The line in the window and the
+/// tray's menu say it as well.
+fn remind(app: &mut App) {
+    let Some(updates) = desktop::desktop()
+        .updates()
+        .filter(|updates| updates.ready())
+    else {
+        return;
+    };
+    let state = app.client.state();
+    let prefs = &app.layout.prefs;
+    if state.voice.active()
+        || state.do_not_disturb()
+        || !prefs.notifications.unwrap_or(true)
+        || app.shell.notifier.is_none()
+    {
+        return;
+    }
+    let tag = updates.ready_tag().unwrap_or_default();
+    let Some(told) = reminder(prefs.reminded_update.as_deref(), &tag, today()) else {
+        return;
+    };
+    crate::layout::store(app.client.root(), "reminded_update", &told);
+    app.layout.prefs.reminded_update = Some(told);
+    let version = tag.trim_start_matches('v');
+    if let Some(notifier) = &app.shell.notifier {
+        notifier.show(
+            yapfast_core::chat::Alert {
+                room: UPDATE.into(),
+                title: if version.is_empty() {
+                    tr("An update is ready.").into()
+                } else {
+                    i18n::fill(tr("Yapfast {} is ready"), &[&version])
+                },
+                body: tr("Click to restart and update.").into(),
+                picture: None,
+                call: false,
+                mention: false,
+                quiet: false,
+                volume: None,
+                plugin: None,
+            },
+            true,
+        );
+    }
+}
+
+/// Days since 1970.
+fn today() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs() / (24 * 60 * 60))
+}
+
+/// What to keep once the update `tag` is told of on `day`, or none when
+/// `told`, kept the last time, says it was that day already.
+fn reminder(told: Option<&str>, tag: &str, day: u64) -> Option<String> {
+    let now = format!("{tag} {day}");
+    (told != Some(now.as_str())).then_some(now)
+}
+
+/// The notification of the downloaded update was clicked: Yapfast restarts
+/// into it. In a call it only shows the window, and tells again after it.
+pub fn notified_of_ready(app: &mut App) -> Task<Message> {
+    if waits() && !app.client.state().voice.active() {
+        return restart(app);
+    }
+    app.layout.prefs.reminded_update = None;
+    app.open_window()
 }
 
 /// Where unsent messages wait while Yapfast restarts into a new version.
@@ -231,11 +320,18 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
     let choices = update_choices(app);
     match event {
         Event::Due => {
+            remind(app);
             if app.layout.prefs.checks_updates() {
                 look_for_updates(app, true);
             }
         }
         Event::CheckNow => look_for_updates(app, false),
+        // Never out of a call: the update waits for its end.
+        Event::Install | Event::Restart if app.client.state().voice.active() && updates.ready() => {
+            app.client.dispatch(Action::Notice(
+                tr("The update is ready. Restart to update after the call.").into(),
+            ));
+        }
         Event::Install | Event::Restart => {
             app.restart_wanted = true;
             if updates.ready() {
@@ -292,5 +388,19 @@ mod tests {
         assert!(!installs_now(&shown, true), "not in a call");
         shown.install_error = "the connection ended".into();
         assert!(!installs_now(&shown, false), "not over and over");
+    }
+
+    #[test]
+    fn a_waiting_update_is_told_of_once_a_day() {
+        let told = reminder(None, "v0.5.1-7", 20_000).expect("the first time");
+        assert_eq!(reminder(Some(&told), "v0.5.1-7", 20_000), None);
+        assert!(
+            reminder(Some(&told), "v0.5.1-7", 20_001).is_some(),
+            "the next day"
+        );
+        assert!(
+            reminder(Some(&told), "v0.5.1-8", 20_000).is_some(),
+            "a newer one"
+        );
     }
 }

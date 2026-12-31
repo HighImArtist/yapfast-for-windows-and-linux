@@ -729,6 +729,10 @@ msgstr "Все действия"
 msgid "All events in this series"
 msgstr ""
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "All files"
+msgstr ""
+
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
 msgstr "Все друзья"
@@ -1321,7 +1325,7 @@ msgstr "Всегда"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "Иконка роли разблокируется на уровне поддержки 1."
 
-#: crates/yapfast-iced/src/banners.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/updates.rs
 msgid "An update is ready."
 msgstr ""
 
@@ -1420,6 +1424,10 @@ msgstr "AppImages предназначены для Linux."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Application icon"
 msgstr "Иконка приложения"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Application window"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Applied theme"
@@ -2173,6 +2181,10 @@ msgstr "Выберите один."
 msgid "Choose Role Icon"
 msgstr "Выбрать иконку роли"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Choose the app whose sound goes with it."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "Выбрать, что делиться"
@@ -2236,6 +2248,10 @@ msgstr "Нажмите, чтобы добавить заметку"
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Click to copy"
 msgstr "Нажмите, чтобы скопировать"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Click to restart and update."
+msgstr ""
 
 #: crates/yapfast-iced/src/updates.rs
 msgid "Click to see what's new."
@@ -3680,6 +3696,10 @@ msgstr "Введите пароль."
 #: crates/yapfast-iced/src/discover.rs
 msgid "Entertainment"
 msgstr "Развлечения"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Entire screen"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Entrance sound"
@@ -6455,6 +6475,10 @@ msgstr "Не цвет"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "Отображаются не все участники. Используйте «Поиск», чтобы найти определённых участников"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Not chosen"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "Не в стендап-каналах. Звук сервера по умолчанию передаётся до звука всех серверов. Выбор требует Nitro."
@@ -7814,8 +7838,8 @@ msgstr "Разрешение"
 msgid "RESOLVING INVITE"
 msgstr "Приглашение обрабатывается"
 
-#: crates/yapfast-iced/src/banners.rs
-msgid "Restart"
+#: src/tray.rs crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/banners.rs
+msgid "Restart to update"
 msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
@@ -8005,10 +8029,6 @@ msgstr "Наука и техника"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "SCREEN"
 msgstr "Экран"
-
-#: crates/yapfast-iced/src/call/popups/share.rs
-msgid "Screen or window"
-msgstr "Экран или окно"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Screen sharing uses the graphics card's video encoder."
@@ -9669,6 +9689,10 @@ msgstr "Арт, цвета и разметка темы остаются."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The theme's sounds for messages, mentions and calls, in place of Yapfast's."
 msgstr "Звуки сообщений, упоминаний и звонков темы заменяют звуки Yapfast."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "The update is ready. Restart to update after the call."
+msgstr ""
 
 #: src/update/install.rs
 msgid "The update stopped partway."
@@ -11345,6 +11369,10 @@ msgstr "Yapfast {} доступен"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Yapfast {} is available."
 msgstr "Yapfast {} доступен."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Yapfast {} is ready"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Yapfast's voice processing hears one channel, so stereo goes out raw. Others hear stereo in Discord's desktop app and Yapfast. The browser and phones may play it as mono."

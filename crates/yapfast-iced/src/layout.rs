@@ -484,6 +484,8 @@ pub struct Prefs {
     pub update_nightlies: bool,
     pub skipped_update: Option<String>,
     pub announced_update: Option<String>,
+    /// The downloaded update last told of and the day it was, as `TAG DAY`.
+    pub reminded_update: Option<String>,
 }
 
 impl Prefs {

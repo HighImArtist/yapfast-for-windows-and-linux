@@ -16,7 +16,9 @@ impl Drop for Tone {
     }
 }
 
-fn start_tone(directory: &std::path::Path, hz: u32) -> (Tone, u64) {
+/// Plays a tone from a program with a window; with `child`, from a process
+/// it starts, as a browser's sound comes from one of its own.
+fn start_tone(directory: &std::path::Path, hz: u32, child: bool) -> (Tone, u64) {
     let wave = directory.join(format!("{hz}.wav"));
     let bytes = RATE * 4;
     let mut wav = Vec::new();
@@ -49,12 +51,30 @@ $form = New-Object System.Windows.Forms.Form
 $handle = $form.Handle.ToInt64()
 $player = New-Object System.Media.SoundPlayer $args[0]
 $player.Load()
-$player.PlayLooping()
+if ($args[1] -eq 'child') {
+    $started = "$($args[0]).playing"
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\child.ps1`"", "`"$($args[0])`"", $PID, "`"$started`""
+    while (-not (Test-Path -LiteralPath $started)) { Start-Sleep -Milliseconds 50 }
+} else {
+    $player.PlayLooping()
+}
 [Console]::WriteLine($handle)
 [Console]::Out.Flush()
 [Console]::ReadLine() | Out-Null
 $player.Stop()
 $form.Dispose()
+"#,
+    )
+    .unwrap();
+    std::fs::write(
+        directory.join("child.ps1"),
+        r#"
+$player = New-Object System.Media.SoundPlayer $args[0]
+$player.Load()
+$player.PlayLooping()
+'playing' | Out-File -LiteralPath $args[2]
+while (Get-Process -Id $args[1] -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 100 }
+$player.Stop()
 "#,
     )
     .unwrap();
@@ -69,6 +89,7 @@ $form.Dispose()
         ])
         .arg(script)
         .arg(wave)
+        .arg(if child { "child" } else { "self" })
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         // No visible console or form; only its window handle is queried.
@@ -157,8 +178,8 @@ fn captures_and_encodes_selected_application_audio_on_windows() {
         return;
     }
     let directory = tempfile::tempdir().unwrap();
-    let (_first, first) = start_tone(directory.path(), 733);
-    let (_second, second) = start_tone(directory.path(), 1511);
+    let (_first, first) = start_tone(directory.path(), 733, false);
+    let (_second, second) = start_tone(directory.path(), 1511, true);
     // All-app capture excludes Yapfast's entire process tree. Put the
     // capturer in a differently named sibling of the tone processes so its
     // own-process exclusion doesn't intentionally exclude both test tones.
@@ -184,6 +205,49 @@ fn captures_and_encodes_selected_application_audio_on_windows() {
         output.status.success(),
         "the independent audio capturer passed"
     );
+}
+
+/// A Store app's window is framed by another process, and its sound is the
+/// app's: the Calculator stands for them.
+#[test]
+#[ignore = "opens the Calculator; needs a Windows desktop"]
+fn a_framed_apps_window_is_the_apps() {
+    use windows::{
+        Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW, WM_CLOSE},
+        core::w,
+    };
+    let mut calculator = Command::new("calc.exe").spawn().unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(40);
+    let window = loop {
+        // SAFETY: constant strings; the handle is only passed on.
+        if let Ok(window) = unsafe { FindWindowW(w!("ApplicationFrameWindow"), w!("Calculator")) } {
+            break window;
+        }
+        assert!(std::time::Instant::now() < deadline, "the Calculator opens");
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    // At its first start its own window comes into the frame a while later.
+    let program = loop {
+        let program = crate::audio_io::window_programs(&[window.0 as u64]);
+        let framed = (program[0].as_deref()).is_none_or(|name| name.contains("applicationframe"));
+        if !framed || std::time::Instant::now() >= deadline {
+            break program;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    // SAFETY: it asks the Calculator to close.
+    let _ = unsafe {
+        PostMessageW(
+            Some(window),
+            WM_CLOSE,
+            Default::default(),
+            Default::default(),
+        )
+    };
+    let _ = calculator.wait();
+    let program = program[0].as_deref().expect("a program");
+    eprintln!("the Calculator's window is {program}'s");
+    assert!(program.contains("calculator"), "{program}");
 }
 
 fn verify_selection(first: u64, second: u64) {

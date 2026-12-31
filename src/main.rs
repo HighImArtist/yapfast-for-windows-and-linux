@@ -404,7 +404,7 @@ fn finish_update(prepared: update::install::Prepared, arguments: &[String]) -> R
     match prepared {
         Prepared::Replaced(program) => relaunch_program(&program, arguments, None, None),
         Prepared::Folder { program, tag } => match swap(&program, &tag) {
-            Some(folder) => start_and_watch(&folder, &program, arguments),
+            Some(folder) => start_and_watch(&folder, &program, arguments, None),
             None => relaunch_program(&program, arguments, None, None),
         },
         Prepared::Installer {
@@ -446,8 +446,9 @@ fn start_and_watch(
     folder: &std::path::Path,
     program: &std::path::Path,
     arguments: &[String],
+    link: Option<&str>,
 ) -> Result<()> {
-    let started = restart_command(program, arguments, None, None).spawn();
+    let started = restart_command(program, arguments, None, link).spawn();
     if let Ok(mut child) = started
         && update::folder::watch(folder, &mut child)
     {
@@ -455,7 +456,18 @@ fn start_and_watch(
     }
     tracing::error!("the new version didn't start; going back to the old one");
     update::folder::refuse(folder).context("could not put the old version back")?;
-    relaunch_program(program, arguments, None, None)
+    relaunch_program(program, arguments, None, link)
+}
+
+/// The update this program downloaded and didn't put in place, because it
+/// ended without quitting: at a shutdown or a sign-out, or killed. Only one
+/// newer than this program, which a release put here by hand may be instead.
+#[cfg(feature = "desktop")]
+fn left_waiting(folder: &std::path::Path) -> Option<String> {
+    let (_, tag) = update::folder::waiting(folder)?;
+    let newer =
+        update::Version::parse(&tag)? > update::Version::parse(build_info::current().version())?;
+    newer.then_some(tag)
 }
 
 /// The window system allows one renderer per process, so a failed GPU start,
@@ -557,6 +569,20 @@ fn launch(
     // Asked first: putting files back can move the running program's away.
     let program = std::env::current_exe();
     // Only the Yapfast that holds the folder minds its updates.
+    if instance.first()
+        && let Some(folder) = update::folder::release_folder()
+        && let Some(tag) = left_waiting(&folder)
+        && let Ok(program) = &program
+        && swap(program, &tag).is_some()
+    {
+        tracing::info!("the update downloaded before went in place; starting it");
+        drop(instance);
+        let mut arguments = start.restart_arguments();
+        if start.background {
+            arguments.push("--background".to_owned());
+        }
+        return start_and_watch(&folder, program, &arguments, start.open_link.as_deref());
+    }
     if instance.first()
         && let Some(folder) = update::folder::release_folder()
         && update::folder::begin(&folder)

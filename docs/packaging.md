@@ -218,7 +218,7 @@ files on top of the commit, so a development build can't say it has them.
 
 ## Newer releases
 
-Yapfast looks for a new version when it starts and every six hours, with one
+Yapfast looks for a new version when it starts and every hour, with one
 request for this project's list of releases
 (`api.github.com/repos/HighImArtist/yapfast-for-windows-and-linux/releases`)
 that carries only `Yapfast/VERSION` as its user agent and no account or
@@ -259,6 +259,9 @@ replaces them all with a newer release's (`src/update/folder.rs`). With
 release outside calls, checks the signature of its sums and the archive's sum,
 unpacks it beside the program and runs the new program's `--smoke-test`. A
 line across the top then offers the restart; quitting puts it in place too.
+When Yapfast ends without quitting, as at a sign-out or a shutdown, the next
+start puts it in place before its window opens: a note beside the unpacked
+files, written after their check, says that they are whole.
 
 The swap renames every listed file aside and the new one in, the program last,
 and notes it first, so that one cut off halfway is undone at the next start.

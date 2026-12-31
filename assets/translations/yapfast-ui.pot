@@ -728,6 +728,10 @@ msgstr ""
 msgid "All events in this series"
 msgstr ""
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "All files"
+msgstr ""
+
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
 msgstr ""
@@ -1320,7 +1324,7 @@ msgstr ""
 msgid "An animated icon unlocks at boost level 1."
 msgstr ""
 
-#: crates/yapfast-iced/src/banners.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/updates.rs
 msgid "An update is ready."
 msgstr ""
 
@@ -1418,6 +1422,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Application icon"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Application window"
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -2172,6 +2180,10 @@ msgstr ""
 msgid "Choose Role Icon"
 msgstr ""
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Choose the app whose sound goes with it."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr ""
@@ -2234,6 +2246,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Click to copy"
+msgstr ""
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Click to restart and update."
 msgstr ""
 
 #: crates/yapfast-iced/src/updates.rs
@@ -3678,6 +3694,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/discover.rs
 msgid "Entertainment"
+msgstr ""
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Entire screen"
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -6452,6 +6472,10 @@ msgstr ""
 msgid "Not all members are shown, use Search to find specific members"
 msgstr ""
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Not chosen"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr ""
@@ -7810,8 +7834,8 @@ msgstr ""
 msgid "RESOLVING INVITE"
 msgstr ""
 
-#: crates/yapfast-iced/src/banners.rs
-msgid "Restart"
+#: src/tray.rs crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/banners.rs
+msgid "Restart to update"
 msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
@@ -8000,10 +8024,6 @@ msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "SCREEN"
-msgstr ""
-
-#: crates/yapfast-iced/src/call/popups/share.rs
-msgid "Screen or window"
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
@@ -9664,6 +9684,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The theme's sounds for messages, mentions and calls, in place of Yapfast's."
+msgstr ""
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "The update is ready. Restart to update after the call."
 msgstr ""
 
 #: src/update/install.rs
@@ -11340,6 +11364,10 @@ msgstr ""
 
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Yapfast {} is available."
+msgstr ""
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Yapfast {} is ready"
 msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs

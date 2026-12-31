@@ -36,6 +36,8 @@ pub enum Choice {
     Open,
     Disconnect,
     CheckForUpdates,
+    /// Restart into the update that waits.
+    Update,
     Restart,
     Quit,
     /// A tray came or went, which decides what closing the window does.
@@ -50,6 +52,9 @@ pub struct Shown {
     /// In a call: the menu offers Disconnect.
     pub call: bool,
     pub voice: TrayVoice,
+    /// A downloaded update waits: the menu offers the restart into it in
+    /// place of looking for one, greyed out in a call.
+    pub update: bool,
 }
 
 #[cfg(any(target_os = "linux", windows))]
@@ -333,7 +338,17 @@ mod linux {
                 menu.push(item(tr("Disconnect"), Choice::Disconnect));
             }
             menu.push(MenuItem::Separator);
-            menu.push(item(tr("Check for updates"), Choice::CheckForUpdates));
+            menu.push(if self.shown.update {
+                StandardItem {
+                    label: tr("Restart to update").into(),
+                    enabled: !self.shown.call,
+                    activate: Box::new(|item: &mut Self| choose(&item.chosen, Choice::Update)),
+                    ..Default::default()
+                }
+                .into()
+            } else {
+                item(tr("Check for updates"), Choice::CheckForUpdates)
+            });
             menu.push(item(tr("Restart Yapfast"), Choice::Restart));
             menu.push(MenuItem::Separator);
             menu.push(item(tr("Quit"), Choice::Quit));
@@ -371,8 +386,8 @@ mod windows {
                 },
                 WindowsAndMessaging::{
                     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
-                    DestroyWindow, GetCursorPos, GetSystemMetrics, MENUINFO, MF_SEPARATOR,
-                    MF_STRING, MIM_STYLE, MNS_NOCHECK, PostMessageW, RegisterClassW,
+                    DestroyWindow, GetCursorPos, GetSystemMetrics, MENUINFO, MF_GRAYED,
+                    MF_SEPARATOR, MF_STRING, MIM_STYLE, MNS_NOCHECK, PostMessageW, RegisterClassW,
                     RegisterWindowMessageW, SM_CXSMICON, SetForegroundWindow, SetMenuDefaultItem,
                     SetMenuInfo, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
                     WM_APP, WM_CONTEXTMENU, WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP, WM_USER,
@@ -403,6 +418,7 @@ mod windows {
     const CHECK_FOR_UPDATES: usize = 3;
     const RESTART: usize = 4;
     const QUIT: usize = 5;
+    const UPDATE: usize = 6;
 
     thread_local! {
         /// What the hidden window's procedure needs: the tray runs on the UI
@@ -595,7 +611,10 @@ mod windows {
 
     /// The icon's menu, at the pointer.
     fn menu(window: HWND) {
-        let call = ICON.with_borrow(|icon| icon.as_ref().is_some_and(|icon| icon.shown.call));
+        let (call, update) = ICON.with_borrow(|icon| {
+            icon.as_ref()
+                .map_or((false, false), |icon| (icon.shown.call, icon.shown.update))
+        });
         // SAFETY: the menu is made, shown and destroyed here, for a window of
         // this thread.
         let picked = unsafe {
@@ -617,12 +636,21 @@ mod windows {
                 AppendMenuW(menu, MF_STRING, DISCONNECT, wide(tr("Disconnect")).as_ptr());
             }
             AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
-            AppendMenuW(
-                menu,
-                MF_STRING,
-                CHECK_FOR_UPDATES,
-                wide(tr("Check for updates")).as_ptr(),
-            );
+            if update {
+                let kind = if call {
+                    MF_STRING | MF_GRAYED
+                } else {
+                    MF_STRING
+                };
+                AppendMenuW(menu, kind, UPDATE, wide(tr("Restart to update")).as_ptr());
+            } else {
+                AppendMenuW(
+                    menu,
+                    MF_STRING,
+                    CHECK_FOR_UPDATES,
+                    wide(tr("Check for updates")).as_ptr(),
+                );
+            }
             AppendMenuW(
                 menu,
                 MF_STRING,
@@ -653,6 +681,7 @@ mod windows {
             OPEN => choose(Choice::Open),
             DISCONNECT => choose(Choice::Disconnect),
             CHECK_FOR_UPDATES => choose(Choice::CheckForUpdates),
+            UPDATE => choose(Choice::Update),
             RESTART => choose(Choice::Restart),
             QUIT => choose(Choice::Quit),
             _ => {}
@@ -692,7 +721,8 @@ mod tests {
                 Shown {
                     voice,
                     unread,
-                    call: voice != TrayVoice::Disconnected
+                    call: voice != TrayVoice::Disconnected,
+                    ..Default::default()
                 }
                 .icon_index(),
                 index
@@ -702,7 +732,8 @@ mod tests {
                     Shown {
                         voice,
                         unread: true,
-                        call: true
+                        call: true,
+                        ..Default::default()
                     }
                     .icon_index(),
                     index

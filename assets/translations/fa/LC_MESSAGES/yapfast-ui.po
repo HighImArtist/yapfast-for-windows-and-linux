@@ -727,6 +727,10 @@ msgstr "همه اقدامات"
 msgid "All events in this series"
 msgstr ""
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "All files"
+msgstr ""
+
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
 msgstr "همه دوست‌ها"
@@ -1319,7 +1323,7 @@ msgstr "همیشه"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "علامت نقش در سطح تقویت 1 فعال می‌شود."
 
-#: crates/yapfast-iced/src/banners.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/updates.rs
 msgid "An update is ready."
 msgstr ""
 
@@ -1418,6 +1422,10 @@ msgstr "فایل‌های AppImage برای لینوکس است."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Application icon"
 msgstr "آیکون برنامه"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Application window"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Applied theme"
@@ -2171,6 +2179,10 @@ msgstr "یک گزینه را انتخاب کنید."
 msgid "Choose Role Icon"
 msgstr "انتخاب آیکون نقش"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Choose the app whose sound goes with it."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "انتخاب چیزی که می‌خواهید به اشتراک بگذارید"
@@ -2234,6 +2246,10 @@ msgstr "کلیک کنید تا نوتیه اضافه شود"
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Click to copy"
 msgstr "کلیک کن تا کپی شود"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Click to restart and update."
+msgstr ""
 
 #: crates/yapfast-iced/src/updates.rs
 msgid "Click to see what's new."
@@ -3678,6 +3694,10 @@ msgstr "رمز عبور خود را وارد کنید."
 #: crates/yapfast-iced/src/discover.rs
 msgid "Entertainment"
 msgstr "هنر و تفریح"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Entire screen"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Entrance sound"
@@ -6451,6 +6471,10 @@ msgstr "رنگ معتبر نیست"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "همه اعضا نمایش داده نشده‌اند، از جستجو برای پیدا کردن اعضا خاص استفاده کنید"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Not chosen"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "در کانالهای مربوط به مرحله نیست. صدای خود سرور قبل از صدای مشترک تمام سرورها قرار میگیرد. انتخاب آن نیاز به Nitro دارد."
@@ -7809,8 +7833,8 @@ msgstr "رزولوشن"
 msgid "RESOLVING INVITE"
 msgstr "در حال حل دعوت"
 
-#: crates/yapfast-iced/src/banners.rs
-msgid "Restart"
+#: src/tray.rs crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/banners.rs
+msgid "Restart to update"
 msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
@@ -8000,10 +8024,6 @@ msgstr "علم و فناوری"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "SCREEN"
 msgstr "صفحه نمایش"
-
-#: crates/yapfast-iced/src/call/popups/share.rs
-msgid "Screen or window"
-msgstr "صفحه نمایش یا پنجره"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Screen sharing uses the graphics card's video encoder."
@@ -9664,6 +9684,10 @@ msgstr "طراحی، رنگ‌ها و ساختار تیم حفظ می‌شود."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The theme's sounds for messages, mentions and calls, in place of Yapfast's."
 msgstr "صداهای تیم برای پیام، ذکر و تماس، به جای صداهای Yapfast."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "The update is ready. Restart to update after the call."
+msgstr ""
 
 #: src/update/install.rs
 msgid "The update stopped partway."
@@ -11340,6 +11364,10 @@ msgstr "Yapfast {} در دسترس است"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Yapfast {} is available."
 msgstr "Yapfast {} در دسترس است."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Yapfast {} is ready"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Yapfast's voice processing hears one channel, so stereo goes out raw. Others hear stereo in Discord's desktop app and Yapfast. The browser and phones may play it as mono."

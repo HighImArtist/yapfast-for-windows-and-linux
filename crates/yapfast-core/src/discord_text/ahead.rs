@@ -148,6 +148,7 @@ mod tests {
                     video_url: None,
                     audio: false,
                     link_url: None,
+                    proxy_url: None,
                     animated: moving(order),
                     shown: Shown::Message,
                     from_embed: false,

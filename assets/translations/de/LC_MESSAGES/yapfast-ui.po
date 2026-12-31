@@ -727,6 +727,10 @@ msgstr "Alle Aktionen"
 msgid "All events in this series"
 msgstr ""
 
+#: crates/yapfast-iced/src/image_viewer.rs
+msgid "All files"
+msgstr ""
+
 #: crates/yapfast-iced/src/friends/mod.rs
 msgid "All Friends"
 msgstr "Alle Freunde"
@@ -1319,7 +1323,7 @@ msgstr "Immer"
 msgid "An animated icon unlocks at boost level 1."
 msgstr "Ein animiertes Symbol ist ab Boost-Stufe 1 verfügbar."
 
-#: crates/yapfast-iced/src/banners.rs
+#: crates/yapfast-iced/src/banners.rs crates/yapfast-iced/src/updates.rs
 msgid "An update is ready."
 msgstr ""
 
@@ -1418,6 +1422,10 @@ msgstr "AppImages gibt es nur für Linux."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Application icon"
 msgstr "App-Symbol"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Application window"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Applied theme"
@@ -2171,6 +2179,10 @@ msgstr "Wähle eine aus."
 msgid "Choose Role Icon"
 msgstr "Rollensymbol wählen"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Choose the app whose sound goes with it."
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "Wähle, was du teilen möchtest"
@@ -2234,6 +2246,10 @@ msgstr "Klicken, um eine Notiz hinzuzufügen"
 #: crates/yapfast-iced/src/settings/mod.rs
 msgid "Click to copy"
 msgstr "Zum Kopieren klicken"
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Click to restart and update."
+msgstr ""
 
 #: crates/yapfast-iced/src/updates.rs
 msgid "Click to see what's new."
@@ -3678,6 +3694,10 @@ msgstr "Gib dein Passwort ein."
 #: crates/yapfast-iced/src/discover.rs
 msgid "Entertainment"
 msgstr "Unterhaltung"
+
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Entire screen"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Entrance sound"
@@ -6451,6 +6471,10 @@ msgstr "Keine Farbe"
 msgid "Not all members are shown, use Search to find specific members"
 msgstr "Nicht alle Mitglieder werden angezeigt, nutze die Suche, um bestimmte Mitglieder zu finden"
 
+#: crates/yapfast-iced/src/call/popups/share.rs
+msgid "Not chosen"
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Not in stage channels. A server's own sound comes before the one for all servers. Choosing one needs Nitro."
 msgstr "Nicht in Stage-Kanälen. Der Sound eines Servers hat Vorrang vor dem für alle Server. Zum Auswählen brauchst du Nitro."
@@ -7809,8 +7833,8 @@ msgstr "Auflösung"
 msgid "RESOLVING INVITE"
 msgstr "EINLADUNG WIRD GEPRÜFT"
 
-#: crates/yapfast-iced/src/banners.rs
-msgid "Restart"
+#: src/tray.rs crates/yapfast-iced/src/account.rs crates/yapfast-iced/src/banners.rs
+msgid "Restart to update"
 msgstr ""
 
 #: src/tray.rs crates/yapfast-iced/src/settings/font.rs crates/yapfast-iced/src/settings/pages/advanced.rs
@@ -8000,10 +8024,6 @@ msgstr "Wissenschaft & Technik"
 #: crates/yapfast-iced/src/call/popups/share.rs
 msgid "SCREEN"
 msgstr "BILDSCHIRM"
-
-#: crates/yapfast-iced/src/call/popups/share.rs
-msgid "Screen or window"
-msgstr "Bildschirm oder Fenster"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Screen sharing uses the graphics card's video encoder."
@@ -9664,6 +9684,10 @@ msgstr "Bilder, Farben und Layout des Designs bleiben."
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The theme's sounds for messages, mentions and calls, in place of Yapfast's."
 msgstr "Die Töne des Designs für Nachrichten, Erwähnungen und Anrufe statt der von Yapfast."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "The update is ready. Restart to update after the call."
+msgstr ""
 
 #: src/update/install.rs
 msgid "The update stopped partway."
@@ -11340,6 +11364,10 @@ msgstr "Yapfast {} ist verfügbar"
 #: crates/yapfast-iced/src/settings/updates.rs
 msgid "Yapfast {} is available."
 msgstr "Yapfast {} ist verfügbar."
+
+#: crates/yapfast-iced/src/updates.rs
+msgid "Yapfast {} is ready"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "Yapfast's voice processing hears one channel, so stereo goes out raw. Others hear stereo in Discord's desktop app and Yapfast. The browser and phones may play it as mono."

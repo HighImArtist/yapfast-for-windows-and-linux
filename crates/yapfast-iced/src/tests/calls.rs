@@ -402,7 +402,7 @@ fn open_share_menu(
         sources: listed,
         ..Default::default()
     };
-    let _ = crate::call::popups::share::list(app, count, &listing, applications);
+    let _ = crate::call::popups::share::list(app, count, &listing, applications, false);
     assert_eq!(app.call.popup, Some(Popup::Share));
 }
 
@@ -697,6 +697,337 @@ fn the_share_menu_can_pick_playback_without_a_window() {
     open_share_menu(&mut app, size, spot, sources(0), false);
     assert!(shows(&app, "Unavailable application"));
     assert_eq!(app.client.state().voice.stream_audio, audio);
+}
+
+/// A window picked to share takes only its own sound along, for that stream;
+/// what was chosen for streams stays what screens are shared with.
+#[test]
+fn a_window_is_shared_with_its_own_sound() {
+    use crate::call::ShareEvent;
+    let size = Size::new(1200.0, 720.0);
+    let spot = Point::new(300.0, 640.0);
+    let (mut app, _folder) = share_menu(size, spot, sources(3), true);
+    let share = |app: &mut App, event| {
+        let _ = crate::call::update(app, Event::Share(event));
+    };
+    let shown = |app: &App, title: &str| {
+        let named = places(app, &["Audio", title]);
+        (named[0].y - named[1].y).abs() < 3.0
+    };
+    let heard = |app: &App| {
+        let voice = &app.client.state().voice;
+        (voice.stream_audio.clone(), voice.own_stream_audio().clone())
+    };
+    use voice::StreamAudio::{All, Off, Window};
+    let window = |app: &App, id: u64| {
+        app.call
+            .share
+            .as_ref()
+            .and_then(|share| {
+                share
+                    .sources
+                    .iter()
+                    .position(|source| *source == Source::Window(id))
+            })
+            .expect("listed")
+    };
+    assert!(shown(&app, "All applications"), "a screen first");
+    let at = window(&app, 2);
+    share(&mut app, ShareEvent::Pick(at));
+    assert!(shown(&app, "Window 2"), "the row follows the window");
+    assert_eq!(heard(&app), (All, All), "nothing changes before Go Live");
+    share(&mut app, ShareEvent::Pick(0));
+    assert!(
+        shown(&app, "All applications"),
+        "and goes back with a screen"
+    );
+    share(&mut app, ShareEvent::Pick(at));
+    share(&mut app, ShareEvent::Go);
+    assert_eq!(heard(&app), (Window(2), All), "for this stream alone");
+
+    // A choice made by hand after picking wins, and is kept.
+    open_share_menu(&mut app, size, spot, sources(3), true);
+    let at = window(&app, 1);
+    share(&mut app, ShareEvent::Pick(at));
+    share(&mut app, ShareEvent::Audio(All));
+    share(&mut app, ShareEvent::Go);
+    assert_eq!(heard(&app), (All, All));
+
+    // Streams without sound stay without.
+    open_share_menu(&mut app, size, spot, sources(3), true);
+    share(&mut app, ShareEvent::Audio(Off));
+    let at = window(&app, 1);
+    share(&mut app, ShareEvent::Pick(at));
+    assert!(shown(&app, "No audio"));
+    share(&mut app, ShareEvent::Go);
+    assert_eq!(heard(&app), (Off, Off));
+}
+
+/// On Wayland the system's dialog picks what's shared, and doesn't say whose
+/// window it was: the menu asks for a screen or a window, and with a window
+/// for the application whose sound goes along, before anything starts.
+#[test]
+fn a_window_from_the_systems_dialog_asks_whose_sound_goes_along() {
+    use crate::call::{Listing, ShareEvent};
+    use std::sync::Arc;
+    use voice::StreamAudio::{All, Off, Playback};
+    let (mut app, _folder, _) = in_call();
+    let music = Arc::new(voice::PlaybackApp {
+        name: "Music".into(),
+        program: Some("player".into()),
+    });
+    let open = |app: &mut App| {
+        app.shell.frame = Size::new(1200.0, 720.0);
+        crate::window_bar::fit_window(app);
+        let spot = Rectangle::new(Point::new(300.0, 640.0), Size::new(52.0, 52.0));
+        app.call.spot.set(spot);
+        let _ = crate::call::update(app, Event::Close);
+        let _ = crate::call::update(app, Event::Open(Popup::Share));
+        let count = app.call.share_listing.expect("listing");
+        let listing = Listing {
+            sources: vec![],
+            playback: vec![music.clone()],
+        };
+        let _ = crate::call::popups::share::list(app, count, &listing, false, true);
+        assert_eq!(app.call.popup, Some(Popup::Share));
+    };
+    let share = |app: &mut App, event| {
+        let _ = crate::call::update(app, Event::Share(event));
+    };
+    let heard = |app: &App| {
+        let voice = &app.client.state().voice;
+        (voice.stream_audio.clone(), voice.own_stream_audio().clone())
+    };
+    let asks = "Choose the app whose sound goes with it.";
+    super::change(&mut app, |state| state.voice.stream_audio = All);
+
+    // A screen comes with what was chosen for streams.
+    open(&mut app);
+    assert!(shows(&app, "Entire screen") && shows(&app, "Application window"));
+    assert!(shows(&app, "All applications") && !shows(&app, asks));
+
+    // A window asks at once, and doesn't start before it's answered.
+    interact(&mut app, |ui| {
+        ui.click("Application window").expect("the window's row");
+    });
+    assert!(shows(&app, asks) && shows(&app, "Not chosen"));
+    assert!(side(&app).is_some() && shows(&app, "Music"));
+    share(&mut app, ShareEvent::Side(None));
+    share(&mut app, ShareEvent::Go);
+    assert!(app.call.share.is_some() && side(&app).is_some());
+    interact(&mut app, |ui| {
+        ui.click("Music").expect("the application");
+    });
+    assert!(!shows(&app, asks) && side(&app).is_none());
+    assert_eq!(heard(&app), (All, All), "nothing changes before Go Live");
+    share(&mut app, ShareEvent::Go);
+    assert!(app.call.share.is_none());
+    assert_eq!(heard(&app), (Playback(music.clone()), All));
+
+    // It is asked again for the next one, and going back to a screen brings
+    // back what was chosen.
+    open(&mut app);
+    share(&mut app, ShareEvent::Pick(1));
+    assert!(shows(&app, "Not chosen"));
+    share(&mut app, ShareEvent::Pick(0));
+    assert!(shows(&app, "All applications") && !shows(&app, asks));
+    share(&mut app, ShareEvent::Go);
+    assert_eq!(heard(&app), (All, All));
+
+    // Without sound: turning it on opens the menu, never everything.
+    open(&mut app);
+    share(&mut app, ShareEvent::Pick(1));
+    share(&mut app, ShareEvent::Audio(Off));
+    share(&mut app, ShareEvent::Go);
+    assert_eq!(heard(&app), (Off, All));
+    super::change(&mut app, |state| {
+        state.voice.sharing = Some(voice::Sharing {
+            phase: voice::SharePhase::Live,
+            gpu_encoding_fallback: false,
+            resolution: Default::default(),
+            source_size: None,
+            source_title: None,
+            frames: Arc::new(yapfast_core::frames::Frames::create(16, 16).unwrap()),
+            viewers: vec![],
+        });
+    });
+    let _ = crate::call::popups::share::toggle_audio(&mut app, true);
+    assert_eq!(heard(&app), (Off, All));
+    assert!(app.call.share_listing.is_some());
+
+    // Streams that go without sound aren't asked.
+    super::change(&mut app, |state| {
+        state.voice.sharing = None;
+        state.voice.chosen_audio = None;
+        state.voice.stream_audio = Off;
+    });
+    open(&mut app);
+    share(&mut app, ShareEvent::Pick(1));
+    assert!(shows(&app, "No audio") && !shows(&app, asks));
+}
+
+/// Turning a stream's audio back on brings back the shared window's own, never
+/// everything that plays, whatever was shared before it.
+#[test]
+fn audio_turned_on_stays_the_shared_windows() {
+    use crate::call::ShareEvent;
+    use voice::StreamAudio::{All, Off, Playback, Window};
+    let size = Size::new(1200.0, 720.0);
+    let spot = Point::new(300.0, 640.0);
+    let live = |app: &mut App, on: bool| {
+        super::change(app, |state| {
+            state.voice.sharing = on.then(|| voice::Sharing {
+                phase: voice::SharePhase::Live,
+                gpu_encoding_fallback: false,
+                resolution: Default::default(),
+                source_size: None,
+                source_title: None,
+                frames: std::sync::Arc::new(yapfast_core::frames::Frames::create(16, 16).unwrap()),
+                viewers: vec![],
+            });
+        });
+    };
+    let share = |app: &mut App, event| {
+        let _ = crate::call::update(app, Event::Share(event));
+    };
+    let turn = |app: &mut App, on: bool| {
+        let _ = crate::call::popups::share::toggle_audio(app, on);
+        app.client.state().voice.stream_audio.clone()
+    };
+    let go = |app: &mut App, listed, applications, source: Option<Source>, chosen| {
+        open_share_menu(app, size, spot, listed, applications);
+        if let Some(source) = source {
+            let sources = &app.call.share.as_ref().unwrap().sources;
+            let at = sources.iter().position(|listed| *listed == source).unwrap();
+            share(app, ShareEvent::Pick(at));
+        }
+        if let Some(audio) = chosen {
+            share(app, ShareEvent::Audio(audio));
+        }
+        share(app, ShareEvent::Go);
+    };
+    let (mut app, _folder) = share_menu(size, spot, sources(3), true);
+
+    // A screen's stream brings everything back, as it was chosen.
+    super::change(&mut app, |state| state.voice.stream_audio = All);
+    go(&mut app, sources(3), true, None, None);
+    live(&mut app, true);
+    assert_eq!((turn(&mut app, false), turn(&mut app, true)), (Off, All));
+
+    // Muted, then changed to a window: that window's own.
+    turn(&mut app, false);
+    go(&mut app, sources(3), true, Some(Source::Window(2)), None);
+    assert_eq!(turn(&mut app, true), Window(2));
+    assert_eq!(
+        (turn(&mut app, false), turn(&mut app, true)),
+        (Off, Window(2))
+    );
+
+    // A window whose sound isn't known, as on Linux: the menu asks.
+    let mut unknown = sources(0);
+    unknown.push(Shareable {
+        source: Source::Window(9),
+        title: "Some app".into(),
+        program: None,
+    });
+    go(
+        &mut app,
+        unknown.clone(),
+        false,
+        Some(Source::Window(9)),
+        None,
+    );
+    let _ = crate::call::update(&mut app, Event::Close);
+    assert_eq!(turn(&mut app, true), Off, "nothing nobody chose");
+    assert!(app.call.share_listing.is_some(), "the menu opens");
+    let _ = crate::call::update(&mut app, Event::Close);
+
+    // Chosen by hand for it, that is what comes back.
+    let music = Playback(std::sync::Arc::new(voice::PlaybackApp {
+        name: "Music".into(),
+        program: Some("player".into()),
+    }));
+    open_share_menu(&mut app, size, spot, unknown, false);
+    share(&mut app, ShareEvent::Audio(music.clone()));
+    let _ = crate::call::update(&mut app, Event::Close);
+    assert_eq!((turn(&mut app, false), turn(&mut app, true)), (Off, music));
+
+    // The next stream starts afresh.
+    live(&mut app, false);
+    let _ = app.sync();
+    super::change(&mut app, |state| state.voice.stream_audio = Off);
+    live(&mut app, true);
+    assert_eq!(turn(&mut app, true), All);
+}
+
+/// On Linux a window's sound is its program's; one whose program isn't known
+/// is shared without, and the menu says so rather than share everything.
+#[test]
+fn a_window_whose_sound_is_unknown_says_so() {
+    use crate::call::{Listing, ShareEvent};
+    use std::sync::Arc;
+    let size = Size::new(1200.0, 720.0);
+    let spot = Point::new(300.0, 640.0);
+    let (mut app, _folder) = share_menu(size, spot, sources(0), false);
+    let _ = crate::call::update(&mut app, Event::Close);
+    let _ = crate::call::update(&mut app, Event::Open(Popup::Share));
+    let count = app.call.share_listing.unwrap();
+    let music = Arc::new(voice::PlaybackApp {
+        name: "Music".into(),
+        program: Some("player".into()),
+    });
+    let window = |id: u64, title: &str, program: Option<&str>| Shareable {
+        source: Source::Window(id),
+        title: title.into(),
+        program: program.map(Into::into),
+    };
+    let mut listed = sources(0);
+    let first = listed.len();
+    listed.extend([
+        window(7, "Songs", Some("player")),
+        window(8, "Quiet game", Some("game")),
+        window(9, "Some app", None),
+    ]);
+    let listing = Listing {
+        sources: listed,
+        playback: vec![music.clone()],
+    };
+    let _ = crate::call::update(
+        &mut app,
+        Event::Share(ShareEvent::Listed(count, Arc::new(listing))),
+    );
+    let at = |app: &App, id: u64| {
+        let share = app.call.share.as_ref().expect("open");
+        let found = share.sources.iter();
+        found
+            .clone()
+            .position(|source| *source == Source::Window(id))
+            .expect("listed")
+    };
+    assert!(at(&app, 7) >= usize::from(first > 0));
+    let unknown = "Yapfast can't tell which sound is this window's. Choose it under Audio.";
+    // Windows hears any window by itself, whatever its program; elsewhere the
+    // sound server names what plays.
+    let named = if cfg!(windows) {
+        [
+            (7, "Songs", false),
+            (8, "Quiet game", false),
+            (9, "Some app", false),
+        ]
+    } else {
+        [
+            (7, "Music", false),
+            (8, "Quiet game", false),
+            (9, "No audio", true),
+        ]
+    };
+    for (id, title, noted) in named {
+        let at = at(&app, id);
+        let _ = crate::call::update(&mut app, Event::Share(ShareEvent::Pick(at)));
+        let named = places(&app, &["Audio", title]);
+        assert!((named[0].y - named[1].y).abs() < 3.0, "{title}");
+        assert_eq!(shows(&app, unknown), noted, "{title}");
+    }
 }
 
 #[test]

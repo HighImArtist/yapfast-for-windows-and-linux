@@ -11869,7 +11869,7 @@ checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "yapfast"
-version = "0.5.1-6"
+version = "0.5.1-7"
 dependencies = [
  "anyhow",
  "arboard",
@@ -11964,6 +11964,7 @@ dependencies = [
  "webrtc-sys-build",
  "windows 0.62.2",
  "windows-core 0.62.2",
+ "x11rb 0.14.0",
  "x264-src",
  "yapfast-discord",
  "yapfast-plugin-api",

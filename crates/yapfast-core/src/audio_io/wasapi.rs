@@ -663,15 +663,56 @@ mod others {
         capture(None, heard, stop)
     }
 
-    pub fn window_audio(window: u64, heard: Hear, stop: Arc<AtomicBool>) -> Result<JoinHandle<()>> {
-        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::GetWindowThreadProcessId};
-        let mut process = 0;
-        // SAFETY: the handle is only queried; an invalid window returns zero.
-        let thread = unsafe {
-            GetWindowThreadProcessId(HWND(window as usize as *mut _), Some(&mut process))
+    /// The process whose window `window` is, zero without one. Windows frames
+    /// an app from its Store with a window of its own process, which holds
+    /// the app's: that one plays its sound.
+    fn window_process(window: u64) -> u32 {
+        use windows::Win32::{
+            Foundation::{HWND, LPARAM},
+            UI::WindowsAndMessaging::{EnumChildWindows, GetClassNameW, GetWindowThreadProcessId},
         };
+        /// Keeps the first process other than the frame's.
+        unsafe extern "system" fn inside(child: HWND, found: LPARAM) -> windows::core::BOOL {
+            // SAFETY: `found` is the pair below, which outlives the listing.
+            let (frame, owner) = unsafe { &mut *(found.0 as *mut (u32, u32)) };
+            let mut process = 0;
+            // SAFETY: the handle is only queried.
+            let _ = unsafe { GetWindowThreadProcessId(child, Some(&mut process)) };
+            if process == 0 || process == *frame {
+                return true.into();
+            }
+            *owner = process;
+            false.into()
+        }
+        let window = HWND(window as usize as *mut _);
+        let mut process = 0;
+        let mut class = [0; 32];
+        // SAFETY: the handle is only queried; an invalid window leaves the
+        // process zero, and the name fits what is given for it.
+        let length = unsafe {
+            let _ = GetWindowThreadProcessId(window, Some(&mut process));
+            GetClassNameW(window, &mut class)
+        };
+        let class = String::from_utf16_lossy(&class[..usize::try_from(length).unwrap_or(0)]);
+        if process == 0 || class != "ApplicationFrameWindow" {
+            return process;
+        }
+        let mut found = (process, process);
+        // SAFETY: the callback only runs during this call, with `found`.
+        let _ = unsafe {
+            EnumChildWindows(
+                Some(window),
+                Some(inside),
+                LPARAM(std::ptr::from_mut(&mut found) as isize),
+            )
+        };
+        found.1
+    }
+
+    pub fn window_audio(window: u64, heard: Hear, stop: Arc<AtomicBool>) -> Result<JoinHandle<()>> {
+        let process = window_process(window);
         anyhow::ensure!(
-            thread != 0 && process != 0,
+            process != 0,
             "The selected audio window is no longer available"
         );
         anyhow::ensure!(
@@ -684,18 +725,9 @@ mod others {
     /// The program each of `windows` belongs to, by its file's name in
     /// lower case, from one look at the running processes.
     pub fn window_programs(windows: &[u64]) -> Vec<Option<String>> {
-        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::GetWindowThreadProcessId};
         let processes: Vec<u32> = windows
             .iter()
-            .map(|&window| {
-                let mut process = 0;
-                // SAFETY: the handle is only queried; an invalid window
-                // leaves the process zero.
-                let _ = unsafe {
-                    GetWindowThreadProcessId(HWND(window as usize as *mut _), Some(&mut process))
-                };
-                process
-            })
+            .map(|&window| window_process(window))
             .collect();
         let mut programs = vec![None; windows.len()];
         // SAFETY: a snapshot this function owns, and entries sized as asked.

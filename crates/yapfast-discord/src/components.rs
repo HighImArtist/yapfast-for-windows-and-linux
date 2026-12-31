@@ -456,6 +456,7 @@ fn media(
     let proxy = item["proxy_url"].as_str()?;
     let url = item["url"].as_str().unwrap_or(proxy);
     let target = if from_embed { proxy } else { url };
+    let elsewhere = (!crate::api::on_discord(target)).then_some(proxy);
     let video = item["content_type"]
         .as_str()
         .is_some_and(|kind| kind.starts_with("video/"));
@@ -476,9 +477,10 @@ fn media(
             })
             .flatten(),
         still_url: None,
-        video_url: video.then(|| target.to_owned()),
+        video_url: video.then(|| elsewhere.unwrap_or(target).to_owned()),
         audio: false,
         link_url: None,
+        proxy_url: elsewhere.map(Into::into),
         animated: !video && animated(item),
         shown: Shown::Component(slot),
         from_embed,
@@ -499,6 +501,9 @@ fn file(component: &Value, slot: usize, spoiler: bool, from_embed: bool) -> Opti
         .as_str()
         .or_else(|| crate::embed::file_name(url))
         .unwrap_or("file");
+    let elsewhere = file["proxy_url"]
+        .as_str()
+        .filter(|_| !crate::api::on_discord(url));
     Some(Attachment {
         name: name.to_owned(),
         size: component["size"].as_u64(),
@@ -511,6 +516,7 @@ fn file(component: &Value, slot: usize, spoiler: bool, from_embed: bool) -> Opti
         video_url: None,
         audio: false,
         link_url: None,
+        proxy_url: elsewhere.map(Into::into),
         animated: false,
         shown: Shown::Component(slot),
         from_embed,
@@ -531,6 +537,40 @@ mod tests {
             "proxy_url": format!("https://media.discordapp.net/attachments/1/2/{name}"),
             "width": 800, "height": 600, "content_type": "image/png",
         })
+    }
+
+    #[test]
+    fn a_bots_own_picture_downloads_from_discords_proxy() {
+        let proxy = "https://images-ext-1.discordapp.net/external/ab/https/bot.example";
+        let parsed = parse(&json!([
+            {"type": 12, "items": [
+                {"media": {"url": "https://bot.example/render.php?id=3", "proxy_url": format!("{proxy}/render.php"),
+                           "width": 800, "height": 600, "content_type": "image/png"}},
+                {"media": {"url": "https://bot.example/clip.mp4", "proxy_url": format!("{proxy}/clip.mp4"),
+                           "width": 800, "height": 600, "content_type": "video/mp4"}},
+                {"media": picture("a.png")},
+            ]},
+        ]));
+        let files: Vec<_> = parsed
+            .media
+            .iter()
+            .map(|file| file.file_url().as_ref())
+            .collect();
+        assert_eq!(
+            files,
+            [
+                format!("{proxy}/render.php").as_str(),
+                format!("{proxy}/clip.mp4").as_str(),
+                "https://cdn.discordapp.com/attachments/1/2/a.png",
+            ]
+        );
+        // Copy Link still gives the bot's own address; the video plays
+        // through the proxy.
+        assert_eq!(&*parsed.media[0].url, "https://bot.example/render.php?id=3");
+        assert_eq!(
+            parsed.media[1].video_url.as_deref(),
+            Some(format!("{proxy}/clip.mp4").as_str())
+        );
     }
 
     #[test]

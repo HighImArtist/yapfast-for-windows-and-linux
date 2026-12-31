@@ -1638,44 +1638,6 @@ impl OpenChannel {
             .and_then(|message| message.attachments.get(index))
     }
 
-    pub fn save(
-        &mut self,
-        discord: &Discord,
-        done: &UnboundedSender<Done>,
-        item: &str,
-        index: usize,
-        path: PathBuf,
-    ) {
-        let attachment = self.attachment(item, index);
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let room = self.room.clone();
-        let Some(url) = attachment.map(|attachment| attachment.url.clone()) else {
-            let _ = done.send(Done::Saved {
-                room,
-                name,
-                result: Err("That message has no file to save."),
-            });
-            return;
-        };
-        let (discord, done) = (discord.clone(), done.clone());
-        tokio::spawn(async move {
-            let result = discord
-                .save_attachment(&url, &path, MAX_SAVE_BYTES)
-                .await
-                .map_err(|error| {
-                    if error.is::<std::io::Error>() {
-                        "Could not write the file. Choose another folder."
-                    } else {
-                        "Could not download the file from Discord. Try again."
-                    }
-                });
-            let _ = done.send(Done::Saved { room, name, result });
-        });
-    }
-
     /// Downloads an attachment's picture for the clipboard: a GIF that plays
     /// from a video gives its still.
     pub fn copy(
@@ -1690,7 +1652,7 @@ impl OpenChannel {
             attachment
                 .still_url
                 .as_deref()
-                .unwrap_or(&attachment.url)
+                .unwrap_or(attachment.file_url())
                 .to_owned()
         }) else {
             let _ = done.send(Done::Copied {
@@ -1701,6 +1663,7 @@ impl OpenChannel {
         };
         let (discord, done) = (discord.clone(), done.clone());
         self.tasks.spawn(async move {
+            let url = discord.fresh_url(&url).await;
             let picture = discord
                 .download_now(&url, MAX_PREVIEW_DOWNLOAD_BYTES)
                 .await
@@ -1739,7 +1702,11 @@ impl OpenChannel {
             let picture = if let Some(kept) = super::render::cached_still(&url, size).await {
                 Ok(kept)
             } else {
-                match discord.download_now(&url, MAX_PREVIEW_DOWNLOAD_BYTES).await {
+                let fresh = discord.fresh_url(&url).await;
+                match discord
+                    .download_now(&fresh, MAX_PREVIEW_DOWNLOAD_BYTES)
+                    .await
+                {
                     Ok(data) => tokio::task::spawn_blocking({
                         let url = url.clone();
                         move || super::render::decode(&url, &data, size)
@@ -1954,6 +1921,7 @@ impl OpenChannel {
                         dimensions: None,
                         preview: None,
                         preview_failed: false,
+                        file: None,
                         placement: Placement::Message,
                         from_embed: false,
                         gif: None,
@@ -2038,6 +2006,7 @@ impl OpenChannel {
                     image: attachment.image && attachment.preview_url.is_some(),
                     dimensions: attachment.dimensions,
                     preview_failed: matches!(preview, Some(None)),
+                    file: Some(attachment.file_url().clone()),
                     preview: preview.flatten(),
                     placement: match attachment.shown {
                         Shown::Message => Placement::Message,

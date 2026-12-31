@@ -23,6 +23,9 @@ pub enum TrayChoice {
     Open,
     Disconnect,
     CheckForUpdates,
+    /// Put the downloaded update in place: shown instead of
+    /// `CheckForUpdates` while one waits.
+    Update,
     Restart,
     Quit,
     /// A tray came or went, which decides what closing the window does.
@@ -50,7 +53,8 @@ pub enum IconChoice {
 #[derive(Clone, Debug)]
 pub enum Heard {
     Tray(TrayChoice),
-    /// A notification was clicked: its conversation, or [`ABOUT`].
+    /// A notification was clicked: its conversation, [`ABOUT`] or
+    /// [`UPDATE`].
     Opened(String),
     /// Yapfast was started again on this folder: the desktop's activation
     /// token for that start, and the link it brought.
@@ -88,6 +92,10 @@ pub trait PointerAt: Send + Sync {
 /// shows About.
 pub const ABOUT: &str = "yapfast:about";
 
+/// The room the notification of a downloaded update goes under, whose click
+/// restarts into it.
+pub const UPDATE: &str = "yapfast:update";
+
 /// One person of a call, as the in-game overlay shows them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverlaySpeaker {
@@ -113,8 +121,9 @@ pub enum TrayVoice {
 pub trait Tray {
     /// A tray shows the icon now, so the window can close into it.
     fn available(&self) -> bool;
-    /// The unread dot, microphone state and Disconnect during a call.
-    fn show(&self, unread: bool, call: bool, voice: TrayVoice);
+    /// The unread dot, microphone state, Disconnect during a call, and that
+    /// an update waits for a restart.
+    fn show(&self, unread: bool, call: bool, voice: TrayVoice, update: bool);
     fn set_icon(&self, _root: &Path, _source: IconTarget, _choice: &IconChoice) {}
 }
 
@@ -192,6 +201,8 @@ pub trait Updates {
     fn cancel(&self);
     /// The update is ready for Yapfast to end and finish it.
     fn ready(&self) -> bool;
+    /// The tag of the release that is ready, where it's known.
+    fn ready_tag(&self) -> Option<String>;
 }
 
 /// How the desktop starts Yapfast at sign-in, as its entry has it: not at

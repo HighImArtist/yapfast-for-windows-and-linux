@@ -628,6 +628,11 @@ pub struct Attachment {
     /// or the picture's own address.
     #[serde(default, alias = "page_url")]
     pub link_url: Option<Arc<str>>,
+    /// What saves in place of `url`, from Discord's proxy: the video of a
+    /// link's card, or a bot's picture, video or file that is on another
+    /// host, which Yapfast doesn't contact.
+    #[serde(default)]
+    pub proxy_url: Option<Arc<str>>,
     /// It moves: Discord marks it animated, or it's a GIF.
     #[serde(default)]
     pub animated: bool,
@@ -641,6 +646,13 @@ pub struct Attachment {
     /// Its alt text, which a screen reader reads in place of the picture.
     #[serde(default)]
     pub description: Option<String>,
+}
+
+impl Attachment {
+    /// Where the whole file downloads from.
+    pub fn file_url(&self) -> &Arc<str> {
+        self.proxy_url.as_ref().unwrap_or(&self.url)
+    }
 }
 
 /// Where a message's picture shows.
@@ -1087,6 +1099,7 @@ pub fn parse(value: &Value) -> Option<Message> {
                 video_url: video.then(|| url.to_string()),
                 audio: plays_as_audio(name, sized),
                 link_url: None,
+                proxy_url: None,
                 animated: image && animated(attachment),
                 url,
                 still_url: None,
@@ -1170,6 +1183,7 @@ pub fn parse(value: &Value) -> Option<Message> {
             video_url: None,
             audio: false,
             link_url: None,
+            proxy_url: None,
             animated: false,
             shown: Shown::Sticker,
             from_embed: false,

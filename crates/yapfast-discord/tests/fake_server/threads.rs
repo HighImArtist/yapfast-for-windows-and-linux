@@ -303,14 +303,14 @@ async fn posts_in_a_forum_as_discords_client_does() {
     let size = contents.len() as u64;
     assert!(
         discord
-            .save_attachment(&file.url, &path, size - 1)
+            .save_attachment(&file.url, &path, size - 1, false)
             .await
             .is_err()
     );
     assert_eq!(std::fs::read(&path).unwrap(), b"old");
     assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 1);
     discord
-        .save_attachment(&file.url, &path, size)
+        .save_attachment(&file.url, &path, size, false)
         .await
         .unwrap();
     assert_eq!(std::fs::read(path).unwrap(), contents);

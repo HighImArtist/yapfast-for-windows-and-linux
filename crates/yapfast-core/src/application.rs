@@ -2647,10 +2647,13 @@ pub enum Action {
     Unstage(usize),
     /// Mark the file at this index of the next message as a spoiler, or not.
     ToggleSpoiler(usize),
-    /// Save the attachment at `index` of an item.
+    /// Save the attachment at `index` of an item in `room`, as both were
+    /// when Save was clicked.
     SaveAttachment {
+        room: String,
         item: String,
         index: usize,
+        file: chat::SavedFile,
         path: PathBuf,
     },
     /// Copy the picture of the attachment at `index` of an item.
@@ -5434,7 +5437,24 @@ impl Application {
             }
             Action::Unstage(index) => self.unstage(index),
             Action::ToggleSpoiler(index) => self.toggle_spoiler(index),
-            Action::SaveAttachment { item, index, path } => self.save_attachment(item, index, path),
+            Action::SaveAttachment {
+                room,
+                item,
+                index,
+                file,
+                path,
+            } => {
+                if self.state.preview {
+                    return vec![];
+                }
+                vec![Effect::Backend(Command::SaveAttachment {
+                    room,
+                    item,
+                    index,
+                    file,
+                    path,
+                })]
+            }
             Action::CopyAttachment { item, index } => self.copy_attachment(item, index),
             Action::ViewImage { item, index } => self.view_image(item, index),
             Action::PlayVideo {
@@ -7605,13 +7625,13 @@ impl Application {
                     self.state.drafts.insert(room, body);
                 }
             }
-            Event::Saved { room, name, result } => {
-                if self.state.selected.as_ref() == Some(&room) {
-                    self.state.notice = Some(match result {
-                        Ok(()) => format!("Saved {name}."),
-                        Err(error) => error.into(),
-                    });
-                }
+            // Someone asked for it and picked a folder since, so it says how
+            // it went wherever they are now.
+            Event::Saved { name, result, .. } => {
+                self.state.notice = Some(match result {
+                    Ok(()) => format!("Saved {name}."),
+                    Err(error) => error.into(),
+                });
             }
             // Asked for just now, from the conversation or the thread beside it.
             Event::Copied(picture) => match picture {

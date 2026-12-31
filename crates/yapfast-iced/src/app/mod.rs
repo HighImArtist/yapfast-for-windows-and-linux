@@ -103,6 +103,8 @@ pub struct App {
     pub whats_new: Option<Vec<crate::whats_new::Notes<'static>>>,
     /// The person put the ready update's line away.
     pub update_later: bool,
+    /// A call was on when updates last looked, so its end is noticed.
+    pub update_call: bool,
     /// What lives only as long as the window, torn down with it.
     pub win: Window,
     /// What's under the pointer, part by part.
@@ -422,6 +424,7 @@ impl App {
             updated_to: None,
             whats_new: None,
             update_later: false,
+            update_call: false,
             win: Window::new(crate::pictures::Pictures::new(fitter), theme_icons),
             pointed: Pointed::default(),
             privacy: crate::privacy::Privacy::at_start(&layout.streamer_mode),

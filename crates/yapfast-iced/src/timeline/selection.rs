@@ -396,6 +396,7 @@ mod tests {
                 dimensions: Some((400, 300)),
                 preview: None,
                 preview_failed: false,
+                file: None,
                 placement: yapfast_core::chat::Placement::Message,
                 from_embed: false,
                 gif: None,

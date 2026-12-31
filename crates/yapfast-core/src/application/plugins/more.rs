@@ -345,10 +345,14 @@ fn share_source(
             .map(|device| Source::Camera(device.id))
             .ok_or_else(|| "no camera like that is here".to_owned());
     }
-    if crate::stream_worker::portal_picks() {
-        return Ok(Source::Screen);
-    }
     let window = asked.kind == "window";
+    if crate::stream_worker::portal_picks() {
+        return Ok(if window {
+            Source::Window(0)
+        } else {
+            Source::Display(0)
+        });
+    }
     crate::stream_worker::shareable()
         .into_iter()
         .find(|listed| match listed.source {
@@ -494,6 +498,9 @@ impl Application {
                     use crate::voice::StreamAudio;
                     let audio = match (audio, &picked) {
                         ("off", _) => StreamAudio::Off,
+                        // Whose window the system's dialog picks isn't known,
+                        // and everything instead can be private.
+                        ("window", _) if crate::stream_worker::portal_picks() => StreamAudio::Off,
                         ("window", Some(crate::stream_worker::Source::Window(window))) => {
                             StreamAudio::Window(*window)
                         }

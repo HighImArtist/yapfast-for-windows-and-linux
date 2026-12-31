@@ -76,13 +76,22 @@ pub enum Event {
     /// A right click on a file's name: its address and its name to copy.
     NameMenu(String, usize),
     /// Where Save's dialog said to put the attachment.
-    Saved(String, usize, Option<std::path::PathBuf>),
+    Saved(Box<Saving>, Option<std::path::PathBuf>),
     /// A message's GIF's star: adds it to the favourite GIFs or takes it
     /// out.
     FavoriteGif(String, usize),
     /// The pointer came onto a GIF's star: the favourites are asked for,
     /// if they haven't come.
     WantFavorites,
+}
+
+/// An attachment being saved, as it was when Save was clicked.
+#[derive(Clone, Debug)]
+pub struct Saving {
+    room: String,
+    item: String,
+    index: usize,
+    file: chat::SavedFile,
 }
 
 /// What the window keeps of the viewer: the size it opened at, for its
@@ -212,9 +221,21 @@ impl Viewed {
                 self.zoom.apply(change, room, !cx.layout.reduced_motion());
             }
             Event::ZoomSettled(start) => self.zoom.settle(start),
-            Event::Saved(item, index, path) => {
+            Event::Saved(saving, path) => {
                 if let Some(path) = path {
-                    cx.dispatch(Action::SaveAttachment { item, index, path });
+                    let Saving {
+                        room,
+                        item,
+                        index,
+                        file,
+                    } = *saving;
+                    cx.dispatch(Action::SaveAttachment {
+                        room,
+                        item,
+                        index,
+                        file,
+                        path,
+                    });
                 }
             }
             Event::Copy(item, index) => cx.dispatch(Action::CopyAttachment { item, index }),
@@ -297,25 +318,51 @@ impl Viewed {
 
 /// Asks where to save a message's attachment, suggesting its own name.
 pub fn save(item: String, index: usize, state: &AppState) -> Task<Message> {
-    if state.preview {
+    let Some((saving, name)) = saving(item, index, state) else {
         return Task::none();
+    };
+    let mut dialog = rfd::AsyncFileDialog::new().set_title(tr("Save attachment"));
+    // Windows puts the first filter's extension after a name typed without
+    // one.
+    if let Some(extension) = Path::new(&name)
+        .extension()
+        .and_then(|own| own.to_str())
+        .filter(|own| own.len() <= 5 && own.bytes().all(|byte| byte.is_ascii_alphanumeric()))
+    {
+        dialog = dialog
+            .add_filter(extension.to_uppercase(), &[extension])
+            .add_filter(tr("All files"), &["*"]);
     }
-    let name = state
-        .message(&item)
-        .and_then(|message| message.attachments.get(index))
-        .map(|attachment| suggested_name(&attachment.name))
-        .unwrap_or_else(|| "attachment".into());
     Task::perform(
         async move {
-            rfd::AsyncFileDialog::new()
-                .set_title(tr("Save attachment"))
+            dialog
                 .set_file_name(name)
                 .save_file()
                 .await
                 .map(|file| file.path().to_owned())
         },
-        move |path| Message::Image(Event::Saved(item.clone(), index, path)),
+        move |path| Message::Image(Event::Saved(Box::new(saving.clone()), path)),
     )
+}
+
+/// What saving a message's attachment needs, and the name to suggest: none
+/// once the message is gone.
+fn saving(item: String, index: usize, state: &AppState) -> Option<(Saving, String)> {
+    if state.preview {
+        return None;
+    }
+    let attachment = state.message(&item)?.attachments.get(index)?;
+    let name = suggested_name(&attachment.name);
+    let saving = Saving {
+        room: state.room_of(&item)?.clone(),
+        index,
+        file: chat::SavedFile {
+            url: attachment.file.clone(),
+            picture: attachment.image,
+        },
+        item,
+    };
+    Some((saving, name))
 }
 
 /// The picture being viewed, over everything.
@@ -878,10 +925,15 @@ fn fit(width: u32, height: u32) -> (u32, u32) {
     (side(width), side(height))
 }
 
+/// The most bytes of a file's name that are offered: a file system takes 255,
+/// and a number or an extension may come after it.
+const NAME_BYTES: usize = 200;
+
 /// The name a saved file is offered under: the file's own name, without a
 /// folder, control or hidden characters, or a leading dot, so a sender
 /// can't choose the folder, hide the file or reverse how its extension
-/// reads.
+/// reads. Every system can write it: Windows refuses some characters, a dot
+/// or a space at the end, and the names of its old devices.
 pub fn suggested_name(name: &str) -> String {
     let name = Path::new(name)
         .file_name()
@@ -889,16 +941,41 @@ pub fn suggested_name(name: &str) -> String {
             name.to_string_lossy()
                 .chars()
                 .filter(|&c| !c.is_control() && !links::hidden(c))
+                .map(|c| if r#"<>:"/\|?*"#.contains(c) { '_' } else { c })
                 .collect::<String>()
                 .trim_start_matches(['.', ' '])
+                .trim_end_matches(['.', ' '])
                 .to_owned()
         })
         .unwrap_or_default();
     if name.is_empty() {
-        "attachment".into()
+        return "attachment".into();
+    }
+    let device = name.split('.').next().unwrap_or_default().trim_end();
+    let device = device.to_ascii_uppercase();
+    let numbered = |name: &str| {
+        device
+            .strip_prefix(name)
+            .is_some_and(|number| matches!(number.as_bytes(), [b'1'..=b'9']))
+    };
+    let name = if matches!(device.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || numbered("COM")
+        || numbered("LPT")
+    {
+        format!("_{name}")
     } else {
         name
+    };
+    if name.len() <= NAME_BYTES {
+        return name;
     }
+    // A long name keeps its extension.
+    let (stem, extension) = match name.rsplit_once('.') {
+        Some((stem, extension)) if extension.len() <= 16 => (stem, format!(".{extension}")),
+        _ => (name.as_str(), String::new()),
+    };
+    let end = stem.floor_char_boundary(NAME_BYTES - extension.len());
+    format!("{}{extension}", stem[..end].trim_end_matches(['.', ' ']))
 }
 
 #[cfg(test)]
@@ -911,6 +988,18 @@ mod tests {
         assert_eq!(suggested_name(".hidden"), "hidden");
         assert_eq!(suggested_name("cat\u{202e}gnp.exe"), "catgnp.exe");
         assert_eq!(suggested_name(""), "attachment");
+        assert_eq!(suggested_name("cat.jpg:large"), "cat.jpg_large");
+        assert_eq!(suggested_name("what? <1>|2*\".png"), "what_ _1__2__.png");
+        assert_eq!(suggested_name("cat.png. ."), "cat.png");
+        assert_eq!(suggested_name("con.png"), "_con.png");
+        assert_eq!(suggested_name("Com3"), "_Com3");
+        assert_eq!(suggested_name("console.png"), "console.png");
+        assert_eq!(suggested_name("com10.png"), "com10.png");
+        let long = suggested_name(&format!("{}.png", "\u{e9}".repeat(300)));
+        assert!(
+            long.len() <= NAME_BYTES && long.ends_with("\u{e9}.png"),
+            "{long}"
+        );
     }
 
     #[test]

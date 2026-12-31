@@ -24,6 +24,12 @@ pub const STAGE: &str = ".yapfast-update";
 /// version's first start until it is kept.
 const NOTE: &str = "replaced";
 
+/// Says that a release unpacked in the stage is whole and passed its check:
+/// its tag on the first line, then `SIZE PATH` for each of its files. The
+/// program can end without putting it in place, as at a shutdown; the next
+/// start does then.
+const READY: &str = "ready";
+
 /// The tags of releases that didn't start here, one a line: not tried again.
 const REFUSED: &str = ".yapfast-refused";
 
@@ -170,15 +176,20 @@ fn note(folder: &Path, state: &str, tag: &str, files: &[(bool, PathBuf)]) -> io:
         let kind = if *was_there { "old" } else { "new" };
         text.push_str(&format!("{kind} {}\n", file.display()));
     }
+    write_whole(folder, NOTE, &text)
+}
+
+/// Writes a file of `folder`'s stage, there whole or not at all.
+fn write_whole(folder: &Path, name: &str, text: &str) -> io::Result<()> {
     let stage = folder.join(STAGE);
     fs::create_dir_all(&stage)?;
-    let part = stage.join("replaced.part");
+    let part = stage.join(format!("{name}.part"));
     // Synced through the handle that wrote it: Windows refuses one that only reads.
     let mut file = fs::File::create(&part)?;
     file.write_all(text.as_bytes())?;
     file.sync_all()?;
     drop(file);
-    rename(&part, &stage.join(NOTE))
+    rename(&part, &stage.join(name))
 }
 
 /// Renames, waiting up to a second for whoever holds the file: on Windows a
@@ -199,6 +210,43 @@ fn rename(from: &Path, to: &Path) -> io::Result<()> {
             result => return result,
         }
     }
+}
+
+/// Notes that the release `tag`, unpacked in `new` in `folder`'s stage, is
+/// whole and passed its check.
+pub fn ready(folder: &Path, new: &Path, tag: &str) -> io::Result<()> {
+    let mut text = format!("{tag}\n");
+    for file in listed(new)? {
+        let size = fs::metadata(new.join(&file))?.len();
+        text.push_str(&format!("{size} {}\n", file.display()));
+    }
+    write_whole(folder, READY, &text)
+}
+
+/// The release that waits in `folder`'s stage for a start to put it in place:
+/// where it is unpacked, and its tag. None while a swap is under way, when it
+/// didn't start here before, or when a file isn't as [`ready`] saw it, which
+/// a computer that lost power can leave.
+pub fn waiting(folder: &Path) -> Option<(PathBuf, String)> {
+    if noted(folder).is_some() {
+        return None;
+    }
+    let stage = folder.join(STAGE);
+    let text = fs::read_to_string(stage.join(READY)).ok()?;
+    let mut lines = text.lines();
+    let tag = lines.next()?.to_owned();
+    let new = stage.join("new");
+    let mut files = 0;
+    for line in lines {
+        let (size, file) = line.split_once(' ')?;
+        let found = fs::metadata(new.join(inside(Path::new(file)).ok()?)).ok()?;
+        if !found.is_file() || found.len() != size.parse::<u64>().ok()? {
+            return None;
+        }
+        files += 1;
+    }
+    let whole = files > 0 && listed(&new).is_ok_and(|listed| listed.len() == files);
+    (whole && !refused(folder, &tag)).then_some((new, tag))
 }
 
 fn noted(folder: &Path) -> Option<Note> {
@@ -572,6 +620,48 @@ mod tests {
             assert_eq!(read(&folder, "docs/new notes"), None, "after {steps} steps");
             assert_eq!(read(&folder, "mine.txt").unwrap(), "mine");
         }
+    }
+
+    /// The computer is shut down with an update downloaded: the next start
+    /// puts it in place, but never half a one, or one that failed here.
+    #[test]
+    fn a_whole_update_waits_for_the_next_start() {
+        let (_root, folder, new) = installed();
+        assert_eq!(waiting(&folder), None, "not checked yet");
+        ready(&folder, &new, "v2").unwrap();
+        assert_eq!(waiting(&folder), Some((new.clone(), "v2".to_owned())));
+
+        // A file the power cut left short, or took.
+        for damage in [Some("2"), None] {
+            match damage {
+                Some(text) => fs::write(new.join("helper"), text).unwrap(),
+                None => fs::remove_file(new.join("helper")).unwrap(),
+            }
+            assert_eq!(waiting(&folder), None);
+            fs::write(new.join("helper"), "2 helper").unwrap();
+            assert!(waiting(&folder).is_some());
+        }
+        // So with the list of its files.
+        let listed = fs::read_to_string(new.join(MANIFEST)).unwrap();
+        fs::write(new.join(MANIFEST), &listed[..listed.len() - 1]).unwrap();
+        assert_eq!(waiting(&folder), None);
+        fs::write(new.join(MANIFEST), &listed).unwrap();
+
+        // In place it waits no more, and one that failed isn't tried again.
+        apply(&folder, &new, Path::new("yapfast"), "v2").unwrap();
+        assert_eq!(waiting(&folder), None);
+        refuse(&folder).unwrap();
+        assert_eq!(read(&folder, "yapfast").unwrap(), "1 yapfast");
+        release(&new, "2", &["yapfast", "helper", "docs/new notes"]);
+        ready(&folder, &new, "v2").unwrap();
+        assert_eq!(waiting(&folder), None);
+        ready(&folder, &new, "v3").unwrap();
+        assert_eq!(waiting(&folder).unwrap().1, "v3");
+
+        // One that isn't used is cleared away as any other leftover.
+        fs::remove_file(new.join("helper")).unwrap();
+        assert!(!begin(&folder).unwrap());
+        assert!(!folder.join(STAGE).exists());
     }
 
     #[cfg(unix)]

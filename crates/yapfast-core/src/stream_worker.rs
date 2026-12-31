@@ -186,9 +186,12 @@ pub enum Source {
     /// A screen or window the person picks in the system's dialog, or what
     /// they picked from [`shareable`] where there's none.
     Screen,
-    /// A screen by the id [`shareable`] listed it with.
+    /// A screen by the id [`shareable`] listed it with. Where
+    /// [`portal_picks`], one the person picks in the system's dialog, which
+    /// offers screens alone, whatever the id.
     Display(u64),
-    /// A window by the id [`shareable`] listed it with.
+    /// A window by the id [`shareable`] listed it with, or likewise one the
+    /// system's dialog offers.
     Window(u64),
     /// A camera by its id in [`crate::camera::list`], such as OBS's virtual
     /// camera.
@@ -1563,16 +1566,17 @@ impl Capture {
         #[cfg(windows)]
         let shared = source.clone();
         let what = match source {
-            _ if portal => "screen or window",
+            Source::Screen if portal => "screen or window",
             Source::Window(_) => "window",
             _ => "screen",
         };
         let kind = match source {
-            // The system's screen sharing dialog picks a screen or window.
+            // The system's screen sharing dialog offers screens and windows;
+            // of the other two kinds libwebrtc has it offer only those.
             // libwebrtc has the generic capturer only on Linux and macOS, and
             // `portal_picks` is false elsewhere.
             #[cfg(target_os = "linux")]
-            _ if portal => DesktopCaptureSourceType::Generic,
+            Source::Screen if portal => DesktopCaptureSourceType::Generic,
             Source::Window(_) => DesktopCaptureSourceType::Window,
             _ => DesktopCaptureSourceType::Screen,
         };
@@ -1584,7 +1588,12 @@ impl Capture {
         let captured = Arc::new(Mutex::new(Captured::default()));
         let (into, seen) = (sink.clone(), captured.clone());
         let (source, title) = if portal {
-            (None, "Screen or window".to_owned())
+            let title = match source {
+                Source::Display(_) => "Entire screen",
+                Source::Window(_) => "Application window",
+                _ => "Screen or window",
+            };
+            (None, title.to_owned())
         } else {
             let listed = capturer.get_source_list();
             let count = listed.len();

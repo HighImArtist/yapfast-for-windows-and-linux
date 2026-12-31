@@ -1,3 +1,26 @@
+## 0.5.1-7
+
+### Sharing your screen
+
+- Share one app, and only the sound of that app goes with it, not everything on your computer.
+- Does Linux show its own window to pick from? Then Yapfast asks which app's sound you want before the stream starts, because Linux doesn't tell which window you picked.
+- The sound you chose for sharing a whole screen stays the same.
+
+### Updates
+
+- A downloaded update is no longer lost when you shut down or restart your computer. It goes in the next time Yapfast starts.
+- You get a notification when an update is ready. Click it and Yapfast restarts with the new version. It waits until your call is over.
+- "Restart to update" is also in the menu of the icon next to the clock, and next to Settings.
+- Please click Restart one more time to get this version. After that you don't have to think about it.
+
+### Saving pictures and files
+
+- Saving works again in a channel that has been open for a long time.
+- A saved picture always gets the right ending, such as .png, so it opens.
+- Yapfast always says if a file was saved or not, also when you went to another channel.
+- Saving a video from a link's card gives you the video, not its picture.
+- Pictures from bots that couldn't be saved now can, and files can be up to 1 GB.
+
 ## 0.5.1-6
 
 ### Fixed

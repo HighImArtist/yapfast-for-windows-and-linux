@@ -19,7 +19,8 @@ use crate::{
     after,
     app::{App, Message},
     desktop::{
-        self, ABOUT, Heard, IconTarget, Notifier, OverlaySpeaker, Tell, Tray, TrayChoice, TrayVoice,
+        self, ABOUT, Heard, IconTarget, Notifier, OverlaySpeaker, Tell, Tray, TrayChoice,
+        TrayVoice, UPDATE,
     },
 };
 
@@ -267,6 +268,7 @@ impl App {
                 self.desktop_unread(1) > 0,
                 self.client.state().voice.active(),
                 self.shell.tray_voice,
+                crate::updates::waits(),
             );
         }
         crate::updates::started(self);
@@ -623,6 +625,9 @@ impl App {
                 crate::updates::look_for_updates(self, true);
                 Task::none()
             }
+            Heard::Tray(TrayChoice::Update) => {
+                crate::updates::update(self, crate::updates::Event::Restart)
+            }
             Heard::Tray(TrayChoice::Restart) => self.restart(),
             Heard::Tray(TrayChoice::Quit) => self.quit(),
             Heard::Tray(TrayChoice::Available) => {
@@ -691,6 +696,7 @@ impl App {
                 let _ = alert;
                 Task::batch([open, closed, self.sync()])
             }
+            Heard::Opened(room) if room == UPDATE => crate::updates::notified_of_ready(self),
             Heard::Opened(room) => {
                 let open = self.open_window();
                 // The notification of a newer release opens About.
@@ -1170,7 +1176,12 @@ impl App {
                 self.shell.tray_voice = current;
                 self.shell.tray_voice_until = None;
             }
-            tray.show(unread > 0, voice.active(), self.shell.tray_voice);
+            tray.show(
+                unread > 0,
+                voice.active(),
+                self.shell.tray_voice,
+                crate::updates::waits(),
+            );
         }
         #[cfg(windows)]
         let unread = unread as u8;

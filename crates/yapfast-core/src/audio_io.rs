@@ -501,16 +501,70 @@ pub fn window_audio(
 /// The program each of `windows` belongs to, by its file's name in lower
 /// case (`game.exe`), where the system names it: what an application chosen
 /// for a stream's sound is remembered by, as its windows' ids end with it.
-/// Only Windows names it.
+/// Windows names it, and so does X11 for a window that says its process.
 pub fn window_programs(windows: &[u64]) -> Vec<Option<String>> {
     #[cfg(all(windows, feature = "discord"))]
     {
         platform::window_programs(windows)
     }
-    #[cfg(not(all(windows, feature = "discord")))]
+    #[cfg(all(target_os = "linux", feature = "discord"))]
+    {
+        x11_programs(windows).unwrap_or_else(|| vec![None; windows.len()])
+    }
+    #[cfg(not(all(any(windows, target_os = "linux"), feature = "discord")))]
     {
         vec![None; windows.len()]
     }
+}
+
+/// Programs that run others' applications, so sound that is theirs can be
+/// any window's.
+#[cfg(all(target_os = "linux", feature = "discord"))]
+const RUNTIMES: [&str; 8] = [
+    "electron",
+    "java",
+    "python",
+    "node",
+    "wine",
+    "bwrap",
+    "mono",
+    "qemu-system",
+];
+
+/// The program each X11 window belongs to, by its file's name, as the sound
+/// server names what it plays; none for a window that doesn't say, or whose
+/// program is one of [`RUNTIMES`].
+#[cfg(all(target_os = "linux", feature = "discord"))]
+fn x11_programs(windows: &[u64]) -> Option<Vec<Option<String>>> {
+    use x11rb::{
+        connection::Connection,
+        protocol::xproto::{AtomEnum, ConnectionExt},
+    };
+    if windows.is_empty() {
+        return Some(Vec::new());
+    }
+    let (server, _) = x11rb::connect(None).ok()?;
+    server.setup();
+    let atom = server
+        .intern_atom(false, b"_NET_WM_PID")
+        .ok()?
+        .reply()
+        .ok()?
+        .atom;
+    let program = |window: u64| {
+        let window = u32::try_from(window).ok()?;
+        let process = server
+            .get_property(false, window, atom, AtomEnum::CARDINAL, 0, 1)
+            .ok()?
+            .reply()
+            .ok()?
+            .value32()?
+            .next()?;
+        let file = std::fs::read_link(format!("/proc/{process}/exe")).ok()?;
+        let name = file.file_name()?.to_string_lossy().into_owned();
+        (!RUNTIMES.iter().any(|runtime| name.starts_with(runtime))).then_some(name)
+    };
+    Some(windows.iter().map(|&window| program(window)).collect())
 }
 
 #[cfg(feature = "discord")]

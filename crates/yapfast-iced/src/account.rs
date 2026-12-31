@@ -576,6 +576,19 @@ pub fn view<'a>(ctx: crate::ctx::Ctx<'a>) -> Element<'a, Message> {
     } else {
         controls
     };
+    // A downloaded update, which stays here after the line's Later.
+    let controls = if crate::updates::waits() && !state.voice.active() {
+        controls.push(tinted_button(
+            ctx,
+            Icon::Download,
+            tr("Restart to update"),
+            theme.text,
+            20,
+            Some(Message::Updates(crate::updates::Event::Restart)),
+        ))
+    } else {
+        controls
+    };
     let controls = controls.push(tinted_button(
         ctx,
         Icon::Settings,

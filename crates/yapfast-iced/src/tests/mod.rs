@@ -304,6 +304,7 @@ fn a_picture_shown(app: &mut App) -> Arc<yapfast_core::chat::Picture> {
                 dimensions: Some((800, 600)),
                 preview: Some(shown),
                 preview_failed: false,
+                file: None,
                 placement: Placement::Message,
                 from_embed: false,
                 gif: None,

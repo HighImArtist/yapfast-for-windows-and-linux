@@ -547,26 +547,6 @@ impl Application {
         }
     }
 
-    pub(super) fn save_attachment(&self, item: String, index: usize, path: PathBuf) -> Vec<Effect> {
-        if self.state.preview
-            || !self
-                .state
-                .message(&item)
-                .is_some_and(|message| index < message.attachments.len())
-        {
-            return vec![];
-        }
-        let Some(room) = self.state.room_of(&item).cloned() else {
-            return vec![];
-        };
-        vec![Effect::Backend(Command::SaveAttachment {
-            room,
-            item,
-            index,
-            path,
-        })]
-    }
-
     pub(super) fn copy_attachment(&self, item: String, index: usize) -> Vec<Effect> {
         if self.state.preview
             || !self

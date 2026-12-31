@@ -121,7 +121,8 @@ pub(crate) const RETRIES: u32 = 3;
 pub(crate) const STEADY: Duration = Duration::from_secs(60);
 /// How much longer each recovery attempt after the first waits.
 pub(crate) const RECOVERY_WAIT: Duration = Duration::from_secs(1);
-/// How often the call's audio is summed up in the log, at debug level.
+/// How often the call's audio is summed up in the log, at debug level, and
+/// looked at for a stretch that went badly.
 const DIAGNOSE_EVERY: Duration = Duration::from_secs(5);
 /// Ticks' lateness is counted in steps of this many microseconds, up to
 /// 32 ms; the last step counts any later.
@@ -593,7 +594,7 @@ struct Media {
 }
 
 /// What a call's audio did over [`DIAGNOSE_EVERY`], for one line in the
-/// log at debug level: counts the ticks add to, with no logging of their
+/// log at debug level, and at info when it went badly: counts the ticks add to, with no logging of their
 /// own.
 struct Diagnostics {
     since: std::time::Instant,
@@ -616,7 +617,13 @@ struct Diagnostics {
     batch_longest: Duration,
     /// Audio packets DAVE dropped.
     dave_dropped: u32,
+    /// Bad stretches since the last one the log says of, and when that was.
+    bad: u32,
+    told: Option<Instant>,
 }
+
+/// How often a bad stretch goes in the log at most.
+const TELL_EVERY: Duration = Duration::from_secs(60);
 
 impl Diagnostics {
     fn new() -> Self {
@@ -632,6 +639,8 @@ impl Diagnostics {
             batch_most: 0,
             batch_longest: Duration::ZERO,
             dave_dropped: 0,
+            bad: 0,
+            told: None,
         }
     }
 
@@ -702,7 +711,47 @@ impl Diagnostics {
             dave_dropped = self.dave_dropped,
             "the call's audio over the last 5 s"
         );
-        *self = Self::new();
+        let heard_badly = self.heard_badly(concealed);
+        self.bad += u32::from(heard_badly);
+        let tell = heard_badly && self.told.is_none_or(|told| told.elapsed() >= TELL_EVERY);
+        if tell {
+            // No names or ids: this one is in everyone's log.
+            tracing::info!(
+                stretches = self.bad,
+                skipped,
+                concealed,
+                dave_dropped = self.dave_dropped,
+                waits_ms = waits,
+                speakers = speakers.len(),
+                late_p99_us = self.late_p99().as_micros() as u64,
+                late_most_us = self.latest.as_micros() as u64,
+                mic_late = self.mic_late,
+                mic_latest_us = self.mic_latest.as_micros() as u64,
+                mic_dropped = self.mic_dropped,
+                "the call's audio stuttered"
+            );
+        }
+        *self = Self {
+            bad: if tell { 0 } else { self.bad },
+            told: if tell {
+                Some(Instant::now())
+            } else {
+                self.told
+            },
+            ..Self::new()
+        };
+    }
+
+    /// Whether what was counted is enough to hear: a fifth of a second of
+    /// sound missing, or this device late with what it plays or records.
+    /// Skipped packets aren't: catching up skips where it can't be heard.
+    fn heard_badly(&self, concealed: u32) -> bool {
+        const PACKETS: u32 = 10;
+        concealed + self.dave_dropped >= PACKETS
+            || self.late_p99() >= Duration::from_millis(10)
+            || self.latest >= Duration::from_millis(60)
+            || self.mic_late >= PACKETS
+            || self.mic_latest >= Duration::from_millis(100)
     }
 }
 
@@ -2858,7 +2907,15 @@ mod tests {
         );
         let mut speakers = HashMap::from([(1, Speaker::new(7).unwrap())]);
         speakers.get_mut(&1).unwrap().concealed = 3;
+        assert!(!Diagnostics::new().heard_badly(9));
+        assert!(Diagnostics::new().heard_badly(10));
+        assert!(diagnostics.heard_badly(0), "played 40 ms late");
         diagnostics.log(&mut speakers);
+        assert!(diagnostics.told.is_some() && diagnostics.bad == 0);
+        // Another within the minute is counted, and said with the next.
+        diagnostics.dave_dropped = 10;
+        diagnostics.log(&mut speakers);
+        assert_eq!(diagnostics.bad, 1);
         assert_eq!(speakers[&1].concealed, 0);
         assert_eq!(diagnostics.mic_frames, 0);
     }

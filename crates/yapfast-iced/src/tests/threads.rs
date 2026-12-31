@@ -423,6 +423,7 @@ fn a_pictures_menu_in_the_thread_beside_opens_with_its_messages_rows() {
             dimensions: Some((400, 300)),
             preview: None,
             preview_failed: false,
+            file: None,
             placement: yapfast_core::chat::Placement::Message,
             from_embed: false,
             spoiler: false,

@@ -158,6 +158,15 @@ pub fn command(
     let Some(command) = super::app_commands::command(command, discord, events) else {
         return;
     };
+    if let Command::SaveAttachment {
+        room, file, path, ..
+    } = &command
+    {
+        if Network::of(room) == Network::Discord {
+            save(discord, room, file, path, events);
+        }
+        return;
+    }
     let room = match &command {
         Command::Open(room)
         | Command::Send { room, .. }
@@ -175,7 +184,6 @@ pub fn command(
         | Command::SuppressEmbeds { room, .. }
         | Command::Retry { room, .. }
         | Command::Cancel { room, .. }
-        | Command::SaveAttachment { room, .. }
         | Command::CopyAttachment { room, .. }
         | Command::ViewImage { room, .. }
         | Command::VisibleMessages { room, .. }
@@ -380,9 +388,6 @@ pub fn command(
                 });
             }
         }
-        Command::SaveAttachment {
-            item, index, path, ..
-        } => channel.save(discord, done, &item, index, path),
         Command::CopyAttachment { item, index, .. } => channel.copy(discord, done, &item, index),
         Command::ViewImage {
             request,
@@ -520,7 +525,6 @@ pub fn finished(
         | Done::EmbedsSuppressed { room, .. }
         | Done::Picture { room, .. }
         | Done::Image { room, .. }
-        | Done::Saved { room, .. }
         | Done::Copied { room, .. }
         | Done::Failed { room, .. } => room.clone(),
         // The application keeps a list that came; otherwise this says why there's none.
@@ -553,9 +557,6 @@ pub fn finished(
                 Err(error) => Err(error),
             };
             let _ = events.send(Event::EditResult { room, item, result });
-        }
-        (Done::Saved { name, result, .. }, _) => {
-            let _ = events.send(Event::Saved { room, name, result });
         }
         (Done::Copied { picture, .. }, _) => {
             let _ = events.send(Event::Copied(picture));
@@ -1019,6 +1020,65 @@ fn send_poll(
             .map_err(|error| format!("Couldn't post the poll: {error}"));
         let _ = events.send(Event::PollPosted { room, result });
     });
+}
+
+/// Downloads the file someone saves to `path`, from the address it had when
+/// they clicked Save, whether its channel is still open or not.
+fn save(
+    discord: Result<&Discord, &str>,
+    room: &str,
+    file: &crate::chat::SavedFile,
+    path: &std::path::Path,
+    events: &UnboundedSender<Event>,
+) {
+    let name = |path: &std::path::Path| {
+        path.file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    let failed = |why| {
+        let _ = events.send(Event::Saved {
+            room: room.to_owned(),
+            name: name(path),
+            result: Err(why),
+        });
+    };
+    let Some(url) = file.url.clone() else {
+        failed("That message has no file to save.");
+        return;
+    };
+    let Ok(discord) = discord else {
+        failed("Yapfast isn't connected to Discord. Try again once it is.");
+        return;
+    };
+    let (discord, events) = (discord.clone(), events.clone());
+    let (room, path, picture) = (room.to_owned(), path.to_owned(), file.picture);
+    tokio::spawn(async move {
+        let saved = discord
+            .save_attachment(&url, &path, MAX_SAVE_BYTES, picture)
+            .await;
+        let (name, result) = match saved {
+            Ok(path) => (name(&path), Ok(())),
+            Err(error) => {
+                // The address and the name stay out of the log.
+                let failure = yapfast_discord::api::request_failure(&error);
+                tracing::warn!(?failure, "could not save a file");
+                (name(&path), Err(why_not_saved(&failure)))
+            }
+        };
+        let _ = events.send(Event::Saved { room, name, result });
+    });
+}
+
+/// What someone reads when a file could not be saved.
+fn why_not_saved(failure: &yapfast_discord::api::RequestFailure) -> &'static str {
+    use yapfast_discord::api::RequestFailure;
+    match failure {
+        RequestFailure::Io(_) => "Could not write the file. Choose another folder.",
+        RequestFailure::SizeLimit => "This file is larger than Yapfast saves.",
+        RequestFailure::Http(403 | 404 | 410) => "Discord doesn't have this file any more.",
+        _ => "Could not download the file from Discord. Try again.",
+    }
 }
 
 fn forward(

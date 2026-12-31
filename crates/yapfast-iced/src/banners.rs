@@ -87,17 +87,18 @@ fn update_banner<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
     let press = |event| Some(Message::Updates(event));
     Some(strip(
         ctx,
-        None,
+        Some(ctx.look.glyph(Icon::Download, LEAD, theme.accent).into()),
         text(tr("An update is ready."))
             .size(15)
+            .font(MEDIUM)
             .color(theme.text)
             .width(Length::Fill)
             .into(),
         [
             action(
                 theme,
-                tr("Restart"),
-                Kind::Plain,
+                tr("Restart to update"),
+                Kind::Primary,
                 press(crate::updates::Event::Restart),
             )
             .small()

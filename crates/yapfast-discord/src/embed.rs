@@ -83,6 +83,7 @@ fn picture(value: &Value, shown: Shown, thumbnail: bool) -> Option<Attachment> {
         video_url: None,
         audio: false,
         link_url: None,
+        proxy_url: None,
         animated: crate::message::animated(value),
         shown,
         from_embed: true,
@@ -225,8 +226,15 @@ pub fn parse(embeds: &Value) -> Parsed {
                 &embed["video"]
             };
             let mut poster = picture(source, Shown::Poster(index), false);
-            if let Some(poster) = poster.as_mut() {
-                poster.video_url = playable.map(str::to_owned);
+            if let (Some(poster), Some(playable)) = (poster.as_mut(), playable) {
+                poster.video_url = Some(playable.to_owned());
+                // Saved, it is the video and not its poster.
+                poster.proxy_url = Some(playable.into());
+                let address = embed["video"]["url"].as_str().unwrap_or(playable);
+                file_name(address)
+                    .filter(|name| name.contains('.'))
+                    .unwrap_or("video")
+                    .clone_into(&mut poster.name);
             }
             parsed.pictures.extend(poster);
         } else if image {
@@ -395,14 +403,13 @@ mod tests {
         let poster = &parsed.pictures[0];
         assert_eq!(
             (poster.name.as_str(), poster.shown, poster.image),
-            ("thumb.jpg", Shown::Poster(0), false)
+            ("video", Shown::Poster(0), false)
         );
-        assert_eq!(
-            poster.video_url.as_deref(),
-            Some(
-                "https://images-ext-1.discordapp.net/external/x/https/example.com/tvid/1280x720/clip"
-            )
-        );
+        let video =
+            "https://images-ext-1.discordapp.net/external/x/https/example.com/tvid/1280x720/clip";
+        assert_eq!(poster.video_url.as_deref(), Some(video));
+        // "Save Video" saves that, and not the thumbnail it stands behind.
+        assert_eq!(&**poster.file_url(), video);
         // A video the proxy hasn't leaves the card as it was.
         assert_eq!(parsed.pictures[1].shown, Shown::Thumbnail(1));
     }

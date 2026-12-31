@@ -74,7 +74,10 @@ picture `size` (or "up to" the job's bounds before one was reported).
 `a_worker_that_dies_says_how` runs a worker script that kills itself, through
 `YAPFAST_STREAM_WORKER`, which names the program to start instead of Yapfast.
 In a Wayland session, libwebrtc's capturer asks the screen sharing portal what
-to share. The portal answers over D-Bus through GLib, so the worker runs GLib's main
+to share. The share menu asks first whether it's a screen or a window
+(`Source::Display` or `Source::Window`, whose ids mean nothing there), and the
+dialog offers only those. The portal doesn't say whose window was picked, so
+with a window the menu also asks for the application whose sound goes along. The portal answers over D-Bus through GLib, so the worker runs GLib's main
 context while it waits for the dialog and for frames. Yapfast tells Discord it's
 live only once frames flow, so a cancelled dialog shares nothing. Windows has
 no such dialog, and libwebrtc uses the portal only on Wayland, so elsewhere,

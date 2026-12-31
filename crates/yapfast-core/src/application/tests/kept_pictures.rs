@@ -81,6 +81,7 @@ fn closed_channels_keep_metadata_without_pinning_previews() {
             dimensions: None,
             preview: Some(picture.clone()),
             preview_failed: false,
+            file: None,
             placement: crate::chat::Placement::Message,
             from_embed: false,
             gif: None,
