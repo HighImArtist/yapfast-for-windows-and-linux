@@ -87,6 +87,10 @@ impl App {
         if !self.recording_keybind() {
             subscriptions.extend([zooms, crate::window_bar::history_keys()]);
         }
+        if crate::start_times::wants_picture(self) {
+            subscriptions
+                .push(iced::window::frames().map(|_| Message::Shell(crate::shell::Event::Drew)));
+        }
         // `--theme-dev`: its folder looked at twice a second, as Slint's,
         // off the window's thread; a message comes only when it changed.
         if let Some(folder) = self.themes.dev_folder() {

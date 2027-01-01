@@ -72,6 +72,8 @@ pub struct App {
     pub window: Size,
     /// The window itself, the tray and what goes on without the window.
     pub shell: crate::shell::Shell,
+    /// The starts and openings the log is still to tell the times of.
+    pub(crate) start_times: Vec<crate::start_times::Times>,
     /// The title bar's inbox, while open, and a press on it that may move
     /// the window (`window_bar.rs`).
     pub inbox: Option<crate::window_bar::Inbox>,
@@ -411,6 +413,7 @@ impl App {
             client,
             window: Size::new(width, height),
             shell,
+            start_times: vec![],
             inbox: None,
             mention_hits: Default::default(),
             mentions_fetched: false,
@@ -693,7 +696,9 @@ impl App {
         // A menu built while handling this reads the plugins' rows' prefs.
         #[cfg(feature = "plugins")]
         crate::menus::keep_plugin_rows(&self.layout);
+        let _held = crate::start_times::Watch::over(&message);
         let task = self.handle_message(message);
+        crate::start_times::note(self);
         let task = Task::batch([task, self.settle(), crate::call::fit_screen(self)]);
         self.overlay_sync();
         // A protected screen opened or closed: the theme shown follows.

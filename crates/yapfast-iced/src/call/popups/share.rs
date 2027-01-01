@@ -251,8 +251,8 @@ pub struct Share {
     window_audio: Vec<Option<StreamAudio>>,
     /// The setting whose choices show beside its row.
     pub side: Option<Setting>,
-    /// The system's dialog will pick a window, and nobody chose yet whose
-    /// sound goes with it: that comes before the stream starts.
+    /// The system's dialog picks a window, or did, and nobody chose yet whose
+    /// sound goes with it. It goes without until they do.
     choosing: bool,
 }
 
@@ -318,7 +318,6 @@ impl Share {
         self.choosing = self.dialog_window() && self.own_audio != StreamAudio::Off;
         if self.dialog_window() {
             self.audio = StreamAudio::Off;
-            self.side = self.choosing.then_some(Setting::Audio);
             return;
         }
         self.audio = match self.window_picked() {
@@ -350,6 +349,12 @@ impl Share {
     /// The place of the first of the two sources the system's dialog picks.
     fn dialog_index(&self) -> usize {
         self.screens.len() + self.windows.len()
+    }
+
+    /// Whether the system's dialog picks what's shared.
+    fn asks_dialog(&self) -> bool {
+        let first = self.dialog_index();
+        self.dialog && self.pick.is_some_and(|at| at == first || at == first + 1)
     }
 
     /// Whether what's picked is a window from the system's dialog.
@@ -722,6 +727,10 @@ pub(crate) fn list(
         side: None,
         choosing: false,
     };
+    if switching && app.call.sound_asked.take() == Some(count) {
+        share.choosing = true;
+        share.side = Some(Setting::Audio);
+    }
     // What shows picked at first brings its sound too; a live stream keeps
     // its own until another source is picked.
     if let Some(at) = share.pick.filter(|_| !switching) {
@@ -729,6 +738,7 @@ pub(crate) fn list(
     }
     app.call.share = Some(share);
     app.call.popup = Some(Popup::Share);
+    app.call.share_opened = Some(std::time::Instant::now());
     let mut tasks = vec![
         glance(count, screen_ids, window_ids, preview_stop),
         operation::focus(NOBODY),
@@ -790,6 +800,20 @@ pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Mes
         // A choice made beside a row closes its list. The audio's is
         // the call's at once, live or not, and remembered.
         ShareEvent::Audio(audio) => {
+            // For the window shared already, and for it alone.
+            if app
+                .call
+                .share
+                .as_ref()
+                .is_some_and(|share| share.choosing && share.switching && share.pick.is_none())
+            {
+                super::close_popup(app);
+                let chosen = audio != StreamAudio::Off;
+                app.call.window_sound = Some(chosen.then(|| audio.clone()));
+                app.client
+                    .dispatch(Action::Voice(Command::WindowAudio(Some(audio))));
+                return app.sync();
+            }
             if let Some(share) = &mut app.call.share {
                 // For the window the system's dialog picks next, and for it
                 // alone.
@@ -842,16 +866,24 @@ pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Mes
             }
         }
         ShareEvent::Go => {
-            if let Some(share) = app.call.share.as_mut().filter(|share| share.choosing) {
-                share.side = Some(Setting::Audio);
-                return Task::none();
-            }
             let Some(share) = app.call.share.take() else {
                 return Task::none();
             };
             let picked = share.pick.and_then(|at| share.sources.get(at)).cloned();
+            let (asks, window) = (share.asks_dialog(), share.dialog_window());
+            tracing::info!(
+                dialog = asks,
+                window = window || share.window_picked().is_some(),
+                switching = share.switching,
+                "Go Live pressed"
+            );
+            // Whose sound goes along is asked once the window is picked. One
+            // shared already keeps its own until then.
+            let (sound_later, switching) = (share.choosing, share.switching);
+            app.call.ask_sound =
+                sound_later.then(|| app.client.state().voice.sources_shown.saturating_add(1));
             // Before the stream starts, which takes the sound as it is then.
-            let sound = share.picked_audio();
+            let sound = share.picked_audio().filter(|_| !(sound_later && switching));
             let window_sound = share.window_sound();
             let command = if share.switching {
                 picked.map(|source| {
@@ -866,16 +898,49 @@ pub(in crate::call) fn share_event(app: &mut App, event: ShareEvent) -> Task<Mes
             };
             crate::call::popups::close_popup(app);
             if let Some(command) = command {
-                app.call.window_sound = window_sound;
+                if !(sound_later && switching) {
+                    app.call.window_sound = window_sound;
+                }
                 if let Some(sound) = sound {
                     app.client.dispatch(Action::Voice(sound));
                 }
                 app.client.dispatch(Action::Voice(command));
             }
-            return Task::batch([app.sync(), crate::composer::refocus(app)]);
+            let waits = if asks && !switching {
+                wait_for_dialog(app)
+            } else {
+                Task::none()
+            };
+            return Task::batch([app.sync(), crate::composer::refocus(app), waits]);
         }
     }
     Task::none()
+}
+
+/// How long the system's dialog has before the call says it waits for it.
+const ANSWERS_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Looks a while from now whether the system's dialog was answered.
+pub(crate) fn wait_for_dialog(app: &mut App) -> Task<Message> {
+    app.call.asked += 1;
+    app.call.asked_long = false;
+    let asked = app.call.asked;
+    Task::perform(
+        async { tokio::time::sleep(ANSWERS_WITHIN).await },
+        move |()| Message::Call(Event::AskedLong(asked)),
+    )
+}
+
+/// Asks whose sound goes along with the window the system's dialog picked,
+/// which is shared without sound until then.
+pub(in crate::call) fn ask_sound(app: &mut App) -> Task<Message> {
+    app.client
+        .dispatch(Action::Voice(Command::WindowAudio(Some(StreamAudio::Off))));
+    app.call.window_sound = Some(None);
+    super::close_popup(app);
+    let opened = super::open_popup(app, Popup::Share);
+    app.call.sound_asked = app.call.share_listing;
+    opened
 }
 
 /// The share menu: the sources, which scroll, over the settings' rows and

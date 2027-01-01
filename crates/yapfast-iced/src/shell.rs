@@ -145,6 +145,10 @@ pub enum Event {
     Closed(window::Id),
     /// The window's memory is due to be given back.
     Release,
+    /// The window drew while its first picture was awaited.
+    Drew,
+    /// A start's times are due in the log.
+    TimesDue,
     TrayVoiceExpired,
     /// Still minimized after a pause.
     MinimizedFor(u64),
@@ -296,9 +300,17 @@ impl App {
             tracing::info!("started in the tray");
             // Nobody is looking, which the core takes for granted otherwise.
             self.client.dispatch(Action::WindowFocused(false));
-            return Task::batch([heard, after(RELEASE_AFTER, Message::Shell(Event::Release))]);
+            let times = crate::start_times::began(self, false);
+            return Task::batch([
+                heard,
+                times,
+                after(RELEASE_AFTER, Message::Shell(Event::Release)),
+            ]);
         }
-        Task::batch([heard, self.open_window()])
+        let open = self.open_window();
+        // The start's own line, not one of a window opened again.
+        self.start_times.clear();
+        Task::batch([heard, open, crate::start_times::began(self, true)])
     }
 
     pub fn shell_event(&mut self, event: Event) -> Task<Message> {
@@ -344,6 +356,14 @@ impl App {
                     self.shell.window = None;
                     return self.forget_window(crate::app::Keep::default());
                 }
+                Task::none()
+            }
+            Event::Drew => {
+                crate::start_times::drew(self);
+                Task::none()
+            }
+            Event::TimesDue => {
+                crate::start_times::due(self);
                 Task::none()
             }
             Event::TrayVoiceExpired => self.shell_sync(),
@@ -746,7 +766,10 @@ impl App {
         self.shell.transparent = self.see_through().on();
         let (id, opened) = window::open(self.window_settings());
         self.shell.window = Some(id);
-        opened.map(|id| Message::Shell(Event::Opened(id)))
+        Task::batch([
+            opened.map(|id| Message::Shell(Event::Opened(id))),
+            crate::start_times::reopens(self),
+        ])
     }
 
     /// The window as Yapfast makes it: its size (the test display's, or the

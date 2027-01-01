@@ -1532,15 +1532,66 @@ unsafe extern "C" {
         context: *mut std::ffi::c_void,
         may_block: std::ffi::c_int,
     ) -> std::ffi::c_int;
+    fn g_main_context_pending(context: *mut std::ffi::c_void) -> std::ffi::c_int;
 }
 
 /// Runs what's due on GLib's main context. The portal's D-Bus replies arrive
 /// there, and nothing else runs it in this process: without this the
 /// dialog never opens.
-fn run_glib() {
+fn run_glib(answer: &mut Answer) {
     #[cfg(target_os = "linux")]
-    // SAFETY: the default context; only the capture thread iterates it.
-    while unsafe { g_main_context_iteration(std::ptr::null_mut(), 0) } != 0 {}
+    {
+        let none = std::ptr::null_mut();
+        // SAFETY: the default context; only the capture thread uses it.
+        let pending = unsafe { g_main_context_pending(none) } != 0;
+        if answer.due(pending, Instant::now()) {
+            // SAFETY: as above.
+            while unsafe { g_main_context_iteration(none, 0) } != 0 {}
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = answer;
+}
+
+/// Holds the portal's answer to what to share for a moment. libwebrtc asks
+/// for the pictures as it reads it, while KDE's dialog still closes its
+/// previews. xdg-desktop-portal 1.21 then waits for itself: for 25 seconds
+/// there is no picture, and no dialog opens either.
+struct Answer {
+    /// When something last ran.
+    ran: Instant,
+    /// Since when the answer waits.
+    waits: Option<Instant>,
+}
+
+impl Answer {
+    /// An answer comes after someone chose; the calls before the dialog
+    /// follow each other faster.
+    const QUIET: Duration = Duration::from_millis(500);
+    const HELD: Duration = Duration::from_millis(300);
+
+    fn new(now: Instant) -> Self {
+        Self {
+            ran: now,
+            waits: None,
+        }
+    }
+
+    /// Whether what's `pending` may run.
+    #[cfg(any(target_os = "linux", test))]
+    fn due(&mut self, pending: bool, now: Instant) -> bool {
+        if !pending {
+            return false;
+        }
+        if now.duration_since(self.ran) >= Self::QUIET
+            && now.duration_since(*self.waits.get_or_insert(now)) < Self::HELD
+        {
+            return false;
+        }
+        self.ran = now;
+        self.waits = None;
+        true
+    }
 }
 
 /// Has the desktop draw a share's frames as often as it sends them: left
@@ -1599,12 +1650,13 @@ fn capture_screen(
     let mut due = Instant::now();
     let mut reported = None;
     let mut reported_source = None;
+    let mut answer = Answer::new(Instant::now());
     while next_frame(&mut due, fps, stop) {
         // Windows' capturer goes on giving a closed window's last picture.
         if switching.is_none() && capture.gone() {
             bail!("The window you were sharing was closed.");
         }
-        run_glib();
+        run_glib(&mut answer);
         capture.capture_frame();
         if let Some(next) = &mut switching {
             next.capture_frame();
@@ -1794,6 +1846,9 @@ impl Capture {
                 }
             }
         });
+        if portal {
+            tracing::info!(what, "asked the system for its share window");
+        }
         Ok(Self {
             capturer: Some(capturer),
             _camera: None,
@@ -2581,6 +2636,24 @@ impl Drop for Worker {
 mod tests {
     use super::*;
     use crate::voice::Resolution;
+
+    #[test]
+    fn the_answer_to_what_to_share_waits_for_the_dialog_to_close() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut answer = Answer::new(start);
+        // Opening the dialog takes a few calls, none of which waits.
+        for ms in [30, 60, 160] {
+            assert!(answer.due(true, at(ms)));
+            assert!(!answer.due(false, at(ms + 10)));
+        }
+        // Someone chose: held, then read.
+        assert!(!answer.due(true, at(4_000)));
+        assert!(!answer.due(true, at(4_290)));
+        assert!(answer.due(true, at(4_300)));
+        // What follows from it goes on at once.
+        assert!(answer.due(true, at(4_330)));
+    }
 
     #[test]
     fn stream_start_retries_until_the_decoder_outputs_a_picture() {

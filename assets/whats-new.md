@@ -36,6 +36,20 @@
 - Calls work well again after you turn a VPN on or off, and GIFs show much sooner.
 - Saving pictures and files works again in a channel that has been open for a long time.
 
+## 0.5.1-11 2027-01-01
+
+### Sharing your screen
+
+- On Linux, Go Live always opens your system's share window. With "Application window" and sound on, it sometimes didn't.
+- On Linux, your share starts after you picked a window or screen. It could hang there for half a minute, and no new share window opened in that time.
+- You choose the sound after you picked the window. Until then you share without sound.
+- When the share window stays away, or is behind another window, Yapfast says so. You can try again or cancel.
+
+### Starting
+
+- On Linux, Yapfast's window now opens first, also when your computer's password store is still locked or not there yet. Yapfast says what it waits for and signs in as soon as it can.
+- You no longer see the sign-in page then, as if you were logged out.
+
 ## 0.5.1-10 2027-01-01
 
 ### Updates

@@ -401,6 +401,34 @@ pub fn view<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
             LEAD,
         ));
     }
+    if ctx.call.asked_long {
+        dock = dock.push(indent(
+            text(tr(
+                "Choose what to share in your system's window. It may be behind another window.",
+            ))
+            .size(13)
+            .color(theme.accent)
+            .into(),
+            LEAD,
+        ));
+        let act = |label, kind, event| {
+            controls::action(theme, label, kind, Some(Message::Call(event))).small()
+        };
+        dock = dock.push(
+            container(
+                row![
+                    act(tr("Try again"), Kind::Primary, Event::AskAgain),
+                    act(tr("Cancel"), Kind::Ghost, Event::StopSharing),
+                ]
+                .spacing(6)
+                .wrap(),
+            )
+            .padding(Padding {
+                left: LEAD,
+                ..Padding::ZERO
+            }),
+        );
+    }
     if !active {
         let dismiss: Element<'a, Message> = controls::action(
             theme,

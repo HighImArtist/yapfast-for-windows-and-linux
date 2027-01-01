@@ -374,6 +374,8 @@ pub struct State {
     /// How the next screen share is sent.
     pub quality: StreamQuality,
     pub stream_audio: StreamAudio,
+    /// How many screens, windows and cameras gave a first picture to share.
+    pub sources_shown: u32,
     /// The application chosen for the stream's sound, by its program's
     /// name, which outlives its windows and Yapfast: `stream_audio` is one
     /// of its windows once the share menu finds one, and everything until
@@ -458,6 +460,7 @@ impl Default for State {
             watching: Vec::new(),
             quality: StreamQuality::default(),
             stream_audio: StreamAudio::default(),
+            sources_shown: 0,
             stream_app: None,
             chosen_audio: None,
             camera_phase: CameraPhase::Off,
@@ -580,6 +583,8 @@ pub enum Command {
     /// Share the screen or window picked last in place of the one shared,
     /// keeping the stream; in a Wayland session, what the system's dialog picks.
     SwitchLive,
+    /// Ask anew for what to share, where the system's dialog hasn't answered.
+    AskAgain,
     StopLive,
     /// Play the soundboard sound with this id for everyone in the call.
     Soundboard(String),

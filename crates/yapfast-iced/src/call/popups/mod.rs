@@ -33,9 +33,12 @@ pub use share::{Share, ShareEvent};
 pub(crate) use soundboard::SOUNDBOARD_WIDTH;
 
 pub(super) fn open_popup(app: &mut App, popup: Popup) -> Task<Message> {
-    // A second click closes it, or cancels the share menu's listing.
-    let listing = popup == Popup::Share && app.call.share_listing.is_some();
-    if app.call.popup == Some(popup) || listing {
+    // A second click closes it, but not the share menu while it's still
+    // listing or just opened: a slow computer gets more clicks than one.
+    if popup == Popup::Share && (app.call.share_listing.is_some() || share_just_opened(app)) {
+        return Task::none();
+    }
+    if app.call.popup == Some(popup) {
         close_popup(app);
         return Task::none();
     }
@@ -85,6 +88,14 @@ pub(super) fn open_popup(app: &mut App, popup: Popup) -> Task<Message> {
     Task::batch([app.sync(), operation::focus(NOBODY)])
 }
 
+/// Whether the share menu opened within a double click.
+pub(super) fn share_just_opened(app: &App) -> bool {
+    app.call.popup == Some(Popup::Share)
+        && (app.call.share_opened).is_some_and(|opened| opened.elapsed() < DOUBLE_CLICK)
+}
+
+const DOUBLE_CLICK: std::time::Duration = std::time::Duration::from_millis(500);
+
 pub fn close_popup(app: &mut App) {
     let link = app.call.popup == Some(Popup::Link);
     app.call.popup = None;
@@ -95,6 +106,7 @@ pub fn close_popup(app: &mut App) {
     }
     app.call.share = None;
     app.call.share_listing = None;
+    app.call.share_opened = None;
     app.call.listing = false;
     app.call.soundboard_volume = None;
     app.call.meter = None;

@@ -1885,7 +1885,7 @@ msgstr "Trước khi sử dụng máy ảnh"
 msgid "CAMERAS"
 msgstr "CAMERA"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs crates/yapfast-iced/src/verification.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs crates/yapfast-iced/src/verification.rs
 msgid "Cancel"
 msgstr "Hủy bỏ"
 
@@ -2188,6 +2188,10 @@ msgstr ""
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "Chọn nội dung chia sẻ"
+
+#: crates/yapfast-iced/src/call/dock.rs
+msgid "Choose what to share in your system's window. It may be behind another window."
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "Chosen device"
@@ -6347,6 +6351,10 @@ msgstr "Không tìm thấy ai."
 msgid "No one found. For Matrix, type a full id such as @name:example.org."
 msgstr "Không tìm thấy ai. Với Matrix, hãy nhập ID đầy đủ như @name:example.org."
 
+#: crates/yapfast-iced/src/signin.rs
+msgid "No password store is running"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "No permissions found"
 msgstr "Không tìm thấy quyền nào"
@@ -8781,6 +8789,10 @@ msgid "Sign in"
 msgstr "Đăng Nhập"
 
 #: crates/yapfast-iced/src/signin.rs
+msgid "Sign in another way"
+msgstr ""
+
+#: crates/yapfast-iced/src/signin.rs
 msgid "Sign in to Yapfast"
 msgstr "Đăng nhập vào Yapfast"
 
@@ -10176,7 +10188,7 @@ msgstr "Các ảnh GIF đang là xu hướng"
 msgid "Triggered this message"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
+#: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
 msgid "Try again"
 msgstr "Thử lại"
 
@@ -11060,6 +11072,10 @@ msgstr "Bỏ phiếu"
 msgid "Waiting for stream..."
 msgstr "Đang chờ luồng..."
 
+#: crates/yapfast-iced/src/signin.rs
+msgid "Waiting for your system's password store"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Waiting for {}'s picture..."
 msgstr "Đang chờ hình ảnh của {}..."
@@ -11705,6 +11721,18 @@ msgstr "Tên hiển thị, từ ngữ xưng hô, ảnh đại diện, banner và
 msgid "Your invite link expires in 7 days."
 msgstr ""
 
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your login is kept there. Type its password if it asks for one."
+msgstr ""
+
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your login is kept there. Unlock it to open Yapfast."
+msgstr ""
+
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your login is kept there. Yapfast opens as soon as it runs."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/notifications.rs
 msgid "Your Matrix notification rules decide"
 msgstr "Quy tắc thông báo của bạn trên Matrix quyết định"
@@ -11756,6 +11784,10 @@ msgstr "Hệ thống của bạn làm mờ nội dung phía sau cửa sổ, như
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Your system doesn't support blur behind windows, so this is tint only."
 msgstr "Hệ thống của bạn không hỗ trợ chức năng làm mờ phía sau cửa sổ, do đó chỉ có màu nhạt."
+
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your system's password store is locked"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Your theme lays messages out its own way, so they keep its layout."

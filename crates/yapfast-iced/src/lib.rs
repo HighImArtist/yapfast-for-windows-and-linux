@@ -153,6 +153,7 @@ mod sidebar;
 mod signin;
 mod speak;
 mod spell;
+mod start_times;
 mod status;
 mod stream_request;
 use yapfast_iced_kit::style;
@@ -313,6 +314,7 @@ pub fn run(
         .ok();
     // It starts on the preview, a saved session, or the sign-in screen.
     let restore = !options.preview && yapfast_core::chat::can_restore(&root);
+    let used_before = yapfast_core::chat::used_before(&root);
     let mut client = Client::new(runtime, root);
     if options.preview {
         client.dispatch(Action::Preview);
@@ -335,7 +337,7 @@ pub fn run(
         // A link handed to the start is for someone to see: the window opens.
         background: options.background
             && !options.preview
-            && restore
+            && used_before
             && options.open_link.is_none(),
         link: options.open_link.filter(|_| !options.preview),
         gpu_failed: plan.failed,

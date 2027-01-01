@@ -261,13 +261,12 @@ fn the_share_menu_waits_for_its_own_listing_and_a_cancel_drops_it() {
     assert_eq!(app.call.share_listing, None, "Escape cancels it");
     let _ = crate::call::update(&mut app, listed(first));
     assert_eq!(app.call.popup, None, "nothing opens after the cancel");
-    // A second click on Go Live cancels it too, and a third lists anew,
-    // which the first listing's late answer doesn't open.
-    let _ = crate::call::update(&mut app, Event::Open(Popup::Share));
-    let _ = crate::call::update(&mut app, Event::Open(Popup::Share));
-    assert_eq!(app.call.share_listing, None);
+    // More clicks while it lists go on waiting for it, and not for the
+    // first listing's late answer.
     let _ = crate::call::update(&mut app, Event::Open(Popup::Share));
     let third = app.call.share_listing.expect("listing again");
+    let _ = crate::call::update(&mut app, Event::Open(Popup::Share));
+    assert_eq!(app.call.share_listing, Some(third), "still waiting");
     let _ = crate::call::update(&mut app, listed(first));
     assert_eq!(app.call.popup, None, "an older listing's answer");
     // The input menu opened meanwhile stays.
@@ -288,6 +287,56 @@ fn the_share_menu_waits_for_its_own_listing_and_a_cancel_drops_it() {
     let count = app.call.share_listing.expect("listing");
     let _ = crate::call::update(&mut app, listed(count));
     assert_eq!(app.call.popup, Some(Popup::Share));
+    // The rest of a double click leaves it open, on its button or beside it;
+    // a click later closes it.
+    for click in [Event::Open(Popup::Share), Event::Outside] {
+        let _ = crate::call::update(&mut app, click);
+        assert_eq!(app.call.popup, Some(Popup::Share));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(520));
+    let _ = crate::call::update(&mut app, Event::Open(Popup::Share));
+    assert_eq!(app.call.popup, None);
+}
+
+/// The system's dialog can stay away, or open behind another window: the
+/// call says so after a while, and asks anew or stops.
+#[test]
+fn a_share_that_waits_long_for_the_systems_dialog_says_so() {
+    let (mut app, _folder, _) = in_call();
+    let sharing = |phase| {
+        Some(voice::Sharing {
+            phase,
+            gpu_encoding_fallback: false,
+            resolution: Default::default(),
+            source_size: None,
+            source_title: None,
+            frames: std::sync::Arc::new(yapfast_core::frames::Frames::create(16, 16).unwrap()),
+            viewers: vec![],
+        })
+    };
+    let says = |app: &App| shows(app, "Try again") && shows(app, "Cancel");
+    let _ = crate::call::popups::share::wait_for_dialog(&mut app);
+    super::change(&mut app, |state| {
+        state.voice.sharing = sharing(voice::SharePhase::Choosing);
+    });
+    assert!(!says(&app), "not at once");
+    let _ = crate::call::update(&mut app, Event::AskedLong(0));
+    assert!(!says(&app), "an earlier question's time");
+    let _ = crate::call::update(&mut app, Event::AskedLong(1));
+    assert!(says(&app));
+    // Asked anew it waits again, and an answer ends it.
+    interact(&mut app, |ui| {
+        ui.click("Try again").expect("the button");
+    });
+    assert!(!says(&app));
+    let _ = crate::call::update(&mut app, Event::AskedLong(2));
+    assert!(says(&app));
+    super::change(&mut app, |state| {
+        state.voice.sharing = sharing(voice::SharePhase::Live);
+    });
+    assert!(!says(&app));
+    let _ = crate::call::update(&mut app, Event::AskedLong(2));
+    assert!(!says(&app), "answered since");
 }
 
 #[test]
@@ -764,8 +813,8 @@ fn a_window_is_shared_with_its_own_sound() {
 }
 
 /// On Wayland the system's dialog picks what's shared, and doesn't say whose
-/// window it was: the menu asks for a screen or a window, and with a window
-/// for the application whose sound goes along, before anything starts.
+/// window it was: Go Live always opens it, and a window goes without sound
+/// until it's said which application's goes along.
 #[test]
 fn a_window_from_the_systems_dialog_asks_whose_sound_goes_along() {
     use crate::call::{Listing, ShareEvent};
@@ -806,20 +855,57 @@ fn a_window_from_the_systems_dialog_asks_whose_sound_goes_along() {
     assert!(shows(&app, "Entire screen") && shows(&app, "Application window"));
     assert!(shows(&app, "All applications") && !shows(&app, asks));
 
-    // A window asks at once, and doesn't start before it's answered.
+    // A window starts without sound, and asks once it's picked.
     interact(&mut app, |ui| {
         ui.click("Application window").expect("the window's row");
     });
     assert!(shows(&app, asks) && shows(&app, "Not chosen"));
-    assert!(side(&app).is_some() && shows(&app, "Music"));
-    share(&mut app, ShareEvent::Side(None));
     share(&mut app, ShareEvent::Go);
-    assert!(app.call.share.is_some() && side(&app).is_some());
+    assert!(app.call.share.is_none() && app.call.share_listing.is_none());
+    assert_eq!(heard(&app), (Off, All), "never everything instead");
+    let picked = |app: &mut App| {
+        super::change(app, |state| {
+            state.voice.sources_shown += 1;
+            state.voice.sharing = Some(voice::Sharing {
+                phase: voice::SharePhase::Starting,
+                gpu_encoding_fallback: false,
+                resolution: Default::default(),
+                source_size: None,
+                source_title: None,
+                frames: Arc::new(yapfast_core::frames::Frames::create(16, 16).unwrap()),
+                viewers: vec![],
+            });
+        });
+        let count = app.call.share_listing.expect("asks whose sound");
+        let listing = Listing {
+            sources: vec![],
+            playback: vec![music.clone()],
+        };
+        let _ = crate::call::popups::share::list(app, count, &listing, false, true);
+        assert!(shows(app, asks) && side(app).is_some());
+    };
+    picked(&mut app);
     interact(&mut app, |ui| {
         ui.click("Music").expect("the application");
     });
-    assert!(!shows(&app, asks) && side(&app).is_none());
-    assert_eq!(heard(&app), (All, All), "nothing changes before Go Live");
+    assert_eq!(app.call.popup, None);
+    assert_eq!(heard(&app), (Playback(music.clone()), All));
+
+    // Another window in its place keeps that sound until it's picked.
+    open(&mut app);
+    share(&mut app, ShareEvent::Pick(1));
+    share(&mut app, ShareEvent::Go);
+    assert_eq!(heard(&app), (Playback(music.clone()), All));
+    picked(&mut app);
+    assert_eq!(heard(&app), (Off, All));
+    let _ = crate::call::update(&mut app, Event::Close);
+    super::change(&mut app, |state| state.voice.sharing = None);
+
+    // Chosen before, it isn't asked.
+    open(&mut app);
+    share(&mut app, ShareEvent::Pick(1));
+    share(&mut app, ShareEvent::Audio(Playback(music.clone())));
+    assert!(!shows(&app, asks));
     share(&mut app, ShareEvent::Go);
     assert!(app.call.share.is_none());
     assert_eq!(heard(&app), (Playback(music.clone()), All));

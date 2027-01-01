@@ -160,6 +160,18 @@ pub struct Call {
     pub share: Option<popups::Share>,
     pub share_listing: Option<u64>,
     pub listings: u64,
+    /// When the share menu opened: the rest of a double click on its button
+    /// doesn't close it.
+    share_opened: Option<Instant>,
+    /// How often the system's dialog was asked what to share, and whether it
+    /// takes long to answer now.
+    asked: u64,
+    pub asked_long: bool,
+    /// The window the system's dialog picks gives its first picture as this
+    /// many sources did: then whose sound goes along is asked.
+    ask_sound: Option<u32>,
+    /// The listing the share menu asks it with.
+    sound_asked: Option<u64>,
     /// The corner picture's corner, and how far it's dragged from it.
     pub left: bool,
     pub bottom: bool,
@@ -271,6 +283,10 @@ pub enum Event {
     /// The dock's noise suppression, off or back on.
     Noise,
     StopSharing,
+    /// The system's dialog was asked this many times, the last a while ago.
+    AskedLong(u64),
+    /// Close the system's dialog and ask anew.
+    AskAgain,
     ToggleOwnScreen,
     TogglePauseOwnScreen,
     /// Stream Attenuation on or off, and its strength as its slider moves
@@ -305,6 +321,8 @@ pub enum Event {
     /// A control's popup, opened above it, or the open one closed.
     Open(Popup),
     Close,
+    /// A click beside the open one.
+    Outside,
     Share(popups::ShareEvent),
     /// The device list in a device menu, opened or closed; a device chosen,
     /// the microphone's or the speakers', by its row.
@@ -460,6 +478,21 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
             return Task::none();
         }
         Event::StopSharing => Action::Voice(Command::StopLive),
+        Event::AskedLong(asked) => {
+            let choosing = voice
+                .sharing
+                .as_ref()
+                .is_some_and(|sharing| sharing.phase == voice::SharePhase::Choosing);
+            if app.call.asked == asked && choosing {
+                tracing::info!("the system's share window hasn't answered yet");
+                app.call.asked_long = true;
+            }
+            return Task::none();
+        }
+        Event::AskAgain => {
+            app.client.dispatch(Action::Voice(Command::AskAgain));
+            return Task::batch([popups::share::wait_for_dialog(app), app.sync()]);
+        }
         Event::ToggleOwnScreen => {
             app.call.hide_own_screen = !app.call.hide_own_screen;
             // Hidden, it isn't large any more, as in Discord's client.
@@ -549,6 +582,12 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
         Event::Open(popup) => return crate::call::popups::open_popup(app, popup),
         Event::Close => {
             crate::call::popups::close_popup(app);
+            return Task::none();
+        }
+        Event::Outside => {
+            if !popups::share_just_opened(app) {
+                popups::close_popup(app);
+            }
             return Task::none();
         }
         Event::Share(event) => return crate::call::popups::share::share_event(app, event),
@@ -1060,7 +1099,17 @@ pub fn call_sync(app: &mut App) -> Task<Message> {
     let sharing = voice.sharing.is_some();
     if std::mem::replace(&mut app.call.was_sharing, sharing) && !sharing {
         app.call.window_sound = None;
+        app.call.ask_sound = None;
     }
+    if voice
+        .sharing
+        .as_ref()
+        .is_none_or(|sharing| sharing.phase != voice::SharePhase::Choosing)
+    {
+        app.call.asked_long = false;
+    }
+    let shown = voice.sources_shown;
+    let ask_sound = app.call.ask_sound.take_if(|at| shown >= *at && sharing);
     if !sharing {
         app.call.last_stream_audio = None;
     } else if voice.stream_audio != voice::StreamAudio::Off
@@ -1089,6 +1138,9 @@ pub fn call_sync(app: &mut App) -> Task<Message> {
     crate::call::dock::time_call(app);
     ring(app);
     crate::call::stage::place_videos(app);
+    if ask_sound.is_some() {
+        return Task::batch([closed, popups::share::ask_sound(app)]);
+    }
     closed
 }
 

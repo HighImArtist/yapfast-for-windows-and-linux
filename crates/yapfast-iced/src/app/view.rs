@@ -29,6 +29,7 @@ const ZOOM_NOTE_TOP: f32 = 12.0;
 
 impl App {
     pub fn view(&self) -> Element<'_, Message> {
+        let _held = crate::start_times::Watch::new("building the window");
         crate::widgets::flick::set_scroll_speed(
             f32::from(self.layout.prefs.scroll_speed()) / 100.0,
         );
@@ -837,7 +838,7 @@ impl App {
             crate::call::popups::call_popup_view(self.ctx(), self.shell.frame.width)
         {
             layers = layers
-                .push(outside(Message::Call(crate::call::Event::Close), false))
+                .push(outside(Message::Call(crate::call::Event::Outside), false))
                 .push(popup);
         }
         // Open, or closed and drawn going, as the tag's card below.

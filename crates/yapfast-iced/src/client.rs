@@ -260,6 +260,10 @@ impl Client {
                     #[cfg(feature = "plugins")]
                     self.start_plugins();
                 }
+                Effect::Stop => {
+                    self.backend = None;
+                    self.events = None;
+                }
                 Effect::Backend(yapfast_core::chat::Command::Typing { .. })
                     if !self.share_typing => {}
                 Effect::Backend(command) => {

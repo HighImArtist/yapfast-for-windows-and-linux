@@ -1887,7 +1887,7 @@ msgstr "Anteprima telecamera"
 msgid "CAMERAS"
 msgstr "CAMERAS"
 
-#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs crates/yapfast-iced/src/verification.rs
+#: crates/yapfast-iced/src/bot_modal.rs crates/yapfast-iced/src/call/dm.rs crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs crates/yapfast-iced/src/channel_settings.rs crates/yapfast-iced/src/dialogs.rs crates/yapfast-iced/src/events.rs crates/yapfast-iced/src/friends/requests.rs crates/yapfast-iced/src/link_dialogs.rs crates/yapfast-iced/src/message/mod.rs crates/yapfast-iced/src/mfa.rs crates/yapfast-iced/src/person_menu.rs crates/yapfast-iced/src/polls.rs crates/yapfast-iced/src/server_dialogs.rs crates/yapfast-iced/src/server_settings/expressions.rs crates/yapfast-iced/src/server_settings/people.rs crates/yapfast-iced/src/server_settings/roles/members.rs crates/yapfast-iced/src/server_settings/roles/mod.rs crates/yapfast-iced/src/server_settings/soundboard.rs crates/yapfast-iced/src/settings/pages/account.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/settings/pages/games.rs crates/yapfast-iced/src/settings/updates.rs crates/yapfast-iced/src/status.rs crates/yapfast-iced/src/switcher.rs crates/yapfast-iced/src/unreads.rs crates/yapfast-iced/src/verification.rs
 msgid "Cancel"
 msgstr "Annulla"
 
@@ -2190,6 +2190,10 @@ msgstr ""
 #: crates/yapfast-iced/src/call/stage/layout.rs
 msgid "Choose what to share"
 msgstr "Scegli cosa condividere"
+
+#: crates/yapfast-iced/src/call/dock.rs
+msgid "Choose what to share in your system's window. It may be behind another window."
+msgstr ""
 
 #: crates/yapfast-iced/src/call/popups/device.rs
 msgid "Chosen device"
@@ -6351,6 +6355,10 @@ msgstr "Nessuno trovato."
 msgid "No one found. For Matrix, type a full id such as @name:example.org."
 msgstr "Nessuno trovato. Per Matrix, inserisci un ID completo come @nome:esempio.org."
 
+#: crates/yapfast-iced/src/signin.rs
+msgid "No password store is running"
+msgstr ""
+
 #: crates/yapfast-iced/src/server_settings/roles/editor.rs
 msgid "No permissions found"
 msgstr "Nessun permesso trovato"
@@ -8786,6 +8794,10 @@ msgid "Sign in"
 msgstr "Accedi"
 
 #: crates/yapfast-iced/src/signin.rs
+msgid "Sign in another way"
+msgstr ""
+
+#: crates/yapfast-iced/src/signin.rs
 msgid "Sign in to Yapfast"
 msgstr "Accedi a Yapfast"
 
@@ -10181,7 +10193,7 @@ msgstr "GIF in tendenza"
 msgid "Triggered this message"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
+#: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/settings/pages/connected_apps.rs crates/yapfast-iced/src/signin.rs
 msgid "Try again"
 msgstr "Riprova"
 
@@ -11065,6 +11077,10 @@ msgstr "Voti"
 msgid "Waiting for stream..."
 msgstr "In attesa del stream..."
 
+#: crates/yapfast-iced/src/signin.rs
+msgid "Waiting for your system's password store"
+msgstr ""
+
 #: crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Waiting for {}'s picture..."
 msgstr "In attesa dell'immagine di {}..."
@@ -11711,6 +11727,18 @@ msgstr "Il tuo nome visualizzato, i pronomi, l'avatar, il banner e la biografia.
 msgid "Your invite link expires in 7 days."
 msgstr ""
 
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your login is kept there. Type its password if it asks for one."
+msgstr ""
+
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your login is kept there. Unlock it to open Yapfast."
+msgstr ""
+
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your login is kept there. Yapfast opens as soon as it runs."
+msgstr ""
+
 #: crates/yapfast-iced/src/settings/pages/notifications.rs
 msgid "Your Matrix notification rules decide"
 msgstr "Le regole delle notifiche di Matrix decidono"
@@ -11762,6 +11790,10 @@ msgstr "Il tuo sistema smorza ciò che si trova dietro alla finestra, quanto lo 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Your system doesn't support blur behind windows, so this is tint only."
 msgstr "Il tuo sistema non supporta lo smorzamento dietro le finestre, quindi è solo un'opacità."
+
+#: crates/yapfast-iced/src/signin.rs
+msgid "Your system's password store is locked"
+msgstr ""
 
 #: crates/yapfast-iced/src/settings/pages/accessibility.rs
 msgid "Your theme lays messages out its own way, so they keep its layout."

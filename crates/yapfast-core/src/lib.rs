@@ -63,6 +63,8 @@ pub mod leveling;
 pub mod links;
 pub mod logging;
 #[cfg(feature = "discord")]
+pub mod login_wait;
+#[cfg(feature = "discord")]
 mod lottie;
 #[cfg(feature = "discord")]
 mod low_delay;

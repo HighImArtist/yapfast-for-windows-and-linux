@@ -249,7 +249,7 @@ fn with_entry<T>(
 /// login can't be kept. With the test server, `YAPFAST_DISCORD_TEST_NO_KEYRING`
 /// answers as a Linux desktop without a keyring does, until [`keep_in_file`].
 pub fn check() -> Result<()> {
-    if crate::client::test_server().is_some() {
+    if in_memory() {
         return match std::env::var_os("YAPFAST_DISCORD_TEST_NO_KEYRING") {
             Some(set) if !set.is_empty() && !TEST_IN_FILE.load(Ordering::Relaxed) => {
                 Err(KeyringTrouble::Missing.into())
@@ -267,6 +267,13 @@ pub fn check() -> Result<()> {
         })
         .map_err(|error| refused(&error, "could not access the OS credential store")),
     }
+}
+
+/// Whether the logins stay in memory: with the test server, but for a test of
+/// the keyring itself, which sets `YAPFAST_DISCORD_TEST_KEYRING`.
+fn in_memory() -> bool {
+    crate::client::test_server().is_some()
+        && std::env::var_os("YAPFAST_DISCORD_TEST_KEYRING").is_none()
 }
 
 /// [`keep_in_file`] was chosen in a run with the test server, whose logins
@@ -504,7 +511,7 @@ fn with_vault<T>(run: impl FnOnce(&dyn Vault) -> Result<T>) -> Result<T> {
     let _guard = GUARD
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if crate::client::test_server().is_some() {
+    if in_memory() {
         run(test_vault())
     } else if let Some(file) = InFile::chosen() {
         run(&file)

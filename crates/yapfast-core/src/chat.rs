@@ -6693,6 +6693,12 @@ pub enum Event {
     Sync(bool),
     Error(String),
     LoggedOut,
+    /// The start found no account linked on this device.
+    #[cfg(feature = "discord")]
+    NotLinked,
+    /// The start waits for the login, or gave up on a store kept locked.
+    #[cfg(feature = "discord")]
+    LoginWaits(crate::login_wait::Waiting),
     /// The plugin runtime changed what a plugin draws.
     #[cfg(feature = "plugins")]
     PluginSlot(crate::plugins::slots::Output),
@@ -7281,21 +7287,23 @@ pub fn notification_text(markdown: &str) -> String {
 }
 
 /// Whether Yapfast can start without the sign-in screen: with a saved Matrix
-/// session, or always in a build without Matrix, where Discord uses the
-/// account linked on this device.
+/// session, or in a build without Matrix, where the start finds out whether
+/// an account is linked on this device ([`crate::login_wait`]).
 pub fn can_restore(root: &std::path::Path) -> bool {
-    #[cfg(feature = "matrix")]
-    return root.join("active.json").exists();
-    #[cfg(all(not(feature = "matrix"), feature = "discord"))]
-    return {
-        let _ = root;
-        yapfast_discord::token::load().is_ok()
+    !cfg!(feature = "matrix") || used_before(root)
+}
+
+/// Whether an account was in use here, as the files it left say, without
+/// asking the password store: that can take until someone types its password.
+pub fn used_before(root: &std::path::Path) -> bool {
+    let left = if cfg!(feature = "matrix") {
+        &["active.json"][..]
+    } else if cfg!(feature = "discord") {
+        &["discord-account.json", "discord-logins.json"]
+    } else {
+        return true;
     };
-    #[cfg(not(any(feature = "matrix", feature = "discord")))]
-    {
-        let _ = root;
-        true
-    }
+    left.iter().any(|file| root.join(file).exists())
 }
 
 /// A Discord account linked on this device, as the account switcher lists it.
@@ -7431,6 +7439,29 @@ pub async fn run(
             return;
         }
     };
+    #[cfg(all(feature = "discord", not(feature = "matrix")))]
+    if connection.is_none() && matches!(start, Start::Restore) {
+        use crate::login_wait::{self, Ended, Waiting};
+        let told = match login_wait::until_read(
+            login_wait::TIMES,
+            used_before(&root),
+            login_wait::read,
+            login_wait::running,
+            |waiting| {
+                let _ = events.send(Event::LoginWaits(waiting));
+            },
+        )
+        .await
+        {
+            Ended::Go => None,
+            Ended::NotLinked => Some(Event::NotLinked),
+            Ended::Locked => Some(Event::LoginWaits(Waiting::Locked)),
+        };
+        if let Some(told) = told {
+            let _ = events.send(told);
+            return;
+        }
+    }
     // Discord connects when this device has a linked account; see docs/discord/README.md.
     // Why a linked account isn't running answers the commands that need it.
     #[cfg(feature = "discord")]

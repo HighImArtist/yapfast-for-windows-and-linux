@@ -17,6 +17,11 @@ pub fn began() {
     let _ = BEGAN.set(Instant::now());
 }
 
+/// When the process began, if it was marked.
+pub fn beginning() -> Option<Instant> {
+    BEGAN.get().copied()
+}
+
 /// The window was built.
 pub fn window() {
     let _ = WINDOW.set(Instant::now());

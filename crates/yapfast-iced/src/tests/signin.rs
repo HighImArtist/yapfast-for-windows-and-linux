@@ -193,6 +193,44 @@ fn a_saved_account_restoring_at_start_shows_only_the_notice_until_it_fails() {
     assert!(shows(&app, "Sign in to Yapfast"));
 }
 
+/// The system's password store can be locked or not run yet as the desktop
+/// starts: the window says so, and never asks to sign in on its own.
+#[test]
+fn a_start_says_it_waits_for_the_password_store() {
+    use yapfast_core::{chat::Event, login_wait::Waiting};
+    let folder = tempfile::tempdir_in(local()).expect("test folder");
+    let mut app = start(&folder, false);
+    app.client.app.state.busy = true;
+    app.sign_in.starting = true;
+    let tell = |app: &mut crate::app::App, waiting| {
+        app.client.app.apply(Event::LoginWaits(waiting));
+        let _ = app.sync();
+        assert!(!shows(app, "Sign in to Yapfast"));
+    };
+    tell(&mut app, Waiting::Opening);
+    assert!(shows(&app, "Waiting for your system's password store"));
+    assert!(!shows(&app, "Sign in another way"), "it may just ask");
+    tell(&mut app, Waiting::Missing);
+    assert!(shows(&app, "No password store is running"));
+    assert!(!shows(&app, "Try again"), "it goes on by itself");
+    tell(&mut app, Waiting::Locked);
+    assert!(shows(&app, "Your system's password store is locked"));
+    assert!(shows(&app, "Try again"));
+    interact(&mut app, |ui| {
+        ui.click("Sign in another way").expect("the button");
+    });
+    let _ = app.sync();
+    assert!(shows(&app, "Sign in to Yapfast"));
+    // Without an account the start ends there quietly.
+    app.client.app.state.busy = true;
+    app.client.app.state.notice = Some("Connecting to Discord...".into());
+    app.sign_in.starting = true;
+    app.client.app.apply(Event::NotLinked);
+    let _ = app.sync();
+    assert!(shows(&app, "Sign in to Yapfast"));
+    assert!(!shows(&app, "Connecting to Discord..."));
+}
+
 #[test]
 fn the_sign_in_screen_lets_go_of_the_timelines_pictures() {
     let (mut app, _folder) = preview();

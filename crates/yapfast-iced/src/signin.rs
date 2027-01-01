@@ -17,7 +17,7 @@ use crate::{
     app::{App, Message},
     controls::{Kind, action, bar, field},
     ctx::{Ctx, Cx},
-    fonts::BOLD,
+    fonts::{BOLD, SEMIBOLD},
     pictures::Icon,
     style::{card_shadow, fill, rounded, scrollbar},
     theme::Theme,
@@ -104,6 +104,8 @@ pub enum Event {
     Password(String),
     Login,
     Restore,
+    /// The sign-in screen instead of waiting for the saved login.
+    LeaveRestore,
     Preview,
     /// Discord: show the code (or a new one), open the token's field,
     /// write the token, link with it, open the captcha again; without a
@@ -131,6 +133,7 @@ impl std::fmt::Debug for Event {
             Event::Password(_) => "Password(..)",
             Event::Login => tr("Login"),
             Event::Restore => tr("Restore"),
+            Event::LeaveRestore => "LeaveRestore",
             Event::Preview => tr("Preview"),
             Event::ShowCode => "ShowCode",
             Event::OpenToken => "OpenToken",
@@ -178,6 +181,10 @@ impl SignIn {
             }
             Event::Restore => {
                 cx.dispatch(Action::Restore);
+                return Task::none();
+            }
+            Event::LeaveRestore => {
+                cx.dispatch(Action::LeaveRestore);
                 return Task::none();
             }
             Event::Preview => {
@@ -251,7 +258,7 @@ impl SignIn {
     }
 
     fn take_in(&mut self, state: &AppState, root: &std::path::Path) {
-        if !state.busy {
+        if !state.busy && state.login_waits.is_none() {
             self.starting = false;
         }
         // Add Account, in Manage Accounts, links another beside the one in
@@ -294,14 +301,10 @@ pub fn view<'a>(cx: Ctx<'a>) -> Element<'a, Message> {
     let state = cx.state;
     let rail = theme.rail;
     if cx.sign_in.starting {
-        return container(
-            text(state.notice.clone().unwrap_or_default())
-                .size(14)
-                .color(theme.muted),
-        )
-        .center(Length::Fill)
-        .style(move |_| fill(rail))
-        .into();
+        return container(starting(cx))
+            .center(Length::Fill)
+            .style(move |_| fill(rail))
+            .into();
     }
     let form = if MATRIX {
         matrix_form(cx)
@@ -392,6 +395,57 @@ pub fn view<'a>(cx: Ctx<'a>) -> Element<'a, Message> {
         .height(Length::Fill)
         .style(move |_| fill(rail))
         .into()
+}
+
+/// What a start on a saved account does, or waits for.
+fn starting<'a>(cx: Ctx<'a>) -> Element<'a, Message> {
+    use yapfast_core::login_wait::Waiting;
+    let theme = cx.look.theme;
+    let line = |text_: String, size, color| {
+        text(text_)
+            .size(size)
+            .color(color)
+            .align_x(Alignment::Center)
+    };
+    let Some(waiting) = cx.state.login_waits else {
+        let notice = cx.state.notice.clone().unwrap_or_default();
+        return line(notice, 14, theme.muted).into();
+    };
+    let (title, more) = match waiting {
+        Waiting::Opening => (
+            tr("Waiting for your system's password store"),
+            tr("Your login is kept there. Type its password if it asks for one."),
+        ),
+        Waiting::Missing => (
+            tr("No password store is running"),
+            tr("Your login is kept there. Yapfast opens as soon as it runs."),
+        ),
+        Waiting::Locked => (
+            tr("Your system's password store is locked"),
+            tr("Your login is kept there. Unlock it to open Yapfast."),
+        ),
+    };
+    let mut page = column![
+        line(title.into(), 16, theme.text).font(SEMIBOLD),
+        line(more.into(), 14, theme.muted),
+    ]
+    .spacing(8)
+    .max_width(420)
+    .align_x(Alignment::Center);
+    if waiting != Waiting::Opening {
+        let act = |label, kind, event| action(theme, label, kind, Some(Message::SignIn(event)));
+        let mut buttons = row![].spacing(8);
+        if waiting == Waiting::Locked {
+            buttons = buttons.push(act(tr("Try again"), Kind::Primary, Event::Restore));
+        }
+        buttons = buttons.push(act(
+            tr("Sign in another way"),
+            Kind::Ghost,
+            Event::LeaveRestore,
+        ));
+        page = page.push(Space::new().height(8)).push(buttons);
+    }
+    page.into()
 }
 
 /// Linking Discord, in a build without Matrix.

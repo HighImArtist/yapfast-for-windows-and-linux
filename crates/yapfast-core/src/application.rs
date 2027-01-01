@@ -1097,6 +1097,9 @@ pub struct AppState {
     pub online: bool,
     pub storage: Option<&'static str>,
     pub notice: Option<String>,
+    /// What the start waits for before it has the login.
+    #[cfg(feature = "discord")]
+    pub login_waits: Option<crate::login_wait::Waiting>,
     /// Shared with the networks' lists they're shown from.
     pub rooms: Vec<Arc<ChatRoom>>,
     pub servers: Vec<Arc<ChatServer>>,
@@ -2767,6 +2770,9 @@ pub enum Action {
         password: String,
     },
     Restore,
+    /// Stop waiting for the password store, for the sign-in screen.
+    #[cfg(feature = "discord")]
+    LeaveRestore,
     Recover(String),
     RefreshTrust,
     RetrySync,
@@ -3732,6 +3738,8 @@ pub struct ActivityButtonPress {
 /// An adapter executes these effects with the shared backend, then applies its events.
 pub enum Effect {
     Start(chat::Start),
+    /// Stop what [`Effect::Start`] started.
+    Stop,
     Backend(Command),
     /// Notify the person of a new message, if they aren't looking at Yapfast.
     Notify(chat::Alert),
@@ -5559,6 +5567,15 @@ impl Application {
                     self.start(chat::Start::Restore)
                 }
             }
+            #[cfg(feature = "discord")]
+            Action::LeaveRestore => {
+                if self.state.login_waits.take().is_none() {
+                    return vec![];
+                }
+                self.state.busy = false;
+                self.state.notice = None;
+                vec![Effect::Stop]
+            }
             Action::Recover(key) => self.recover(key),
             Action::RefreshTrust => {
                 if self.state.busy || self.state.preview || self.state.account.is_none() {
@@ -6777,6 +6794,10 @@ impl Application {
                 #[cfg(feature = "plugins")]
                 let told = user.clone();
                 self.state.account = Some(user);
+                #[cfg(feature = "discord")]
+                {
+                    self.state.login_waits = None;
+                }
                 #[cfg(feature = "plugins")]
                 self.plugins_account_ready(&told, trusted);
                 self.state.trusted = trusted;
@@ -7645,6 +7666,25 @@ impl Application {
             Event::Error(error) => {
                 self.state.busy = false;
                 self.state.notice = Some(error);
+                #[cfg(feature = "discord")]
+                {
+                    self.state.login_waits = None;
+                }
+            }
+            #[cfg(feature = "discord")]
+            Event::NotLinked => {
+                self.state.busy = false;
+                self.state.notice = None;
+                self.state.login_waits = None;
+                #[cfg(feature = "plugins")]
+                if let Some(mut plugins) = self.state.plugins.take() {
+                    plugins.shutdown();
+                }
+            }
+            #[cfg(feature = "discord")]
+            Event::LoginWaits(waiting) => {
+                self.state.busy = waiting != crate::login_wait::Waiting::Locked;
+                self.state.login_waits = Some(waiting);
             }
             // The plugin system tells the application what a hook answered and
             // what a tap saw here, on the path every other event takes.
@@ -7676,6 +7716,10 @@ impl Application {
 
     fn start(&mut self, start: chat::Start) -> Vec<Effect> {
         self.state.busy = true;
+        #[cfg(feature = "discord")]
+        {
+            self.state.login_waits = None;
+        }
         self.state.notice = Some(if cfg!(feature = "matrix") {
             "Connecting to Matrix...".into()
         } else {

@@ -45,6 +45,9 @@ struct Share {
     key: Option<String>,
     /// Uploading the stream's latest preview.
     preview: Option<tokio::task::JoinHandle<()>>,
+    /// What it was started with, and when.
+    quality: StreamQuality,
+    asked: std::time::Instant,
 }
 
 impl Share {
@@ -57,6 +60,10 @@ impl Share {
         } else {
             stream_worker::Source::Screen
         };
+        tracing::info!(
+            dialog = stream_worker::portal_picks(),
+            "asking for what to share"
+        );
         let (worker, frames, reports) = Worker::share(source, quality, state.stream_audio.clone())?;
         state.sharing = Some(Sharing {
             phase: SharePhase::Choosing,
@@ -72,7 +79,17 @@ impl Share {
             reports,
             key: None,
             preview: None,
+            quality,
+            asked: std::time::Instant::now(),
         })
+    }
+
+    /// Logs how the question what to share ended, and how long it took.
+    fn answered(&self, answer: &str) {
+        tracing::info!(
+            waited_ms = self.asked.elapsed().as_millis() as u64,
+            "what to share: {answer}"
+        );
     }
 
     /// Uploads a preview of the stream, in place of one still uploading.
@@ -113,6 +130,8 @@ impl Share {
         }
         if let Some(key) = &self.key {
             discord.end_stream(key);
+        } else {
+            self.answered("nothing");
         }
         drop(self.worker);
         state.sharing = None;
@@ -1029,6 +1048,23 @@ async fn attempt(
                                 tracing::warn!(error = format!("{error:#}"), "could not switch what's shared");
                             }
                         }
+                        Some(Command::AskAgain) => {
+                            let choosing = state.sharing.as_ref().is_some_and(|sharing| sharing.phase == SharePhase::Choosing);
+                            if let Some(waiting) = share.take_if(|_| choosing) {
+                                waiting.answered("no answer yet, asking again");
+                                let quality = waiting.quality;
+                                // Its dialog closes with it.
+                                drop(waiting);
+                                match Share::start(state, quality) {
+                                    Ok(started) => share = Some(started),
+                                    Err(error) => {
+                                        state.sharing = None;
+                                        state.window_audio(None);
+                                        state.error = Some(said(&format!("{error:#}"), "Could not share your screen.", "Could not share your screen."));
+                                    }
+                                }
+                            }
+                        }
                         Some(Command::StopLive) => {
                             if let Some(stopped) = share.take() {
                                 stopped.stop(discord, state);
@@ -1129,6 +1165,7 @@ async fn attempt(
                         Some(Report::SourceTitle(title)) => {
                             if let Some(sharing) = &mut state.sharing {
                                 sharing.source_title = Some(title.into());
+                                state.sources_shown += 1;
                             }
                         }
                         Some(Report::SourceSize { width, height }) => {
@@ -1142,6 +1179,7 @@ async fn attempt(
                             {
                                 sharing.phase = SharePhase::Starting;
                                 if let Some(going) = share.as_mut() {
+                                    going.answered("picked");
                                     going.key = Some(stream::key(guild, &channel, &me));
                                 }
                                 let (discord, guild, channel) = (discord.clone(), guild.to_owned(), channel.clone());
