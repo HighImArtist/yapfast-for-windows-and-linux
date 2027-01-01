@@ -838,6 +838,11 @@ fn a_forum_sorts_filters_by_tag_and_renders_gallery_layout() {
     assert!(shows(&app, "Crash fix"));
     assert!(shows(&app, "Dark theme"));
 
+    // A right press on a post opens its menu.
+    interact(&mut app, |ui| super::right_click(ui, "Crash fix"));
+    assert!(shows(&app, "Follow Post"));
+    let _ = app.update(crate::app::Message::Menu(crate::menus::Event::Close));
+
     // Clicking a tag filter pill narrows the visible cards and shows Clear.
     interact(&mut app, |ui| {
         ui.click("Feature").expect("Feature tag filter");
@@ -909,6 +914,9 @@ fn a_forum_sorts_filters_by_tag_and_renders_gallery_layout() {
     assert!(app.client.state().forum().unwrap().gallery);
     assert!(shows(&app, "Crash fix"));
     assert!(shows(&app, "Dark theme"));
+    interact(&mut app, |ui| super::right_click(ui, "Crash fix"));
+    assert!(shows(&app, "Follow Post"));
+    let _ = app.update(crate::app::Message::Menu(crate::menus::Event::Close));
 
     // Reset puts back the forum's defaults and keeps the picked tags.
     interact(&mut app, |ui| {

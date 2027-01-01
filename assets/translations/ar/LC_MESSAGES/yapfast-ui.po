@@ -2695,6 +2695,10 @@ msgstr "لم يتم تحميل المناطق"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "إنشاء"
@@ -6531,10 +6535,6 @@ msgstr "لم تُرسل بعد. يُرسلها Yapfast عند استعادة ا�
 msgid "Not sent."
 msgstr "لم تُرسل بعد"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "لم يُرسل. رفض الخادم هذا الرسالة."
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "غير محدد"
@@ -9285,7 +9285,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "وضع البث"
 
@@ -9756,10 +9756,6 @@ msgstr "يحتوي مسار التحديث على رمز لا يمكن لمحر�
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "يمكن للنافذة أن تكون شفافة فقط أثناء رسمها من قبل وحدة المعالجة. افتح تفعيل الرسم باستخدام وحدة المعالجة في المُستوى المتقدم."
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "لا يمكن للنافذة أن تكون شفافة على ويندوز بعد."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

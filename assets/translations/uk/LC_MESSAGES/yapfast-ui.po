@@ -2689,6 +2689,10 @@ msgstr "Не вдалося завантажити регіони"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "Створити"
@@ -6519,10 +6523,6 @@ msgstr "Не відправлено. Yapfast відправить його, ко
 msgid "Not sent."
 msgstr "Не відправлено."
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "Не відправлено. Сервер відхилив це повідомлення."
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "Не встановлено"
@@ -9270,7 +9270,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "Режим стримера"
 
@@ -9741,10 +9741,6 @@ msgstr "Шлях до оновлення містить символ, з яки�
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "Вікно може бути прозорим тільки тоді, коли GPU малює його. Увімкніть рендеринг GPU в Розширеному."
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "Вікно ще не може бути прозорим у Windows."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

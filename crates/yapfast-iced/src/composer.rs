@@ -1431,7 +1431,17 @@ fn composer_box<'a>(ctx: crate::ctx::Ctx<'a>, look: &Look) -> Element<'a, Messag
     // A plugin may hide the composer's own buttons (`composer.plus`,
     // `composer.gif`, `composer.sticker`, `composer.emoji`); the field and
     // Send stay.
-    let hidden = |which: Hidden| hides(ctx, which);
+    // In a narrow chat the field keeps room for its words: the emoji's
+    // picker has the GIFs and stickers too.
+    let narrow = |least: f32| (1.0..least).contains(&ctx.lanes.timeline.width);
+    let hidden = |which: Hidden| {
+        hides(ctx, which)
+            || match which {
+                Hidden::Gif => narrow(340.0),
+                Hidden::Sticker => narrow(400.0),
+                _ => false,
+            }
+    };
     let plus = (!hidden(Hidden::Plus)).then(|| {
         keyed_button(
             ctx,
@@ -1455,7 +1465,7 @@ fn composer_box<'a>(ctx: crate::ctx::Ctx<'a>, look: &Look) -> Element<'a, Messag
     // picker, in a Discord room.
     let mut buttons = row![].spacing(6).align_y(Alignment::End);
     // The formatting preview leads the row, the voice message after it.
-    if !commanding {
+    if !commanding && (!narrow(400.0) || ctx.composer.preview_for(Writing::Draft).is_some()) {
         buttons = buttons.push(lift(preview_button(ctx, Writing::Draft, look.enabled)));
     }
     let can_voice = look.enabled && ctx.app.can_record_voice_messages();

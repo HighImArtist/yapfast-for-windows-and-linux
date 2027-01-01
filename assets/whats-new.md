@@ -36,6 +36,33 @@
 - Calls work well again after you turn a VPN on or off, and GIFs show much sooner.
 - Saving pictures and files works again in a channel that has been open for a long time.
 
+## 0.5.1-10 2027-01-01
+
+### Updates
+
+- When a new version came out soon after the last one, its download could break right after an update. It now waits a few seconds first.
+
+### Calls
+
+- In a narrow window, the call buttons and people's pictures fit, so Leave is always in reach.
+- Someone's voice no longer skips for a moment while Discord tests the connection.
+
+### Messages
+
+- "Can't reach Discord" goes away once the connection is back.
+- A message that couldn't be sent only says so, and no longer that the server refused it.
+- The message box keeps room for your words in a narrow chat.
+
+### Forums
+
+- Right-click a post in the list for its menu.
+- In a narrow list, the tags stand next to each other again.
+
+### Settings
+
+- The search finds Streamer Mode.
+- Long names and their labels no longer run into each other, in the settings search and in a server's member list.
+
 ## 0.5.1-9 2027-01-01
 
 ### Calls and streams

@@ -528,6 +528,13 @@ pub async fn prepare(
             &[&asset.name],
         )
     })?;
+    if let Target::Folder { program, .. } = target {
+        let folder = folder_of(program).to_owned();
+        runtime
+            .spawn_blocking(move || folder::wait_until_kept(&folder))
+            .await
+            .map_err(|_| tr("The update stopped partway.").to_owned())?;
+    }
     progress.stage(Stage::Downloading)?;
     let part = target.staging().map_err(|error| error.to_string())?;
     let actual = download(client, &asset.url, &part, asset.size, &progress).await?;

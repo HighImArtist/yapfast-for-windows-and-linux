@@ -162,7 +162,6 @@ fn heading<'a>(theme: &Theme, words: &'a str, size: u32, share: u16) -> Element<
         .size(size)
         .font(BOLD)
         .color(theme.secondary)
-        .wrapping(text::Wrapping::None)
         .width(Length::FillPortion(share))
         .into()
 }

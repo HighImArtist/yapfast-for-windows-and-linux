@@ -3232,6 +3232,21 @@ fn a_search_finds_a_setting_and_opens_its_page_at_it() {
     assert_eq!(app.win.settings.get().and_then(|s| s.found), None);
 }
 
+/// Streamer Mode, whose rows aren't in the catalog, is found by what it
+/// does.
+#[test]
+fn a_search_finds_streamer_mode() {
+    let (mut app, _folder) = preview();
+    open(&mut app, Section::Account);
+    let _ = app.update(crate::app::settings(Event::Search("blur names".into())));
+    interact(&mut app, |ui| {
+        ui.click("Covers names, messages and more while others can see your screen.")
+            .expect("the result");
+    });
+    let settings = app.win.settings.get().expect("still open");
+    assert_eq!(settings.section(), Section::StreamerMode);
+}
+
 /// A search that matches nothing says so, and doesn't list settings this
 /// account has no row for.
 #[test]
@@ -3369,9 +3384,11 @@ fn a_settings_info_button_shows_its_longer_explanation() {
 fn the_window_page_has_what_left_appearance_and_advanced() {
     let (mut app, _folder) = preview();
     open(&mut app, Section::Window);
-    for words in ["Transparency", "Starting and closing", "Close to tray"] {
+    for words in ["Starting and closing", "Close to tray"] {
         assert!(shows(&app, words), "{words}");
     }
+    let see_through = crate::see_through::AVAILABLE;
+    assert_eq!(shows(&app, "Transparency"), see_through);
     open(&mut app, Section::Appearance);
     assert!(!shows(&app, "Close to tray") && !shows(&app, "Transparency"));
     open(&mut app, Section::Advanced);

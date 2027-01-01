@@ -2687,6 +2687,10 @@ msgstr "Regio's kunnen niet worden geladen"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "Creëren"
@@ -6515,10 +6519,6 @@ msgstr "Nog niet verzonden. Yapfast stuurt het uit als de verbinding terugkeert.
 msgid "Not sent."
 msgstr "Nog niet verzonden"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "Niet verzonden. De server heeft dit bericht geweigerd."
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "Niet ingesteld"
@@ -9265,7 +9265,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "Streamer-modus"
 
@@ -9736,10 +9736,6 @@ msgstr "De pad van de update bevat een teken dat de installer niet kan starten."
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "Het venster is alleen zichtbaar wanneer de GPU het tekent. Schakel GPU-afbeelding in Advanced in."
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "Het venster kan op Windows nog niet zichtbaar zijn."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

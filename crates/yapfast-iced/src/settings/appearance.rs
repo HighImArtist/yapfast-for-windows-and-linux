@@ -1620,15 +1620,14 @@ impl<'a> Page<'a> {
         let message =
             |change: See| crate::app::settings(SettingsEvent::Pref(Pref::SeeThrough(change)));
         let card = self.card(Card::SeeThrough);
-        let rests = if !crate::see_through::AVAILABLE {
-            Some(tr("The window can't be see-through on Windows yet."))
-        } else if !crate::renderer::gpu() {
-            Some(tr(
+        if !crate::see_through::AVAILABLE {
+            return None;
+        }
+        let rests = (!crate::renderer::gpu()).then(|| {
+            tr(
                 "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced.",
-            ))
-        } else {
-            None
-        };
+            )
+        });
         if rests.is_some() {
             return card
                 .push(self.row(Key::SeeThrough).off(rests).view(self.cx.look))

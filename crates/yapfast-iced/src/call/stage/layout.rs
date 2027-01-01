@@ -372,7 +372,9 @@ pub fn tiles(
     let tile_width = if focusing {
         strip_width
     } else if count <= 4 {
-        fitted(columns).max(160.0)
+        // Never wider than the stage, as in a short call beside a chat.
+        let share = (span - (columns as f32 - 1.0) * gap) / columns as f32;
+        fitted(columns).max(160.0_f32.min(share))
     } else if fit_all.is_some() {
         fitted(columns)
     } else {

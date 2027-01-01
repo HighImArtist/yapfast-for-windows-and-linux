@@ -1355,7 +1355,7 @@ fn the_calls_panel_goes_back_to_the_lists_foot() {
 fn leave_stays_whole_in_a_narrow_call() {
     use iced_test::{Simulator, selector::Candidate};
     let (app, _folder, _) = in_call();
-    for width in [424.0_f32, 800.0] {
+    for width in [222.0_f32, 306.0, 353.0, 424.0, 800.0] {
         let size = Size::new(width, 500.0);
         let view = crate::call::stage::controls_for_test(&app);
         let mut ui = Simulator::with_size(iced::Settings::default(), size, view);

@@ -966,11 +966,14 @@ fn direct_welcome<'a>(ctx: crate::ctx::Ctx<'a>) -> Element<'a, Message> {
                 .spacing(8)
                 .align_y(Alignment::Center),
             )
+            // Not where the buttons go under it.
             .push(
-                container(Space::new())
-                    .width(4)
-                    .height(4)
-                    .style(move |_| rounded(dot, 2)),
+                (!(1.0..400.0).contains(&ctx.lanes.timeline.width)).then(|| {
+                    container(Space::new())
+                        .width(4)
+                        .height(4)
+                        .style(move |_| rounded(dot, 2))
+                }),
             );
     }
     let button_face =

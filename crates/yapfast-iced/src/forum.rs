@@ -647,13 +647,12 @@ pub fn view<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
     .spacing(8)
     .align_y(Alignment::Center);
     if !info.tags.is_empty() {
-        let mut pills = row![].spacing(6).align_y(Alignment::Center);
         for tag in &info.tags {
             let active = forum.tags().iter().any(|id| id == &tag.id);
-            pills = pills.push(filter_tag_pill(ctx, tag, active));
+            controls_bar = controls_bar.push(filter_tag_pill(ctx, tag, active));
         }
         if !forum.tags().is_empty() {
-            pills = pills.push(
+            controls_bar = controls_bar.push(
                 button(
                     container(text(tr("Clear")).size(12).font(SEMIBOLD).color(theme.muted))
                         .padding([0, 8])
@@ -665,9 +664,8 @@ pub fn view<'a>(ctx: crate::ctx::Ctx<'a>) -> Option<Element<'a, Message>> {
                 .style(controls::lit_style(None, theme.hover, 14.0)),
             );
         }
-        controls_bar =
-            controls_bar.push(container(pills.wrap().vertical_spacing(6)).width(Length::Fill));
     }
+    let controls_bar = controls_bar.wrap().vertical_spacing(6);
     page = page.push(container(controls_bar).padding(Padding::ZERO.left(16).right(16).bottom(10)));
     if let Some(note) = &ctx.forum_post.note {
         page = page.push(
@@ -1072,7 +1070,7 @@ fn gallery_card<'a>(
     body = body.push(foot);
 
     let (rest, lit, edge, edge_lit) = (theme.hover, theme.raised, theme.line, theme.active);
-    button(
+    let face = button(
         column![container(cover).padding(Padding::new(6.0).bottom(0)), body]
             .width(Length::Fill)
             .height(Length::Fill),
@@ -1081,7 +1079,11 @@ fn gallery_card<'a>(
     .width(Length::FillPortion(1))
     .height(GALLERY_CARD)
     .on_press(Message::Forum(Event::Open(card.room.clone())))
-    .style(controls::outlined_lit_style(rest, lit, edge, edge_lit, 8.0))
+    .style(controls::outlined_lit_style(rest, lit, edge, edge_lit, 8.0));
+    let (room, spot) = (card.room.clone(), ctx.pressed);
+    crate::widgets::RightPress::new(face, move |_| {
+        Message::Side(crate::sidebar::Event::Menu(room.clone(), spot.get()))
+    })
     .into()
 }
 
@@ -1250,6 +1252,10 @@ fn post_card<'a>(ctx: crate::ctx::Ctx<'a>, card: &'a Card) -> Element<'a, Messag
     .style(crate::controls::outlined_lit_style(
         rest, lit, edge, edge_lit, 8.0,
     ));
+    let (room, spot) = (card.room.clone(), ctx.pressed);
+    let face = crate::widgets::RightPress::new(face, move |_| {
+        Message::Side(crate::sidebar::Event::Menu(room.clone(), spot.get()))
+    });
     container(face)
         .padding(Padding::ZERO.left(16).right(16).bottom(8))
         .into()

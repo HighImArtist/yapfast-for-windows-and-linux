@@ -1387,6 +1387,7 @@ impl<'a> Page<'a> {
             Key::DiscordLinks => platform.discord_links.is_some(),
             Key::SystemTitleBar | Key::DiscordBar => crate::window_bar::offered(),
             Key::SubmenusSlide => crate::menus::folds(self.cx.layout),
+            Key::SeeThrough => crate::see_through::AVAILABLE,
             _ => true,
         };
         has && self.lists(key.section())

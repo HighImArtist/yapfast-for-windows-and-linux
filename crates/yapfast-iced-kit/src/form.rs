@@ -1407,7 +1407,8 @@ impl<'a, M: Clone + 'a> Row<'a, M> {
             ));
             long = open.then_some(words);
         }
-        let mut words = column![name].spacing(2);
+        // What doesn't fit beside the label goes under it.
+        let mut words = column![name.wrap().vertical_spacing(2)].spacing(2);
         if let Some(hint) = self.off.or(self.hint) {
             words = words.push(note(theme, hint));
         }

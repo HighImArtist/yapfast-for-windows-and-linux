@@ -2687,6 +2687,10 @@ msgstr "نمی‌تواند مناطق را بارگذاری کند"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "ایجاد"
@@ -6515,10 +6519,6 @@ msgstr "هنوز ارسال نشده. Yapfast وقتی اتصال باز می‌
 msgid "Not sent."
 msgstr "هنوز ارسال نشده"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "ارسال نشده. سرور این پیام را رد کرد."
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "تنظیم نشده"
@@ -9265,7 +9265,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "حالت استریم"
 
@@ -9736,10 +9736,6 @@ msgstr "مسیر به‌روزرسانی شامل کاراکتری است که �
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "پنجره فقط در زمانی قابل مشاهده است که گرافیک GPU آن را رسم کند. در تنظیمات پیشرفته، رسم GPU را فعال کنید."
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "هنوز در ویندوز پنجره قابل مشاهده نیست."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

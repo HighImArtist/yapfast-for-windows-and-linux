@@ -699,6 +699,12 @@ impl Application {
         let connections_changed = snapshot.connections_changed;
         let new_session = !self.state.discord_online || self.state.discord_user != snapshot.user_id;
         self.state.discord_online = snapshot.status == yapfast_discord::service::Status::Online;
+        if self.state.discord_online
+            && new_session
+            && self.state.notice.as_deref() == Some("Can't reach Discord.")
+        {
+            self.state.notice = None;
+        }
         self.state.discord_stopped = match &snapshot.status {
             yapfast_discord::service::Status::Stopped { reason, relink } => {
                 if *relink

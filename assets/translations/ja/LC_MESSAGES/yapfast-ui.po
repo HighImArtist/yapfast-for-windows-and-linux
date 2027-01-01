@@ -2685,6 +2685,10 @@ msgstr "リージョンの読み込みに失敗しました"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "新規作成"
@@ -6511,10 +6515,6 @@ msgstr "送信されていません。接続が復活すると Yapfast が送信
 msgid "Not sent."
 msgstr "送信されていません"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "送信できませんでした。サーバーがこのメッセージを拒否しました。"
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "未設定"
@@ -9260,7 +9260,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "配信モード"
 
@@ -9731,10 +9731,6 @@ msgstr "更新のパスにインストーラーが起動できない文字が含
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "GPUが描画している間だけ窓が透過表示できます。詳細設定でGPUレンダリングを有効にします。"
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "Windowsではまだ透過表示が使えません。"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

@@ -150,7 +150,7 @@ fn buttons<'a>(cx: Ctx<'a>, gate: &Gate, back: Message, on: Message) -> Element<
     if gate.kind != GateKind::TooYoung {
         row = row.push(press(tr("Continue"), Kind::Primary, on));
     }
-    row.into()
+    row.wrap().vertical_spacing(8).into()
 }
 
 /// What joining a voice channel behind a gate asks first.

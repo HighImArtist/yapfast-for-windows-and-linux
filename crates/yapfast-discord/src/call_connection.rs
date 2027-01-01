@@ -74,6 +74,9 @@ const SPARE_OVER: u32 = 25;
 /// At most this many packets wait, 400 ms; beyond, the oldest go, so a
 /// stall never turns into lasting delay.
 const MOST: usize = 20;
+/// Packets kept of a speaker at most with the skipped ones: padding can come
+/// 70 to a frame.
+const MOST_WAITING: usize = 1000;
 /// A speaker missing this many packets in a row has stopped: 100 ms.
 const GONE: u8 = 5;
 /// A decoded frame quieter than this, in mean square of full scale, can be
@@ -1595,7 +1598,7 @@ impl Speaker {
         // Skipped packets don't count, as they hold nothing to wait for,
         // but a run of them is bounded too. A stopped speaker stays
         // stopped: dropped packets piling up mustn't start it.
-        while self.queued() > MOST || self.waiting.len() > MOST * 4 {
+        while self.queued() > MOST || self.waiting.len() > MOST_WAITING {
             self.waiting.pop_front();
             if self.next.is_some() {
                 self.next = self.waiting.front().map(|(sequence, _, _)| *sequence);
@@ -2312,6 +2315,34 @@ mod tests {
         assert_eq!(media.speakers[&100].concealed, 0);
         assert_eq!(media.diagnostics.dave_dropped, 0);
         assert!(media.dropped.is_empty());
+    }
+
+    /// The voice server measures a line with a burst of padding, tens of
+    /// packets to a speaker's one: none of their audio goes for it.
+    #[test]
+    fn a_burst_of_padding_costs_no_audio() {
+        for cushion in [START - 1, MOST_CUSHION] {
+            for padding in [15, 37, 70] {
+                let mut encoder = opus::Encoder::new(1, opus::Application::Voice, BITRATE).unwrap();
+                let mut speaker = Speaker::new(7).unwrap();
+                speaker.set_cushion(cushion);
+                let mut sequence = 0;
+                for frame in 0..200u32 {
+                    let packet = tone(&mut encoder, frame as usize);
+                    speaker.push(sequence, frame * FRAME as u32, packet);
+                    sequence += 1;
+                    if (100..110).contains(&frame) {
+                        for _ in 0..padding {
+                            speaker.skip(sequence, frame * FRAME as u32);
+                            sequence += 1;
+                        }
+                    }
+                    speaker.next();
+                }
+                assert_eq!(speaker.concealed, 0, "{padding} to a packet");
+                assert_eq!(speaker.queued(), cushion, "{padding} to a packet");
+            }
+        }
     }
 
     #[test]

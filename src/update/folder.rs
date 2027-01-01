@@ -7,6 +7,7 @@ use std::{
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
     process::Child,
+    sync::{Mutex, PoisonError},
     time::{Duration, Instant},
 };
 
@@ -352,6 +353,7 @@ pub fn restore(folder: &Path) -> io::Result<()> {
 /// The new version runs: drops what it replaced. A file still in use, as
 /// Windows holds a running program's, goes at a later start.
 pub fn keep(folder: &Path) {
+    let _keeping = KEEPING.lock().unwrap_or_else(PoisonError::into_inner);
     let Ok(files) = listed(folder) else { return };
     if let Some(note) = noted(folder) {
         for (_, file) in note.files {
@@ -365,6 +367,22 @@ pub fn keep(folder: &Path) {
     let _ = fs::remove_dir_all(folder.join(STAGE));
     // Only versions above this one are offered from now on.
     let _ = fs::remove_file(folder.join(REFUSED));
+}
+
+/// Held while [`keep`] empties the stage.
+static KEEPING: Mutex<()> = Mutex::new(());
+
+/// Waits until this version, if an update just put it here, is kept: that
+/// empties the stage, and with it a next release already on its way in.
+pub fn wait_until_kept(folder: &Path) {
+    for _ in 0..KEPT_WITHIN.as_millis() / KEPT_LOOK.as_millis() {
+        let keeping = KEEPING.lock().unwrap_or_else(PoisonError::into_inner);
+        if !unproven(folder) {
+            return;
+        }
+        drop(keeping);
+        std::thread::sleep(KEPT_LOOK);
+    }
 }
 
 /// Whether a swap waits for the new version to be kept.
@@ -417,6 +435,10 @@ pub fn try_again(folder: &Path) -> io::Result<()> {
         _ => Ok(()),
     }
 }
+
+/// How long [`wait_until_kept`] waits at most, and how often it looks.
+const KEPT_WITHIN: Duration = Duration::from_secs(30);
+const KEPT_LOOK: Duration = Duration::from_millis(100);
 
 /// How long a new version has to get as far as being kept.
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -662,6 +684,23 @@ mod tests {
         fs::remove_file(new.join("helper")).unwrap();
         assert!(!begin(&folder).unwrap());
         assert!(!folder.join(STAGE).exists());
+    }
+
+    #[test]
+    fn the_next_release_waits_until_this_one_is_kept() {
+        let (_root, folder, new) = installed();
+        wait_until_kept(&folder);
+        apply(&folder, &new, Path::new("yapfast"), "v2").unwrap();
+        let trial = folder.clone();
+        let kept = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            keep(&trial);
+        });
+        wait_until_kept(&folder);
+        assert!(!folder.join(STAGE).exists(), "emptied before the next one");
+        write(&folder.join(STAGE).join("new"), &[("yapfast", "3")]);
+        kept.join().unwrap();
+        assert_eq!(read(&folder, ".yapfast-update/new/yapfast").unwrap(), "3");
     }
 
     #[cfg(unix)]

@@ -767,6 +767,12 @@ pub const PLACES: &[Place] = &[
         Tab::Create,
     ),
     place(
+        Section::StreamerMode,
+        later("Streamer Mode"),
+        later("Covers names, messages and more while others can see your screen."),
+        "stream share hide blur redact username display avatar picture capture obs privacy",
+    ),
+    place(
         Section::WhatsNew,
         later("All versions"),
         later("What each version of Yapfast added."),

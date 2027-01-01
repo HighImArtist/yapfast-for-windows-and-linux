@@ -2355,15 +2355,8 @@ fn delivery_line<'a>(
             false,
             true,
         ),
-        // An app's command, whose row says why.
-        chat::Delivery::Failed if message.item.starts_with("c:") => {
-            (tr("Not sent.").into(), true, true)
-        }
-        chat::Delivery::Failed => (
-            tr("Not sent. The server refused this message.").into(),
-            true,
-            true,
-        ),
+        // Why, a banner said: it may be the connection or Discord.
+        chat::Delivery::Failed => (tr("Not sent.").into(), true, true),
     };
     let failed = message.delivery == chat::Delivery::Failed;
     let mut line = row![

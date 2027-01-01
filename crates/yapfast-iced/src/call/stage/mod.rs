@@ -1356,15 +1356,18 @@ pub fn stream_viewers<'a>(
 
 /// The call's controls under the stage: mute, deafen, the soundboard, the
 /// camera, share the screen, and leave. In a narrow window they stand closer
-/// together, and Leave is as round as the others.
+/// together, and Leave is as round as the others. Where that's still too wide
+/// the soundboard goes, then the camera and the share, which the call's panel
+/// has too, and More Options last.
 fn call_controls(app: &App) -> Element<'_, Message> {
     iced::widget::responsive(move |size| {
         // Six round controls and Leave, with their gaps and room beside them.
         let roomy = 6.0 * (ROUND + 12.0) + 76.0 + 2.0 * 16.0;
         if size.width < roomy {
-            controls_in(app, 6.0, ROUND, 8.0)
+            let fit = (size.width - 10.0) / (ROUND + 6.0);
+            controls_in(app, 6.0, ROUND, 8.0, fit as usize)
         } else {
-            controls_in(app, 12.0, 76.0, 16.0)
+            controls_in(app, 12.0, 76.0, 16.0, 7)
         }
     })
     .height(CONTROLS_HEIGHT)
@@ -1376,8 +1379,15 @@ pub fn controls_for_test(app: &App) -> Element<'_, Message> {
     call_controls(app)
 }
 
-/// The controls `gap` apart, Leave `leave_width` wide, and `side` beside them.
-fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, Message> {
+/// The controls `gap` apart, Leave `leave_width` wide, and `side` beside them,
+/// where `fit` of them have room.
+fn controls_in(
+    app: &App,
+    gap: f32,
+    leave_width: f32,
+    side: f32,
+    fit: usize,
+) -> Element<'_, Message> {
     let theme = &app.theme;
     let voice = &app.client.state().voice;
     let ready = voice_ready(voice);
@@ -1433,7 +1443,8 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
         ) {
             row_of = row_of.push(ctx.popup_on_right_click(button, Popup::Output));
         }
-        if voice.soundboard.is_some()
+        if fit >= 7
+            && voice.soundboard.is_some()
             && let Some(button) = gel(
                 Icon::Soundboard,
                 tr("Open Soundboard"),
@@ -1443,7 +1454,7 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
         {
             row_of = row_of.push(ctx.popup_on_right_click(button, Popup::SoundboardVolume));
         }
-        if voice.can_film {
+        if fit >= 6 && voice.can_film {
             let on = voice.camera_phase != voice::CameraPhase::Off;
             let starting = voice.camera_phase == voice::CameraPhase::Starting;
             if let Some(button) = gel(
@@ -1462,7 +1473,8 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
             }
         }
         let sharing = voice.sharing.is_some();
-        if (can_share(ctx) || sharing)
+        if fit >= 5
+            && (can_share(ctx) || sharing)
             && let Some(button) = gel(
                 Icon::ScreenShare,
                 if sharing {
@@ -1484,12 +1496,14 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
         {
             row_of = row_of.push(ctx.spot(button));
         }
-        if let Some(button) = gel(
-            Icon::Ellipsis,
-            tr("More Options"),
-            GelTone::Plain,
-            when(more),
-        ) {
+        if fit >= 4
+            && let Some(button) = gel(
+                Icon::Ellipsis,
+                tr("More Options"),
+                GelTone::Plain,
+                when(more),
+            )
+        {
             row_of = row_of.push(ctx.spot(button));
         }
         let leaving = voice.phase == voice::Phase::Leaving;
@@ -1554,7 +1568,7 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
     ]
     .spacing(gap)
     .align_y(Alignment::Center);
-    if voice.soundboard.is_some() {
+    if fit >= 7 && voice.soundboard.is_some() {
         controls = controls.push(app.ctx().popup_on_right_click(
             controls::round_button(
                 face(Icon::Soundboard),
@@ -1566,7 +1580,7 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
             Popup::SoundboardVolume,
         ));
     }
-    if voice.can_film {
+    if fit >= 6 && voice.can_film {
         let on = voice.camera_phase != voice::CameraPhase::Off;
         let starting = voice.camera_phase == voice::CameraPhase::Starting;
         controls = controls.push(app.ctx().popup_on_right_click(
@@ -1591,7 +1605,7 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
         ));
     }
     let sharing = voice.sharing.is_some();
-    if can_share(app.ctx()) || sharing {
+    if fit >= 5 && (can_share(app.ctx()) || sharing) {
         let share = controls::round_button(
             face(Icon::ScreenShare),
             if sharing {
@@ -1613,13 +1627,15 @@ fn controls_in(app: &App, gap: f32, leave_width: f32, side: f32) -> Element<'_, 
         );
         controls = controls.push(app.ctx().spot(share));
     }
-    controls = controls.push(app.ctx().spot(controls::round_button(
-        face(Icon::Ellipsis),
-        tr("More Options"),
-        theme.raised,
-        theme,
-        when(more),
-    )));
+    if fit >= 4 {
+        controls = controls.push(app.ctx().spot(controls::round_button(
+            face(Icon::Ellipsis),
+            tr("More Options"),
+            theme.raised,
+            theme,
+            when(more),
+        )));
+    }
     let leaving = voice.phase == voice::Phase::Leaving;
     let (danger, danger_hover) = (theme.danger, theme.danger_hover);
     let opacity = if leaving { 0.5 } else { 1.0 };

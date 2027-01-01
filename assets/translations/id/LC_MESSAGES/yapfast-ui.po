@@ -2685,6 +2685,10 @@ msgstr "Gagal memuat wilayah"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "Buat"
@@ -6511,10 +6515,6 @@ msgstr "Belum dikirim. Yapfast mengirimkannya saat koneksi kembali."
 msgid "Not sent."
 msgstr "Belum dikirim"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "Tidak dikirim. Server menolak pesan ini."
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "Tidak diatur"
@@ -9260,7 +9260,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "Mode Streamer"
 
@@ -9731,10 +9731,6 @@ msgstr "Jalur pembaruan mengandung karakter yang tidak bisa digunakan oleh insta
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "Jendela hanya bisa transparan saat GPU menggambarinya. Aktifkan rendering GPU di Lanjutan."
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "Jendela belum bisa transparan di Windows."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

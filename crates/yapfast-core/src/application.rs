@@ -5423,6 +5423,7 @@ impl Application {
             Action::ConfirmDelete => self.confirm_delete(),
             Action::Retry(item) if item.starts_with("c:") => self.retry_command(&item),
             Action::Retry(item) => {
+                self.state.notice = None;
                 self.queue_action(item, |room, item| Command::Retry { room, item })
             }
             Action::CancelSend(item) if item.starts_with("c:") => {

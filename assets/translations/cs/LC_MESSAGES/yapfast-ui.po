@@ -2689,6 +2689,10 @@ msgstr "Nepodařilo se načíst oblasti"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "Vytvořit"
@@ -6519,10 +6523,6 @@ msgstr "Nebyl odeslán. Yapfast jej odesílá, až se spojení vrátí."
 msgid "Not sent."
 msgstr "Nebyl odeslán"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "Nebylo odesláno. Server tento zprávu odmítl."
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "Nenastaveno"
@@ -9270,7 +9270,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "Streamovací režim"
 
@@ -9741,10 +9741,6 @@ msgstr "Cesta aktualizace obsahuje znak, který nemůže být použit pro spušt
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "Okno může být průhledné pouze tehdy, když GPU jej vykresluje. Povolte vykreslování GPU v Pokročilém."
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "Okno nemůže být průhledné na Windows."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

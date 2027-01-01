@@ -2687,6 +2687,10 @@ msgstr "Não foi possível carregar as regiões"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "Criar"
@@ -6515,10 +6519,6 @@ msgstr "Ainda não foi enviado. O Yapfast o envia quando a conexão retornar."
 msgid "Not sent."
 msgstr "Não enviado"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "Não enviada. O servidor recusou esta mensagem."
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "Não definido"
@@ -9265,7 +9265,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "Modo streamer"
 
@@ -9736,10 +9736,6 @@ msgstr "O caminho da atualização contém um caractere que impede o início do 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "A janela pode ser transparente apenas enquanto a GPU a desenhar. Ative o renderização de GPU no Avançado."
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "A janela ainda não pode ser transparente no Windows."
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

@@ -2685,6 +2685,10 @@ msgstr "无法加载区域"
 msgid "Cover Image"
 msgstr ""
 
+#: crates/yapfast-iced/src/settings/catalog.rs
+msgid "Covers names, messages and more while others can see your screen."
+msgstr ""
+
 #: crates/yapfast-iced/src/header_popovers.rs crates/yapfast-iced/src/server_dialogs.rs
 msgid "Create"
 msgstr "创建"
@@ -6511,10 +6515,6 @@ msgstr "尚未发送。连接恢复时 Yapfast 会自动发送"
 msgid "Not sent."
 msgstr "未发送"
 
-#: crates/yapfast-iced/src/message/mod.rs
-msgid "Not sent. The server refused this message."
-msgstr "未发送。服务器拒绝了此消息。"
-
 #: crates/yapfast-iced/src/settings/pages/account.rs
 msgid "Not set"
 msgstr "未设置"
@@ -9260,7 +9260,7 @@ msgstr ""
 msgid "Stream Zoom"
 msgstr ""
 
-#: crates/yapfast-iced/src/settings/mod.rs
+#: crates/yapfast-iced/src/settings/catalog.rs crates/yapfast-iced/src/settings/mod.rs
 msgid "Streamer Mode"
 msgstr "主播模式"
 
@@ -9731,10 +9731,6 @@ msgstr "更新路径包含安装程序无法处理的字符。"
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "The window can be see-through only while the GPU draws it. Turn on GPU rendering in Advanced."
 msgstr "窗口仅在GPU绘制时可透明显示。请在高级设置中开启GPU渲染。"
-
-#: crates/yapfast-iced/src/settings/appearance.rs
-msgid "The window can't be see-through on Windows yet."
-msgstr "当前Windows系统尚不支持透明窗口。"
 
 #: crates/yapfast-iced/src/settings/catalog.rs
 msgid "The window's title counts mentions and DMs waiting either way."

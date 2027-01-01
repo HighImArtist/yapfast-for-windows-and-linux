@@ -663,6 +663,16 @@ fn members_and_invites_list_as_discords_pages_do() {
     ] {
         assert!(shows(&app, words), "{words}");
     }
+    // A narrow window's headings take a second line rather than run into
+    // each other.
+    let wide = std::mem::replace(&mut app.shell.frame, iced::Size::new(1000.0, 700.0));
+    {
+        let mut ui =
+            iced_test::Simulator::with_size(iced::Settings::default(), app.shell.frame, app.view());
+        let name = text_bounds(&mut ui, "NAME").height;
+        assert!(text_bounds(&mut ui, "JOINED DISCORD").height > name * 1.5);
+    }
+    app.shell.frame = wide;
     fn members(app: &App) -> &MembersPage {
         match page(app) {
             SettingsPage::Members(page) => page,

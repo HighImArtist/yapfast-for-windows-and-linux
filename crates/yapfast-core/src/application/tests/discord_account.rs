@@ -206,6 +206,31 @@ fn reconnects_the_linked_discord_account_without_a_matrix_session() {
 
 #[test]
 #[cfg(feature = "discord")]
+fn the_notice_of_a_lost_connection_goes_as_discord_is_back() {
+    use yapfast_discord::service::{Snapshot, Status};
+    let mut app = Application::default();
+    let online = || {
+        discord_event(Snapshot {
+            status: Status::Online,
+            user_id: Some("1".into()),
+            ..Snapshot::default()
+        })
+    };
+    app.state.notice = Some("Can't reach Discord.".into());
+    app.apply(online());
+    assert_eq!(app.state.notice, None);
+
+    app.state.notice = Some("Message forwarded.".into());
+    app.state.discord_online = false;
+    app.apply(online());
+    assert_eq!(app.state.notice.as_deref(), Some("Message forwarded."));
+
+    app.dispatch(Action::Retry("$failed".into()));
+    assert_eq!(app.state.notice, None);
+}
+
+#[test]
+#[cfg(feature = "discord")]
 fn reconnect_retries_discord_and_restarts_the_matrix_sync() {
     let mut app = Application::default();
     app.state.discord_linked = true;
