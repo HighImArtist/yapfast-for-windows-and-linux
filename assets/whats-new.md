@@ -1,4 +1,4 @@
-# 0.5.1 nightlies
+# 0.5.2
 
 ### Calls
 
@@ -14,8 +14,7 @@
 ### Chat
 
 - Right-click almost anything for the menu you know from Discord, such as marking a message as unread.
-- Spell check, voice messages with Alt+R, and one search through all your DMs.
-- Make your own shortcuts in Settings, Keybinds.
+- Spell check, voice messages with Alt+R, one search through all your DMs, and your own shortcuts in Settings, Keybinds.
 
 ### Servers
 
@@ -29,12 +28,19 @@
 ### Updates
 
 - Yapfast updates itself, and goes back to the version you had if a new one doesn't start.
-- Get nightly builds: new features first, may have bugs. Turn it on in Settings, About.
+- You only get stable versions from here. Want new features sooner, with more bugs? Turn on "Include nightly builds" in Settings, About.
 
 ### Fixed
 
 - Calls work well again after you turn a VPN on or off, and GIFs show much sooner.
 - Saving pictures and files works again in a channel that has been open for a long time.
+- On Linux, the system's share window always comes, and Yapfast waits for your password store at login.
+
+## 0.5.2 2027-01-02
+
+### The first stable version
+
+- The same as 0.5.1-11, now as a stable version for Windows and Linux.
 
 ## 0.5.1-11 2027-01-01
 
